@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const dns = require("dns");
 
 function getSmtpConfig() {
   const host = String(process.env.SMTP_HOST || "").trim();
@@ -10,21 +11,6 @@ function getSmtpConfig() {
     return null;
   }
 
-  const isGmail = host.toLowerCase().includes("gmail");
-
-  if (isGmail) {
-    return {
-      service: "gmail",
-      auth: {
-        user,
-        pass,
-      },
-      tls: {
-        rejectUnauthorized: false,
-      },
-    };
-  }
-
   return {
     host,
     port,
@@ -32,6 +18,10 @@ function getSmtpConfig() {
     auth: {
       user,
       pass,
+    },
+    // Force Node's resolver to only return IPv4 address for SMTP host
+    lookup: (hostname, options, callback) => {
+      dns.lookup(hostname, { family: 4 }, callback);
     },
     tls: {
       rejectUnauthorized: false,
