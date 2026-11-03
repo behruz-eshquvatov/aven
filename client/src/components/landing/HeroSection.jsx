@@ -24,8 +24,8 @@ function ScoreBox({ score }) {
   const [whole, fraction] = score.split(".");
 
   return (
-    <div className="emerald-gradient-fill flex h-[50px] w-[100px] items-center justify-center overflow-hidden rounded-2xl shadow-[0_10px_40px_-10px_rgba(52,211,153,0.7)] md:h-[80px] md:w-[150px]">
-      <div className="font-orbitron flex items-center text-4xl font-bold tracking-tighter text-white md:text-6xl">
+    <div className="emerald-gradient-fill flex h-[44px] w-[80px] items-center justify-center overflow-hidden rounded-xl shadow-[0_10px_40px_-10px_rgba(52,211,153,0.7)] sm:h-[52px] sm:w-[104px] md:h-[80px] md:w-[150px] md:rounded-2xl">
+      <div className="font-orbitron flex items-center text-2xl font-bold tracking-tighter text-white sm:text-4xl md:text-6xl">
         <div className="relative flex h-[1em] w-[0.7em] justify-center">
           <AnimatePresence mode="popLayout">
             <MotionSpan
@@ -41,7 +41,7 @@ function ScoreBox({ score }) {
             </MotionSpan>
           </AnimatePresence>
         </div>
-        <span className="z-10 mx-[4px] flex h-[1em] items-center text-teal-100">.</span>
+        <span className="z-10 mx-[2px] flex h-[1em] items-center text-teal-100 md:mx-[4px]">.</span>
         <div className="relative flex h-[1em] w-[0.7em] justify-center">
           <AnimatePresence mode="popLayout">
             <MotionSpan
@@ -120,43 +120,50 @@ function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className="section-shell relative flex min-h-screen flex-col justify-center pt-24 sm:pt-28 lg:pt-36 lg:overflow-hidden"
+      className="section-shell relative flex min-h-screen flex-col justify-center px-4 pt-24 sm:px-6 sm:pt-28 lg:overflow-hidden lg:px-8 lg:pt-36"
       id="top"
     >
       <InteractiveGridBackground />
-      <div className="relative z-10 space-y-12">
-        <div className="mx-auto max-w-5xl space-y-8 text-center">
-          <h1 className="mb-6 flex flex-col items-center justify-center text-4xl font-black uppercase leading-[1.1] tracking-tight text-slate-900 sm:mb-8 sm:text-5xl md:text-7xl">
+      <div className="relative z-10 space-y-8 sm:space-y-12">
+        <div className="mx-auto max-w-5xl space-y-6 text-center sm:space-y-8">
+          <h1 className="mb-4 flex flex-col items-center justify-center text-3xl font-black uppercase leading-[1.1] tracking-tight text-slate-900 sm:mb-8 sm:text-5xl md:text-7xl">
             <span>Enhance your IELTS</span>
 
-            <div className="mt-6 flex w-full items-center justify-center gap-x-4 gap-y-4 md:mt-8 md:gap-x-6">
-              from
+            <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-3 sm:gap-x-4 md:mt-8 md:gap-x-6">
+              <span>from</span>
               <ScoreBox score={fromScores[fromIndex]} />
-              to
+              <span>to</span>
               <ScoreBox score={toScores[toIndex]} />
-              with <span className="italic font-bold tracking-[-0.04em]">AI</span>
-              <sup className="-ml-4 text-4xl">✦</sup>
+              <span className="hidden md:inline-flex items-baseline whitespace-nowrap">
+                <span>with</span>
+                <span className="relative ml-2 inline-flex items-center">
+                  <span className="italic font-bold tracking-[-0.04em]">AI</span>
+                  <sup className="absolute md:-top-7 md:-right-7 md:text-4xl leading-none">
+                    ✦
+                  </sup>
+                </span>
+              </span>
             </div>
           </h1>
 
-          <p className="mx-auto mb-6 max-w-3xl text-base font-medium leading-relaxed text-slate-800 sm:mb-8 sm:text-lg md:text-xl">
+          <p className="mx-auto mb-4 max-w-3xl text-sm font-medium leading-relaxed text-slate-800 sm:mb-8 sm:text-lg md:text-xl">
             We are building a more structured IELTS preparation experience with clearer
             accountability, and less wasted effort between tasks.
           </p>
 
-          <div className="mt-4 flex flex-col items-center gap-5">
+          <div className="mt-4 flex flex-col items-center gap-4 sm:gap-5">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-black/50">
               Interested?
             </span>
             <MagneticButton
               to="/student/auth"
-              innerClassName="group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-slate-900 px-10 py-5 font-black text-black shadow-[0_0_40px_rgba(71,85,105,0.45)] rounded-full"
+              innerClassName="group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-slate-900 px-7 py-3.5 sm:px-10 sm:py-5 font-black text-black shadow-[0_0_40px_rgba(71,85,105,0.45)] rounded-full"
             >
               <div className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-150%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(150%)]">
                 <div className="h-full w-8 bg-white/40 blur-sm" />
               </div>
-              <span className="relative text-sm uppercase tracking-[0.15em] text-white">Start Now</span>
-              <ChevronRight className="relative ml-3 h-5 w-5 text-white" />
+              <span className="relative text-xs sm:text-sm uppercase tracking-[0.15em] text-white">Start Now</span>
+              <ChevronRight className="relative ml-2 sm:ml-3 h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </MagneticButton>
           </div>
         </div>

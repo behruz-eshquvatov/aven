@@ -77,8 +77,8 @@ function AccountOverviewCard({ fullName, email, memberSince, subscription }) {
 function ActionButton({ label, onClick, disabled = false }) {
   return (
     <MagneticButton
-      className="rounded-full"
-      innerClassName="emerald-gradient-fill inline-flex w-[106px] items-center justify-center rounded-full border border-emerald-300/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_14px_36px_-28px_rgba(16,185,129,0.8)] transition hover:shadow-[0_18px_44px_-28px_rgba(16,185,129,0.9)] disabled:cursor-not-allowed disabled:opacity-60"
+      className="self-center rounded-full shrink-0"
+      innerClassName="emerald-gradient-fill inline-flex min-w-[78px] sm:w-[106px] items-center justify-center rounded-full border border-emerald-300/20 px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_14px_36px_-28px_rgba(16,185,129,0.8)] transition hover:shadow-[0_18px_44px_-28px_rgba(16,185,129,0.9)] disabled:cursor-not-allowed disabled:opacity-60"
       onClick={onClick}
       type="button"
       disabled={disabled}
@@ -103,15 +103,15 @@ function SettingsDisplayCard({
   const IconComponent = icon;
 
   return (
-    <article className="rounded-none border border-slate-200/80 bg-white/90 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-slate-200/80 bg-slate-50 text-slate-600">
+    <article className="rounded-none border border-slate-200/80 bg-white/90 p-4 sm:p-6">
+      <div className="flex items-center justify-between gap-3 sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center border border-slate-200/80 bg-slate-50 text-slate-600">
             <IconComponent className="h-4 w-4" />
           </span>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{title}</p>
-            <p className="mt-2 whitespace-pre-wrap break-words text-base font-semibold text-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{title}</p>
+            <p className="mt-0.5 sm:mt-1 break-all text-sm sm:text-base font-semibold text-slate-900 leading-snug">
               {value}
             </p>
           </div>
@@ -405,17 +405,17 @@ function StudentProfilePage() {
           Personal Info
         </p>
         {memberships.length > 0 ? (
-          <article className="rounded-none border border-slate-200/80 bg-white/90 p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-slate-200/80 bg-slate-50 text-slate-600">
+          <article className="rounded-none border border-slate-200/80 bg-white/90 p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-3 sm:gap-4">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <span className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center border border-slate-200/80 bg-slate-50 text-slate-600">
                   <Users className="h-4 w-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Class membership</p>
-                  <div className="mt-2 space-y-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Class membership</p>
+                  <div className="mt-1 space-y-1">
                     {memberships.map((membership) => (
-                      <p className="whitespace-pre-wrap break-words text-base font-semibold text-slate-900" key={membership.membershipId || membership.classId}>
+                      <p className="break-words text-sm sm:text-base font-semibold text-slate-900" key={membership.membershipId || membership.classId}>
                         {membership.className}
                       </p>
                     ))}
@@ -423,7 +423,7 @@ function StudentProfilePage() {
                 </div>
               </div>
               <button
-                className="inline-flex w-[106px] items-center justify-center rounded-full border border-rose-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-rose-600 transition hover:bg-rose-50"
+                className="inline-flex min-w-[78px] sm:w-[106px] shrink-0 items-center justify-center rounded-full border border-rose-200 bg-white px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] text-rose-600 transition hover:bg-rose-50"
                 onClick={() => {
                   const membership = memberships[0] || {};
                   setLeaveForm({

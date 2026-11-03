@@ -34,11 +34,15 @@ const problemSolutionCards = [
 
 const SOLUTION_HANDLE_HEIGHT = "4.75rem";
 
-function ProblemCard({ card }) {
-  const [isSolutionVisible, setIsSolutionVisible] = useState(false);
+function ProblemCard({ card, isOpen, onToggle }) {
+  const [isHovered, setIsHovered] = useState(false);
   const cardRef = useRef(null);
 
   useEffect(() => {
+    if (window.innerWidth < 1024 || !window.matchMedia("(hover: hover)").matches) {
+      return;
+    }
+
     const handlePointerMove = (event) => {
       if (!cardRef.current) {
         return;
@@ -59,23 +63,30 @@ function ProblemCard({ card }) {
     };
   }, []);
 
+  const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+  const isSolutionVisible = isDesktop ? isHovered : isOpen;
+
   return (
     <article
       ref={cardRef}
-      className="group/problem-card relative min-h-[29rem] overflow-visible bg-slate-200 p-[1.5px] transition-colors duration-600 backdrop-blur-xl"
-      onMouseLeave={() => setIsSolutionVisible(false)}
-      style={{
-        backgroundImage:
-          "radial-gradient(480px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,1), transparent 68%), radial-gradient(760px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,0.14), transparent 62%)",
-      }}
+      className="group/problem-card relative min-h-[24rem] sm:min-h-[26rem] lg:min-h-[29rem] overflow-visible bg-slate-200 p-[1.5px] transition-colors duration-600 backdrop-blur-xl"
+      onMouseLeave={() => isDesktop && setIsHovered(false)}
+      style={
+        isDesktop
+          ? {
+              backgroundImage:
+                "radial-gradient(480px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,1), transparent 68%), radial-gradient(760px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,0.14), transparent 62%)",
+            }
+          : undefined
+      }
     >
-      <div className="relative flex h-full min-h-[29rem] flex-col overflow-hidden bg-[#f7f4ef] p-7">
-        <div className="pointer-events-none absolute -right-5 -bottom-10 text-[17rem] font-black leading-none tracking-[-0.08em] text-slate-900/5 opacity-0 transition-opacity duration-500 group-hover/problem-card:opacity-100">
+      <div className="relative flex h-full min-h-[24rem] sm:min-h-[26rem] lg:min-h-[29rem] flex-col overflow-hidden bg-[#f7f4ef] p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-5 -bottom-10 text-[10rem] sm:text-[14rem] lg:text-[17rem] font-black leading-none tracking-[-0.08em] text-slate-900/5 opacity-100 lg:opacity-0 transition-opacity duration-500 group-hover/problem-card:opacity-100">
           {card.id}
         </div>
 
         <div
-          className={`relative z-10 pr-10 transition-all ${isSolutionVisible
+          className={`relative z-10 pr-6 sm:pr-10 transition-all ${isSolutionVisible
             ? "-translate-y-14 opacity-0 duration-300 ease-out"
             : "translate-y-0 opacity-100 duration-500 ease-out"
             }`}
@@ -83,36 +94,39 @@ function ProblemCard({ card }) {
           <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
             Problem is:
           </span>
-          <h3 className="mt-5 text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
+          <h3 className="mt-4 sm:mt-5 text-[1.15rem] sm:text-[1.3rem] lg:text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
             {card.problem}
           </h3>
         </div>
 
         <div
-          className={`absolute inset-x-0 -bottom-2 -t-2 z-20 transition-transform duration-400 ${isSolutionVisible ? "translate-y-0" : "translate-y-[calc(100%-4.75rem)]"
+          className={`absolute inset-x-0 bottom-0 z-20 transition-transform duration-400 ${isSolutionVisible ? "translate-y-0" : "translate-y-[calc(100%-3.6rem)] sm:translate-y-[calc(100%-4.75rem)]"
             }`}
           tabIndex={-1}
         >
           <button
-            className=" w-full flex items-center bg-transparent px-3 bg-linear-to-b from-transparent to-[#f7f4ef] py-2 text-left"
+            className="w-full flex items-center bg-transparent px-3 bg-linear-to-b from-transparent to-[#f7f4ef] py-1 sm:py-2 text-left"
+            onClick={onToggle}
             type="button"
           >
             <span
-              onBlur={() => setIsSolutionVisible(false)}
-              onFocus={() => setIsSolutionVisible(true)}
-              onMouseEnter={() => setIsSolutionVisible(true)} className="group/solution inline-flex w-fit p-4 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-950 transition duration-300 group-hover/problem-card:text-emerald-700 group-hover/solution:scale-[1.03] group-hover/solution:text-emerald-700">
+              onBlur={() => isDesktop && setIsHovered(false)}
+              onFocus={() => isDesktop && setIsHovered(true)}
+              onMouseEnter={() => isDesktop && setIsHovered(true)}
+              className="group/solution inline-flex w-fit p-3 sm:p-4 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-950 transition duration-300 group-hover/problem-card:text-emerald-700 group-hover/solution:scale-[1.03] group-hover/solution:text-emerald-700"
+            >
               <span>Solution</span>
               <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover/solution:translate-x-0.5 group-hover/solution:-translate-y-0.5 group-hover/solution:scale-110" />
             </span>
           </button>
 
           <div
-            className={` px-7 h-[29rem] pb-7 pt-6 transition-colors duration-400 ${isSolutionVisible ? "bg-[#f7f4ef]" : "bg-transparent"}`}
+            className={`px-5 sm:px-7 h-[24rem] sm:h-[26rem] lg:h-[29rem] pb-7 pt-4 sm:pt-6 transition-colors duration-400 ${isSolutionVisible ? "bg-[#f7f4ef]" : "bg-transparent"}`}
           >
             <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
               Solution is:
             </span>
-            <p className="mt-5 text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">{card.solution}</p>
+            <p className="mt-4 sm:mt-5 text-[1.15rem] sm:text-[1.3rem] lg:text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">{card.solution}</p>
           </div>
         </div>
       </div>
@@ -121,26 +135,32 @@ function ProblemCard({ card }) {
 }
 
 function ProblemSection() {
+  const [openCardId, setOpenCardId] = useState(null);
+
+  const handleToggle = (id) => {
+    setOpenCardId((current) => (current === id ? null : id));
+  };
+
   return (
     <section className="relative section-space" id="problems">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="space-y-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="space-y-8 sm:space-y-12">
           <div className="relative space-y-3 lg:pt-3">
             <div className="w-fit space-y-3 lg:absolute lg:left-0 lg:top-6">
-              <span className="block h-px w-full bg-slate-900" />
+              <span className="block h-px w-20 sm:w-28 lg:w-full bg-slate-900" />
               <p className="text-sm font-semibold tracking-[-0.03em] text-slate-950">
                 Problems & Solutions
               </p>
             </div>
 
-            <h2 className="text-7xl font-semibold leading-[0.96] tracking-[-0.08em] text-slate-950 lg:[text-indent:15rem]">
+            <h2 className="text-3xl font-semibold leading-[1.05] tracking-[-0.06em] text-slate-950 sm:text-5xl lg:text-7xl lg:leading-[0.96] lg:tracking-[-0.08em] lg:[text-indent:15rem]">
               IELTS progress stays <span className="font-light italic">unclear</span> without
               structure. AI reveals the <span className="font-light italic">weak</span> points.
             </h2>
 
-            <div className="grid xl:grid-cols-2 mt-8 gap-3">
+            <div className="mt-6 sm:mt-8 grid gap-3 xl:grid-cols-2">
               <div className="hidden xl:block" />
-              <p className="max-w-xlmx-auto mb-4 hidden max-w-2xl text-lg font-medium leading-relaxed text-slate-800 sm:block md:text-xl">
+              <p className="mb-2 max-w-2xl text-base font-medium leading-relaxed text-slate-800 sm:mb-4 sm:text-lg md:text-xl">
                 These four cases show where IELTS preparation usually breaks down:
                 accountability, individual diagnosis, feedback timing, and realistic planning.
                 The platform turns each one into a more measurable and structured process.
@@ -150,7 +170,12 @@ function ProblemSection() {
 
           <div className="grid gap-3 xl:grid-cols-2">
             {problemSolutionCards.map((card) => (
-              <ProblemCard card={card} key={card.id} />
+              <ProblemCard
+                card={card}
+                isOpen={openCardId === card.id}
+                key={card.id}
+                onToggle={() => handleToggle(card.id)}
+              />
             ))}
           </div>
         </div>

@@ -18,6 +18,7 @@ import {
   authPrimaryButtonClass,
   authInputBaseClass,
 } from "../lib/authUi";
+import { markRegisteredOnMobile } from "../components/layout/MobileDesktopNoticeModal";
 
 const authModes = {
   login: {
@@ -362,19 +363,19 @@ function AuthPage() {
       const payload =
         mode === "signup"
           ? {
-              fullName: formData.fullName.trim(),
-              email: trimmedEmail,
-              password: formData.password,
-              confirmPassword: formData.confirmPassword,
-              role: "student",
-              rememberMe: true,
-            }
+            fullName: formData.fullName.trim(),
+            email: trimmedEmail,
+            password: formData.password,
+            confirmPassword: formData.confirmPassword,
+            role: "student",
+            rememberMe: true,
+          }
           : {
-              email: trimmedEmail,
-              password: formData.password,
-              role: "student",
-              rememberMe: keepSignedIn,
-            };
+            email: trimmedEmail,
+            password: formData.password,
+            role: "student",
+            rememberMe: keepSignedIn,
+          };
 
       const response =
         mode === "signup"
@@ -385,6 +386,10 @@ function AuthPage() {
         ...response,
         rememberMe: mode === "login" ? keepSignedIn : true,
       });
+      if (mode === "signup") {
+        markRegisteredOnMobile();
+      }
+
       setStatus({
         type: "success",
         message:
@@ -575,7 +580,7 @@ function AuthPage() {
         <div className={`absolute bottom-[-16%] right-[-8%] h-[26rem] w-[26rem] blur-3xl ${theme.glowAccentClass}`} />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-stretch px-5 py-10 sm:px-8 lg:px-10">
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-stretch sm:px-8 lg:px-10">
         <MotionSection
           animate={{ opacity: 1, y: 0 }}
           className={`w-full overflow-hidden ${theme.panelShadowClass} min-h-[calc(100vh-5rem)] xl:h-[calc(100vh-5rem)]`}
@@ -663,11 +668,11 @@ function AuthPage() {
                                 transition={{ type: "spring", stiffness: 360, damping: 28 }}
                               />
                             ) : null}
-                          <span className="relative z-10">{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                            <span className="relative z-10">{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="flex-1 pt-8">
@@ -739,7 +744,7 @@ function AuthPage() {
                             />
                           ) : null}
 
-                          <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className={`flex flex-col gap-2 ${theme.bodyClass}`}>
                               <label className="inline-flex items-center gap-3 text-sm">
                                 <input
@@ -759,7 +764,7 @@ function AuthPage() {
                             </div>
 
                             <MagneticButton
-                              className="rounded-full"
+                              className="self-start rounded-full sm:self-auto"
                               innerClassName={theme.buttonClass}
                               disabled={isSubmitting}
                               type="submit"

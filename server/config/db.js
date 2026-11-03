@@ -7,7 +7,8 @@ const connectDB = async () => {
 
   try {
     await mongoose.connect(mongoUri);
-    console.log(`MongoDB connected at ${mongoUri}`);
+    const sanitizedUri = mongoUri.replace(/\/\/[^:]+:[^@]+@/, "//***:***@");
+    console.log(`MongoDB connected at ${sanitizedUri}`);
   } catch (error) {
     console.error("MongoDB connection failed", error);
     process.exit(1);

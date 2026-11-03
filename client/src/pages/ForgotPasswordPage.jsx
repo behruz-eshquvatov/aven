@@ -164,14 +164,14 @@ function ForgotPasswordPage() {
                     value={email}
                   />
 
-                  <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3 text-sm leading-7 text-slate-600">
                       <Mail className="mt-1 h-4 w-4 text-slate-500" />
                       <p>Use the email tied to your account.</p>
                     </div>
 
                     <MagneticButton
-                      className="rounded-full"
+                      className="self-start rounded-full sm:self-auto"
                       innerClassName={authPrimaryButtonClass}
                       disabled={isSubmitting}
                       type="submit"

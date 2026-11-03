@@ -14,7 +14,7 @@ const pricingPlans = [
       "A desktop-first workflow built for serious preparation",
     ],
     icon: GraduationCap,
-    price: "$24",
+    price: "$0.99",
     priceNote: "per month",
   },
   {
@@ -28,7 +28,7 @@ const pricingPlans = [
       "Better evidence for planning, feedback, and follow-up tasks",
     ],
     icon: Presentation,
-    price: "$79",
+    price: "$2.99",
     priceNote: "per month",
   },
 ];
@@ -40,6 +40,10 @@ function PricingCard({ plan }) {
   const Icon = plan.icon;
 
   useEffect(() => {
+    if (window.innerWidth < 1024 || !window.matchMedia("(hover: hover)").matches) {
+      return;
+    }
+
     const updatePointerPosition = (event) => {
       if (!cardRef.current || !isActive) {
         return;
@@ -69,6 +73,7 @@ function PricingCard({ plan }) {
   }, []);
 
   const handlePointerEnter = () => {
+    if (window.innerWidth < 1024 || !window.matchMedia("(hover: hover)").matches) return;
     if (leaveTimeoutRef.current) {
       window.clearTimeout(leaveTimeoutRef.current);
     }
@@ -77,6 +82,7 @@ function PricingCard({ plan }) {
   };
 
   const handlePointerLeave = () => {
+    if (window.innerWidth < 1024 || !window.matchMedia("(hover: hover)").matches) return;
     if (leaveTimeoutRef.current) {
       window.clearTimeout(leaveTimeoutRef.current);
     }
@@ -103,7 +109,7 @@ function PricingCard({ plan }) {
         }}
       />
 
-      <div className="relative flex h-full flex-col overflow-hidden bg-[#0b0b0b] p-7">
+      <div className="relative flex h-full flex-col overflow-hidden bg-[#0b0b0b] p-5 sm:p-7">
         <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/[0.04] blur-3xl" />
         <div
           className={`pointer-events-none absolute inset-0 transition duration-300 ${
@@ -129,33 +135,33 @@ function PricingCard({ plan }) {
                 <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-white/42">
                   {plan.audience}
                 </p>
-                <div className="mt-4 flex items-end gap-3">
-                  <span className="text-5xl font-semibold tracking-[-0.08em] text-white">
+                <div className="mt-3 sm:mt-4 flex items-end gap-3">
+                  <span className="text-4xl sm:text-5xl font-semibold tracking-[-0.08em] text-white">
                     {plan.price}
                   </span>
-                  <span className="pb-2 text-sm text-white/52">{plan.priceNote}</span>
+                  <span className="pb-1.5 sm:pb-2 text-sm text-white/52">{plan.priceNote}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <p className="mt-6 max-w-xl text-[1.02rem] leading-8 text-white/68">
+          <p className="mt-5 sm:mt-6 max-w-xl text-[0.95rem] sm:text-[1.02rem] leading-7 sm:leading-8 text-white/68">
             {plan.description}
           </p>
 
-          <div className="mt-8 space-y-4 border-t border-white/8 pt-6">
+          <div className="mt-6 sm:mt-8 space-y-3 sm:space-y-4 border-t border-white/8 pt-5 sm:pt-6">
             {plan.features.map((feature) => (
               <div className="flex items-start gap-3" key={feature}>
                 <span
-                  className={`mt-1 inline-flex h-6 w-6 flex-none items-center justify-center border bg-white/[0.05] text-emerald-300 transition duration-300 ${
+                  className={`mt-1 inline-flex h-5 w-5 sm:h-6 sm:w-6 flex-none items-center justify-center border bg-white/[0.05] text-emerald-300 transition duration-300 ${
                     isActive
                       ? "border-emerald-300/20 bg-emerald-500/10"
                       : "border-white/10"
                   }`}
                 >
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 </span>
-                <p className="text-[0.98rem] leading-7 text-white/72">{feature}</p>
+                <p className="text-[0.92rem] sm:text-[0.98rem] leading-6 sm:leading-7 text-white/72">{feature}</p>
               </div>
             ))}
           </div>
@@ -167,14 +173,14 @@ function PricingCard({ plan }) {
 
 function FinalCtaSection() {
   return (
-    <section className="relative overflow-hidden bg-[#050505] section-space" id="trial">
+    <section className="relative overflow-hidden bg-[#050505] section-space" id="pricing">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/[0.05] to-transparent" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:34px_34px]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.08),transparent_38%),radial-gradient(circle_at_bottom,rgba(16,185,129,0.06),transparent_30%)]" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-4xl text-center">
           <div className="mx-auto w-fit space-y-3">
             <span className="mx-auto block h-px w-20 bg-white/75" />
@@ -182,32 +188,32 @@ function FinalCtaSection() {
               Pricing plans
             </p>
           </div>
-          <h2 className="mt-4 text-5xl font-semibold leading-[0.96] tracking-[-0.08em] text-white sm:text-6xl lg:text-7xl">
+          <h2 className="mt-4 text-3xl font-semibold leading-[1.05] tracking-[-0.06em] text-white sm:text-5xl lg:text-7xl lg:leading-[0.96] lg:tracking-[-0.08em]">
             Choose the side of the platform that fits your{" "}
             <span className="font-light italic">work</span>.
           </h2>
-          <p className="mx-auto mt-6 max-w-3xl text-[1.08rem] leading-8 text-white/66 md:text-[1.14rem]">
+          <p className="mx-auto mt-4 sm:mt-6 max-w-3xl text-[0.95rem] leading-7 text-white/66 sm:text-[1.08rem] sm:leading-8 md:text-[1.14rem]">
             Both subscriptions are built around the same idea: less guesswork, more evidence.
             Students get disciplined practice and clearer next steps. Teachers get visibility into
             effort, weak patterns, and progress quality before class even begins.
           </p>
         </div>
 
-        <div className="mt-14 grid gap-4 lg:grid-cols-2">
+        <div className="mt-8 sm:mt-14 grid gap-4 lg:grid-cols-2">
           {pricingPlans.map((plan) => (
             <PricingCard key={plan.audience} plan={plan} />
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col items-center gap-4 text-center">
-          <p className="max-w-2xl text-sm leading-7 text-white/48">
+        <div className="mt-8 sm:mt-10 flex flex-col items-center gap-4 text-center">
+          <p className="max-w-2xl text-xs sm:text-sm leading-6 sm:leading-7 text-white/48">
             Pricing is shown here as a launch-ready structure and can be adjusted later if your
             student and teacher offers change.
           </p>
           <div className="flex items-center justify-center">
             <MagneticButton
               hoverLabel="Begin now"
-              innerClassName="emerald-gradient-fill group relative inline-flex items-center justify-center overflow-hidden rounded-full border border-emerald-300/20 px-8 py-4 text-sm font-black uppercase tracking-[0.14em] text-white shadow-[0_22px_60px_-28px_rgba(16,185,129,0.72)]"
+              innerClassName="emerald-gradient-fill group relative inline-flex items-center justify-center overflow-hidden rounded-full border border-emerald-300/20 px-6 py-3.5 sm:px-8 sm:py-4 text-xs sm:text-sm font-black uppercase tracking-[0.14em] text-white shadow-[0_22px_60px_-28px_rgba(16,185,129,0.72)]"
               to="/student/auth"
             >
               <div className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-150%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(150%)]">

@@ -24,7 +24,10 @@ function SolutionFeatureCard({ card, index }) {
   const springGlowX = useSpring(glowX, { stiffness: 180, damping: 18, mass: 0.5 });
   const springGlowY = useSpring(glowY, { stiffness: 180, damping: 18, mass: 0.5 });
 
+  const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+
   const handleMove = (event) => {
+    if (!isDesktop) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const offsetX = (event.clientX - bounds.left) / bounds.width - 0.5;
     const offsetY = (event.clientY - bounds.top) / bounds.height - 0.5;

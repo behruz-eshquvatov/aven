@@ -112,7 +112,7 @@
   }
 
   .section-space {
-    @apply py-24 xl:py-32;
+    @apply py-14 sm:py-20 lg:py-24 xl:py-32;
   }
 
   .surface-card {
@@ -219,23 +219,7 @@
 }
 
 
-@keyframes teacher-grid-drift {
-  0% {
-    background-position:
-      0 0,
-      0 0,
-      0 0,
-      0 0;
-  }
 
-  100% {
-    background-position:
-      50px 50px,
-      50px 50px,
-      150px 150px,
-      150px 150px;
-  }
-}
 
 @keyframes skeleton-shimmer {
   100% {
@@ -299,3 +283,34 @@
 .teacher-side button[class*="border-slate-300"][class*="bg-white"]:hover::after {
   animation: teacher-button-roll 520ms ease-out;
 }
+
+@media (hover: none), (pointer: coarse), (max-width: 1023px) {
+  /* Disable hover transitions and pointer glows on mobile touch devices */
+  *,
+  *::before,
+  *::after {
+    --card-x: -9999px !important;
+    --card-y: -9999px !important;
+  }
+
+  [data-active="true"]::before {
+    opacity: 0 !important;
+  }
+
+  .group:hover .group-hover\:mr-2 {
+    margin-right: 0 !important;
+  }
+
+  .group:hover .group-hover\:max-w-20 {
+    max-w: 0 !important;
+  }
+
+  .group:hover .group-hover\:opacity-100 {
+    opacity: 0 !important;
+  }
+
+  .group:hover .group-hover\:-translate-y-1\/2 {
+    transform: none !important;
+  }
+}
+

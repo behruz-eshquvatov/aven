@@ -178,7 +178,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
               <div
                 key={unit.id}
                 onClick={() => (isExpandable ? setExpandedUnit(isExpanded ? null : unit.id) : null)}
-                className={`relative rounded-none border p-6 transition ${
+                className={`relative rounded-none border p-3.5 sm:p-6 transition ${
                   isLocked ? "cursor-not-allowed" : isExpandable ? "cursor-pointer" : ""
                 } ${
                   isToday
@@ -188,27 +188,27 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                       : "border-slate-200/70 bg-[#fbf7f0]/70"
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex flex-1 flex-col gap-3">
+                <div className="flex items-center justify-between gap-2 sm:gap-4">
+                  <div className="flex flex-1 flex-col gap-1.5 sm:gap-3 min-w-0">
                     <button
                       type="button"
                       onClick={() => (isExpandable ? setExpandedUnit(isExpanded ? null : unit.id) : null)}
                       disabled={!isExpandable}
-                      className={`flex items-start gap-3 text-left disabled:cursor-not-allowed disabled:opacity-100 ${
+                      className={`flex items-center gap-2 sm:gap-3 text-left disabled:cursor-not-allowed disabled:opacity-100 ${
                         isExpandable ? "cursor-pointer" : "cursor-default"
                       }`}
                       aria-expanded={isExpandable ? isExpanded : undefined}
                       aria-disabled={!isExpandable}
                     >
-                      <NotebookPen className="mt-0.5 h-5 w-5 text-slate-500" />
-                      <div>
-                        <p className="text-base font-semibold text-slate-900">{unit.unit || unit.title}</p>
+                      <NotebookPen className="h-4 w-4 sm:h-5 sm:w-5 text-slate-500 shrink-0" />
+                      <div className="min-w-0 truncate">
+                        <p className="text-sm sm:text-base font-semibold text-slate-900 truncate">{unit.unit || unit.title}</p>
                       </div>
                     </button>
 
                     {isCompleted ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-none border border-emerald-300/30 bg-transparent px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="rounded-none border border-emerald-300/30 bg-transparent px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-emerald-700">
                           Completed
                         </span>
 
@@ -219,7 +219,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                               event.stopPropagation();
                               setAttemptsModalUnit(unit);
                             }}
-                            className="rounded-none border border-slate-300/70 bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700"
+                            className="rounded-none border border-slate-300/70 bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.16em] text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700"
                           >
                             Band {formatBand(unit.latestBand)}
                           </button>
@@ -232,7 +232,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                               event.stopPropagation();
                               setAttemptsModalUnit(unit);
                             }}
-                            className="rounded-none border border-slate-300/70 bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700"
+                            className="rounded-none border border-slate-300/70 bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.16em] text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700"
                           >
                             {Number(unit.attemptsCount)} Attempts
                           </button>
@@ -242,7 +242,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
 
                     {isLocked ? (
                       <div>
-                        <span className="rounded-none border border-slate-300/70 bg-transparent px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                        <span className="rounded-none border border-slate-300/70 bg-transparent px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-slate-500">
                           Locked
                         </span>
                       </div>
@@ -250,7 +250,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
 
                     {isToday ? (
                       <div>
-                        <span className="rounded-none border border-emerald-300/30 bg-transparent px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                        <span className="rounded-none border border-emerald-300/30 bg-transparent px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-emerald-700">
                           {Number(unit.tasksCount || 0)} Tasks
                         </span>
                       </div>
@@ -280,7 +280,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <div className="mt-5 space-y-4 pl-12">
+                    <div className="mt-5 space-y-4 sm:pl-12">
                       {(Array.isArray(unit.tasks) ? unit.tasks : []).map((task) => {
                         const taskType = String(task?.taskType || "").trim().toLowerCase();
                         const Icon = ICON_BY_TASK_TYPE[taskType] || FileText;
@@ -296,7 +296,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                                 event.preventDefault();
                               }
                             }}
-                            className={`group flex items-center gap-4 rounded-none border border-transparent bg-white/60 p-4 text-left transition ${
+                            className={`group flex items-center justify-between gap-3 rounded-none border border-transparent bg-white/60 p-3 sm:p-4 text-left transition ${
                               isTaskLocked
                                 ? "cursor-not-allowed opacity-70"
                                 : isTaskDone
@@ -304,31 +304,27 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                                   : "hover:border-emerald-200/80 hover:bg-white"
                             }`}
                           >
-                            <span className="flex h-9 w-9 items-center justify-center rounded-none bg-white text-slate-500 shadow-sm transition group-hover:text-emerald-600">
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-slate-900">
-                                {task.label}
-                              </p>
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none bg-white text-slate-500 shadow-sm transition group-hover:text-emerald-600">
+                                <Icon className="h-4 w-4" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-slate-900">
+                                  {task.label}
+                                </p>
+                              </div>
                             </div>
                             {isTaskLocked ? (
-                              <span className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                              <span className="shrink-0 text-right text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                                 Locked
                               </span>
                             ) : !isTaskDone ? (
-                              <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
-                                <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                                  <span>Start</span>
-                                  <span>Start</span>
-                                </span>
+                              <span className="shrink-0 text-right text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600">
+                                Start
                               </span>
                             ) : (
-                              <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em]">
-                                <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                                  <span className="text-slate-500">Completed</span>
-                                  <span className="text-emerald-600">Restart</span>
-                                </span>
+                              <span className="shrink-0 text-right text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                Done
                               </span>
                             )}
                           </Link>

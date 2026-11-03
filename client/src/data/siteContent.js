@@ -1,6 +1,6 @@
 export const brand = {
-  name: "IELTS.ai",
-  mark: "CI",
+  name: "AVEN",
+  mark: "AVEN",
   tagline: "Structured IELTS preparation for serious goals.",
 };
 

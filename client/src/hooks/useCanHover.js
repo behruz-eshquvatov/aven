@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 
 const getCanHover = () =>
   typeof window !== 'undefined' &&
-  window.matchMedia('(hover: hover)').matches;
+  window.innerWidth >= 1024 &&
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 const useCanHover = () => {
   const [canHover, setCanHover] = useState(getCanHover);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(hover: hover)');
-    const updateCanHover = () => setCanHover(mediaQuery.matches);
+    const mediaQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const updateCanHover = () => {
+      setCanHover(window.innerWidth >= 1024 && mediaQuery.matches);
+    };
 
     updateCanHover();
     mediaQuery.addEventListener?.('change', updateCanHover);

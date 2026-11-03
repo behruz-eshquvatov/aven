@@ -10,6 +10,10 @@ function InteractiveGridBackground({ className = "", style }) {
   const backgroundRef = useRef(null);
 
   useEffect(() => {
+    if (window.innerWidth < 1024 || !window.matchMedia("(hover: hover)").matches) {
+      return;
+    }
+
     const handlePointerMove = (event) => {
       if (!backgroundRef.current) {
         return;

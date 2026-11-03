@@ -31,30 +31,38 @@ function ResultGroupCard({ group }) {
   const { Icon } = getGroupTypeMeta(group);
 
   return (
-    <article className="rounded-none border border-slate-200/90 bg-white/95 p-5">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center border border-slate-200 bg-slate-50 text-slate-500">
+    <article className="rounded-none border border-slate-200/90 bg-white/95 p-3.5 sm:p-5">
+      <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+        <div className="flex min-w-0 items-start sm:items-center gap-3 sm:gap-4">
+          <span className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center border border-slate-200 bg-slate-50 text-slate-500">
             <Icon className="h-5 w-5" />
           </span>
-          <div className="min-w-0">
-            <h2 className="min-w-0 truncate text-lg font-semibold leading-7 text-slate-800">
-              {title}
-            </h2>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em]">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="min-w-0 flex-1 truncate text-base sm:text-lg font-semibold leading-6 sm:leading-7 text-slate-800">
+                {title}
+              </h2>
+              <Link
+                className="group/review sm:hidden inline-flex shrink-0 items-center justify-center border-none bg-transparent py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-600/90 transition-colors duration-300 hover:text-emerald-700"
+                to={openRoute}
+              >
+                Review
+              </Link>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2 text-sm text-slate-600">
+              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2 py-0.5 sm:px-2.5 sm:py-1 text-[0.62rem] sm:text-[0.68rem] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.16em]">
                 <span className="text-slate-500">Attempts:</span>
                 <span className="font-semibold text-slate-700">{attemptsCount}</span>
               </p>
-              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em]">
-                <span className="text-slate-500">Latest Score:</span>
+              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2 py-0.5 sm:px-2.5 sm:py-1 text-[0.62rem] sm:text-[0.68rem] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.16em]">
+                <span className="text-slate-500">Latest:</span>
                 <span className="font-semibold text-slate-700">{group?.latestScoreLabel || "Completed"}</span>
               </p>
-              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em]">
-                <span className="text-slate-500">Time Spent:</span>
+              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2 py-0.5 sm:px-2.5 sm:py-1 text-[0.62rem] sm:text-[0.68rem] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.16em]">
+                <span className="text-slate-500">Time:</span>
                 <span className="font-semibold text-slate-700">{latestTimeLabel}</span>
               </p>
-              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em]">
+              <p className="inline-flex items-center gap-1 border border-slate-200/80 bg-white px-2 py-0.5 sm:px-2.5 sm:py-1 text-[0.62rem] sm:text-[0.68rem] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.16em]">
                 <span className="text-slate-500">Completed:</span>
                 <span className="font-semibold text-slate-700">{formatCompletionTime(group?.latestSubmittedAt)}</span>
               </p>
@@ -62,7 +70,7 @@ function ResultGroupCard({ group }) {
           </div>
         </div>
         <Link
-          className="group/review inline-flex min-w-[7rem] shrink-0 items-center justify-center gap-2.5 justify-self-end border-none bg-transparent px-4 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600/85 transition-colors duration-300 hover:text-emerald-700"
+          className="group/review hidden sm:inline-flex min-w-[7rem] shrink-0 items-center justify-center gap-2.5 justify-self-end border-none bg-transparent px-4 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600/85 transition-colors duration-300 hover:text-emerald-700"
           to={openRoute}
         >
           <span className="relative block h-[1.1rem] overflow-hidden">

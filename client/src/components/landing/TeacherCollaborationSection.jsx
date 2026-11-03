@@ -66,11 +66,15 @@ const teacherCardVariants = {
 
 const SOLUTION_HANDLE_HEIGHT = "4.75rem";
 
-function TeacherEvidenceCard({ row }) {
-  const [isResponseVisible, setIsResponseVisible] = useState(false);
+function TeacherEvidenceCard({ row, isOpen, onToggle }) {
+  const [isHovered, setIsHovered] = useState(false);
   const cardRef = useRef(null);
 
   useEffect(() => {
+    if (window.innerWidth < 1024 || !window.matchMedia("(hover: hover)").matches) {
+      return;
+    }
+
     const handlePointerMove = (event) => {
       if (!cardRef.current) {
         return;
@@ -91,23 +95,30 @@ function TeacherEvidenceCard({ row }) {
     };
   }, []);
 
+  const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+  const isResponseVisible = isDesktop ? isHovered : isOpen;
+
   return (
     <article
       ref={cardRef}
-      className="group/teacher-card relative min-h-[29rem] overflow-visible bg-slate-200 p-[1.5px] transition-colors duration-600 backdrop-blur-xl"
-      onMouseLeave={() => setIsResponseVisible(false)}
-      style={{
-        backgroundImage:
-          "radial-gradient(480px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,1), transparent 68%), radial-gradient(760px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,0.14), transparent 62%)",
-      }}
+      className="group/teacher-card relative min-h-[24rem] sm:min-h-[26rem] lg:min-h-[29rem] overflow-visible bg-slate-200 p-[1.5px] transition-colors duration-600 backdrop-blur-xl"
+      onMouseLeave={() => isDesktop && setIsHovered(false)}
+      style={
+        isDesktop
+          ? {
+              backgroundImage:
+                "radial-gradient(480px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,1), transparent 68%), radial-gradient(760px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(16,185,129,0.14), transparent 62%)",
+            }
+          : undefined
+      }
     >
-      <div className="relative flex h-full min-h-[29rem] flex-col overflow-hidden bg-[#faf7f2] p-7">
-        <div className="pointer-events-none absolute -right-5 -bottom-10 text-[17rem] font-black leading-none tracking-[-0.08em] text-slate-900/5 opacity-0 transition-opacity duration-500 group-hover/teacher-card:opacity-100">
+      <div className="relative flex h-full min-h-[24rem] sm:min-h-[26rem] lg:min-h-[29rem] flex-col overflow-hidden bg-[#faf7f2] p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-5 -bottom-10 text-[10rem] sm:text-[14rem] lg:text-[17rem] font-black leading-none tracking-[-0.08em] text-slate-900/5 opacity-100 lg:opacity-0 transition-opacity duration-500 group-hover/teacher-card:opacity-100">
           {row.id}
         </div>
 
         <div
-          className={`relative z-10 pr-10 transition-all ${isResponseVisible
+          className={`relative z-10 pr-6 sm:pr-10 transition-all ${isResponseVisible
               ? "-translate-y-14 opacity-0 duration-300 ease-out"
               : "translate-y-0 opacity-100 duration-500 ease-out"
             }`}
@@ -115,25 +126,26 @@ function TeacherEvidenceCard({ row }) {
           <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
             Teacher focus:
           </span>
-          <h3 className="mt-5 text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
+          <h3 className="mt-4 sm:mt-5 text-[1.15rem] sm:text-[1.3rem] lg:text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
             {row.title}
           </h3>
         </div>
 
         <div
-          className={`absolute inset-x-0 -bottom-2 z-20 transition-transform duration-400 ${isResponseVisible ? "translate-y-0" : `translate-y-[calc(100%-${SOLUTION_HANDLE_HEIGHT})]`
+          className={`absolute inset-x-0 bottom-0 z-20 transition-transform duration-400 ${isResponseVisible ? "translate-y-0" : "translate-y-[calc(100%-3.6rem)] sm:translate-y-[calc(100%-4.75rem)]"
             }`}
           tabIndex={-1}
         >
           <button
-            className="flex w-full items-center bg-transparent bg-linear-to-b from-transparent to-[#faf7f2] px-3 py-2 text-left"
+            className="flex w-full items-center bg-transparent bg-linear-to-b from-transparent to-[#faf7f2] px-3 py-1 sm:py-2 text-left"
+            onClick={onToggle}
             type="button"
           >
             <span
-              onBlur={() => setIsResponseVisible(false)}
-              onFocus={() => setIsResponseVisible(true)}
-              onMouseEnter={() => setIsResponseVisible(true)}
-              className="group/teacher-solution inline-flex w-fit cursor-pointer items-center gap-2 p-4 text-sm font-semibold text-slate-950 transition duration-300 group-hover/teacher-card:text-slate-700 group-hover/teacher-solution:scale-[1.03] group-hover/teacher-solution:text-slate-700"
+              onBlur={() => isDesktop && setIsHovered(false)}
+              onFocus={() => isDesktop && setIsHovered(true)}
+              onMouseEnter={() => isDesktop && setIsHovered(true)}
+              className="group/teacher-solution inline-flex w-fit cursor-pointer items-center gap-2 p-3 sm:p-4 text-sm font-semibold text-slate-950 transition duration-300 group-hover/teacher-card:text-slate-700 group-hover/teacher-solution:scale-[1.03] group-hover/teacher-solution:text-slate-700"
             >
               <span>Platform response</span>
               <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover/teacher-solution:translate-x-0.5 group-hover/teacher-solution:-translate-y-0.5 group-hover/teacher-solution:scale-110" />
@@ -141,13 +153,13 @@ function TeacherEvidenceCard({ row }) {
           </button>
 
           <div
-            className={`h-[29rem] px-7 pb-7 pt-6 transition-colors duration-400 ${isResponseVisible ? "bg-[#faf7f2]" : "bg-transparent"
+            className={`h-[24rem] sm:h-[26rem] lg:h-[29rem] px-5 sm:px-7 pb-7 pt-4 sm:pt-6 transition-colors duration-400 ${isResponseVisible ? "bg-[#faf7f2]" : "bg-transparent"
               }`}
           >
             <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
               Response:
             </span>
-            <p className="mt-5 text-[1.16rem] font-medium leading-8 tracking-[-0.03em] text-slate-950">
+            <p className="mt-4 sm:mt-5 text-[0.98rem] sm:text-[1.1rem] lg:text-[1.16rem] font-medium leading-7 sm:leading-8 tracking-[-0.03em] text-slate-950">
               {row.copy}
             </p>
           </div>
@@ -158,10 +170,16 @@ function TeacherEvidenceCard({ row }) {
 }
 
 function TeacherCollaborationSection() {
+  const [openCardId, setOpenCardId] = useState(null);
+
+  const handleToggle = (id) => {
+    setOpenCardId((current) => (current === id ? null : id));
+  };
+
   return (
     <section className="relative bg-[#f1ede6] section-space" id="teacher-collaboration">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="space-y-14">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="space-y-8 sm:space-y-14">
           <div className="relative space-y-3 lg:pt-3">
             <motion.div
               animate="animate"
@@ -169,7 +187,7 @@ function TeacherCollaborationSection() {
               initial="initial"
               variants={fadeUpVariants}
             >
-              <span className="block h-px w-full bg-slate-900" />
+              <span className="block h-px w-20 sm:w-28 lg:w-full bg-slate-900" />
               <p className="text-sm font-semibold tracking-[-0.03em] text-slate-950">
                 Teacher collaboration
               </p>
@@ -177,7 +195,7 @@ function TeacherCollaborationSection() {
 
             <motion.h2
               animate="animate"
-              className="text-5xl font-semibold leading-[0.96] tracking-[-0.08em] text-slate-950 sm:text-6xl lg:text-7xl lg:[text-indent:15rem]"
+              className="text-3xl font-semibold leading-[1.05] tracking-[-0.06em] text-slate-950 sm:text-5xl lg:text-7xl lg:leading-[0.96] lg:tracking-[-0.08em] lg:[text-indent:15rem]"
               initial="initial"
               variants={fadeUpVariants}
             >
@@ -185,16 +203,16 @@ function TeacherCollaborationSection() {
               more guesswork.
             </motion.h2>
 
-            <div className="mt-8 grid gap-8 xl:grid-cols-2">
-              <motion.p
+            <div className="mt-6 sm:mt-8 grid gap-6 sm:gap-8 xl:grid-cols-2">
+              <motion.div
                 animate="animate"
-                className="space-y-4 text-[1.08rem] leading-8 text-slate-700"
+                className="space-y-3 sm:space-y-4 text-[0.98rem] sm:text-[1.08rem] leading-7 sm:leading-8 text-slate-700"
                 initial="initial"
                 variants={fadeUpVariants}
               >
                 <img
                   alt={teacherIntroImages[0].alt}
-                  className="h-[250px] w-full object-cover"
+                  className="h-[180px] sm:h-[220px] lg:h-[250px] w-full object-cover"
                   src={teacherIntroImages[0].src}
                 />
                 <span className="block">
@@ -202,16 +220,16 @@ function TeacherCollaborationSection() {
                   learning system. It works as a serious support layer for students who already
                   know the IELTS format and need more disciplined, measurable improvement.
                 </span>
-              </motion.p>
-              <motion.p
+              </motion.div>
+              <motion.div
                 animate="animate"
-                className="space-y-4 text-[1.08rem] leading-8 text-slate-700"
+                className="space-y-3 sm:space-y-4 text-[0.98rem] sm:text-[1.08rem] leading-7 sm:leading-8 text-slate-700"
                 initial="initial"
                 variants={fadeUpVariants}
               >
                 <img
                   alt={teacherIntroImages[1].alt}
-                  className="h-[250px] w-full object-cover"
+                  className="h-[180px] sm:h-[220px] lg:h-[250px] w-full object-cover"
                   src={teacherIntroImages[1].src}
                 />
                 <span className="block">
@@ -219,7 +237,7 @@ function TeacherCollaborationSection() {
                   patterns repeat, how much genuine effort is being invested, and whether progress
                   is reliable enough to trust.
                 </span>
-              </motion.p>
+              </motion.div>
             </div>
           </div>
 
@@ -232,7 +250,11 @@ function TeacherCollaborationSection() {
                 key={row.id}
                 variants={teacherCardVariants}
               >
-                <TeacherEvidenceCard row={row} />
+                <TeacherEvidenceCard
+                  isOpen={openCardId === row.id}
+                  onToggle={() => handleToggle(row.id)}
+                  row={row}
+                />
               </motion.div>
             ))}
           </div>

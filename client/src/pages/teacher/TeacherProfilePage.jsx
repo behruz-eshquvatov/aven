@@ -45,8 +45,8 @@ function ActionButton({ children, onClick, disabled = false, tone = "emerald" })
 
   return (
     <MagneticButton
-      className="rounded-full"
-      innerClassName={`inline-flex w-[106px] items-center justify-center rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition disabled:cursor-not-allowed disabled:opacity-60 ${toneClass}`}
+      className="self-center rounded-full shrink-0"
+      innerClassName={`inline-flex min-w-[78px] sm:w-[106px] items-center justify-center rounded-full border px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] transition disabled:cursor-not-allowed disabled:opacity-60 ${toneClass}`}
       disabled={disabled}
       onClick={onClick}
       type="button"
@@ -60,15 +60,15 @@ function SettingsDisplayCard({ icon, title, value, actionLabel, onAction }) {
   const Icon = icon;
 
   return (
-    <article className="rounded-none border border-slate-200/80 bg-white/90 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-slate-200/80 bg-slate-50 text-slate-600">
+    <article className="rounded-none border border-slate-200/80 bg-white/90 p-4 sm:p-6">
+      <div className="flex items-center justify-between gap-3 sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center border border-slate-200/80 bg-slate-50 text-slate-600">
             <Icon className="h-4 w-4" />
           </span>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{title}</p>
-            <p className="mt-2 whitespace-pre-wrap break-words text-base font-semibold text-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{title}</p>
+            <p className="mt-0.5 sm:mt-1 break-all text-sm sm:text-base font-semibold text-slate-900 leading-snug">
               {value}
             </p>
           </div>

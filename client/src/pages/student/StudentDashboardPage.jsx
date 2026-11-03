@@ -60,7 +60,7 @@ function StudentDashboardPage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6 sm:space-y-10">
       {errorMessage && !hasDashboardData ? (
         <div className="border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">
           {errorMessage}

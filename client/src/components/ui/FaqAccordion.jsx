@@ -8,16 +8,16 @@ const MotionDiv = motion.div;
 
 function FaqRow({ answer, isOpen, onToggle, question }) {
   return (
-    <div className="border-t border-slate-200/85 py-6 first:border-t-0">
+    <div className="border-t border-slate-200/85 py-4 sm:py-6 first:border-t-0">
       <button
-        className="group flex w-full cursor-pointer items-start justify-between gap-6 text-left"
+        className="group flex w-full cursor-pointer items-start justify-between gap-4 sm:gap-6 text-left"
         onClick={onToggle}
         type="button"
       >
-        <span className="max-w-3xl text-[1.08rem] font-medium leading-8 tracking-[-0.02em] text-slate-950 transition duration-300 group-hover:text-emerald-700">
+        <span className="max-w-3xl text-[0.98rem] sm:text-[1.08rem] font-medium leading-7 sm:leading-8 tracking-[-0.02em] text-slate-950 transition duration-300 group-hover:text-emerald-700">
           {question}
         </span>
-        <span className="mt-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-slate-500 transition duration-300 group-hover:text-emerald-700">
+        <span className="mt-1 flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 cursor-pointer items-center justify-center text-slate-500 transition duration-300 group-hover:text-emerald-700">
           <ChevronDown
             className={clsx(
               "h-5 w-5 transition duration-300 group-hover:translate-y-0.5 group-hover:scale-110",
@@ -35,7 +35,7 @@ function FaqRow({ answer, isOpen, onToggle, question }) {
             initial={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
           >
-            <p className="max-w-3xl pt-5 text-[1rem] leading-8 text-slate-600">{answer}</p>
+            <p className="max-w-3xl pt-3 sm:pt-5 text-[0.92rem] sm:text-[1rem] leading-7 sm:leading-8 text-slate-600">{answer}</p>
           </MotionDiv>
         ) : null}
       </AnimatePresence>
@@ -59,16 +59,16 @@ function FaqAccordion({ className, includeAiRow = false, items }) {
       ))}
 
       {includeAiRow ? (
-        <div className="border-t border-slate-200/85 py-6">
+        <div className="border-t border-slate-200/85 py-4 sm:py-6">
           <button
-            className="group flex w-full cursor-pointer items-start justify-between gap-6 text-left"
+            className="group flex w-full cursor-pointer items-start justify-between gap-4 sm:gap-6 text-left"
             onClick={() => setOpenIndex(openIndex === items.length ? -1 : items.length)}
             type="button"
           >
-            <span className="max-w-3xl text-[1.08rem] font-medium leading-8 tracking-[-0.02em] text-slate-950 transition duration-300 group-hover:text-emerald-700">
+            <span className="max-w-3xl text-[0.98rem] sm:text-[1.08rem] font-medium leading-7 sm:leading-8 tracking-[-0.02em] text-slate-950 transition duration-300 group-hover:text-emerald-700">
               Still need help?
             </span>
-            <span className="mt-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-slate-500 transition duration-300 group-hover:text-emerald-700">
+            <span className="mt-1 flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 cursor-pointer items-center justify-center text-slate-500 transition duration-300 group-hover:text-emerald-700">
               <ChevronDown
                 className={clsx(
                   "h-5 w-5 transition duration-300 group-hover:translate-y-0.5 group-hover:scale-110",
@@ -87,7 +87,7 @@ function FaqAccordion({ className, includeAiRow = false, items }) {
                 initial={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               >
-                <AskAIBox className="pt-6" compact />
+                <AskAIBox className="pt-4 sm:pt-6" compact />
               </MotionDiv>
             ) : null}
           </AnimatePresence>

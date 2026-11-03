@@ -4,6 +4,8 @@ import {
   LogOut,
   Users,
   UserCircle,
+  Menu,
+  X,
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
@@ -12,6 +14,10 @@ import { clearAuthSession } from "../lib/authSession";
 import { getTeacherNotifications, markTeacherNotificationRead } from "../services/teacherService";
 import ConfirmLeaveModal from "../components/student/ConfirmLeaveModal";
 import AppBreadcrumbHeader from "../components/layout/AppBreadcrumbHeader";
+import MobileDesktopNoticeModal from "../components/layout/MobileDesktopNoticeModal";
+import useBodyScrollLock from "../hooks/useBodyScrollLock";
+import { BrandLogo, BrandMark } from "../components/ui/BrandLogo";
+import AnimatedBurger from "../components/ui/AnimatedBurger";
 
 const navGroups = [
   {
@@ -46,6 +52,7 @@ function getTeacherRouteTitle(pathname) {
 
 function TeacherLayout() {
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isAddClassModalOpen, setIsAddClassModalOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
@@ -55,10 +62,12 @@ function TeacherLayout() {
   const navigate = useNavigate();
   const routeTitle = getTeacherRouteTitle(location.pathname);
 
+  useBodyScrollLock(isMobileNavOpen);
+
   const linkBase =
     "grid items-center rounded-none px-1 py-2 text-sm font-medium transition-all duration-300 ease-out";
 
-  const isSidebarExpanded = isSidebarHovered;
+  const isSidebarExpanded = isSidebarHovered || isMobileNavOpen;
   const unreadNotifications = notifications.filter((item) => !item.read);
 
   useEffect(() => {
@@ -96,35 +105,46 @@ function TeacherLayout() {
 
   return (
     <div className="teacher-side min-h-screen bg-[#f7f4ef] text-slate-900 font-sans flex flex-col lg:flex-row">
+      <MobileDesktopNoticeModal />
+
+      {/* Mobile Drawer Backdrop */}
+      <div
+        className={`fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs transition-opacity duration-300 ease-out lg:hidden ${
+          isMobileNavOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={() => setIsMobileNavOpen(false)}
+        role="presentation"
+      />
+
       <aside
-        className="relative w-20 shrink-0"
+        className={`relative shrink-0 lg:w-20`}
         onMouseEnter={() => setIsSidebarHovered(true)}
         onMouseLeave={() => setIsSidebarHovered(false)}
       >
         <div
-          className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-slate-200 bg-[#fbf8f2] transition-all duration-300 ease-in-out ${
-            isSidebarExpanded ? "w-64" : "w-20"
+          className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-slate-200 bg-[#fbf8f2] will-change-transform transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isMobileNavOpen
+              ? "translate-x-0 w-64 shadow-[0_24px_64px_-12px_rgba(15,23,42,0.35)]"
+              : "-translate-x-full lg:translate-x-0 " + (isSidebarExpanded ? "w-64" : "w-20")
           }`}
         >
           <div className="flex items-center justify-between h-16 px-4 border-b border-slate-100">
-            <div className="flex items-center gap-3">
-              <div
-                className={`flex h-10 w-10 items-center justify-center border border-slate-200 text-sm font-semibold duration-300 ${
-                  isSidebarExpanded ? "ml-0" : "ml-1"
-                }`}
-              >
-                TH
-              </div>
-              <div
-                className={`flex flex-col overflow-hidden transition-all duration-300 ${
-                  isSidebarExpanded ? "opacity-100 w-auto translate-x-2" : "opacity-0 w-0 -translate-x-2"
-                }`}
-              >
-                <span className="text-sm font-semibold text-slate-900 whitespace-nowrap">
-                  Teacher Hub
-                </span>
-              </div>
+            <div className={`flex items-center ${isSidebarExpanded ? "pl-1" : "w-full justify-center"}`}>
+              {isSidebarExpanded ? (
+                <BrandLogo className="h-4 w-auto" />
+              ) : (
+                <BrandMark className="h-5 w-auto" />
+              )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileNavOpen(false)}
+              className="p-2 text-slate-400 hover:text-slate-700 lg:hidden rounded-lg transition-colors"
+              aria-label="Close menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 custom-scrollbar">
@@ -138,6 +158,7 @@ function TeacherLayout() {
                         <NavLink
                           key={item.to}
                           to={item.to}
+                          onClick={() => setIsMobileNavOpen(false)}
                           title={!isSidebarExpanded ? item.label : undefined}
                           className={({ isActive }) =>
                             `${linkBase} ${
@@ -208,9 +229,19 @@ function TeacherLayout() {
       />
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-[#fbf8f2] pl-6 pr-0 lg:pl-8">
-          <div className="min-w-0 pr-4">
-            <AppBreadcrumbHeader segments={["Teacher", routeTitle]} />
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-[#fbf8f2] px-4 sm:px-6 lg:pl-8 lg:pr-0">
+          <div className="flex items-center gap-3 min-w-0 pr-2">
+            <button
+              type="button"
+              onClick={() => setIsMobileNavOpen(true)}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-900 transition-colors hover:bg-slate-200/60 active:scale-95 lg:hidden"
+              aria-label="Open navigation menu"
+            >
+              <AnimatedBurger isOpen={false} />
+            </button>
+            <div className="min-w-0">
+              <AppBreadcrumbHeader segments={["Teacher", routeTitle]} />
+            </div>
           </div>
           <div className="flex h-full items-center gap-3 pr-4">
             <div

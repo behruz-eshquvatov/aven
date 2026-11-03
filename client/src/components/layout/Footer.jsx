@@ -1,6 +1,7 @@
 import { ArrowUpRight, Instagram, Linkedin, Youtube } from "lucide-react";
 import { Link } from "react-router-dom";
 import { brand, footerGroups, footerSocials } from "../../data/siteContent";
+import BrandLogo from "../ui/BrandLogo";
 
 const socialIcons = {
   Instagram,
@@ -16,18 +17,11 @@ function Footer() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.08),transparent_34%),radial-gradient(circle_at_bottom,rgba(16,185,129,0.08),transparent_28%)]" />
       </div>
 
-      <div className="section-shell relative mx-auto max-w-7xl  px-6 lg:px-8 py-16">
-        <div className="grid gap-10 lg:grid-cols-[1.2fr_repeat(4,0.8fr)]">
+      <div className="section-shell relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1.2fr_repeat(4,0.8fr)]">
           <div className="space-y-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center border border-white/10 bg-white text-sm font-semibold tracking-[0.12em] text-slate-950">
-                {brand.mark}
-              </div>
-              <div>
-                <h2 className="text-xl font-semibold tracking-[-0.03em] text-white">
-                  {brand.name}
-                </h2>
-              </div>
+              <BrandLogo className="h-8 w-auto" variant="white" />
             </div>
             <p className="max-w-md text-[0.98rem] leading-8 text-white/66">
               {brand.tagline} Calm dashboards, measurable progress, and teacher support for
@@ -81,7 +75,7 @@ function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/42 lg:flex-row lg:items-center lg:justify-between">
-          <p>Copyright 2026 Clarity IELTS.</p>
+          <p>Copyright 2026 AVEN.</p>
           <p>Premium desktop-first IELTS preparation for serious goals.</p>
         </div>
       </div>

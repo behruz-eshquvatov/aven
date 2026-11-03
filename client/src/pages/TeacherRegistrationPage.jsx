@@ -18,6 +18,7 @@ import {
   authPrimaryButtonClass,
   authInputBaseClass,
 } from "../lib/authUi";
+import { markRegisteredOnMobile } from "../components/layout/MobileDesktopNoticeModal";
 
 const MotionDiv = motion.div;
 const MotionSection = motion.section;
@@ -391,6 +392,10 @@ function TeacherRegistrationPage() {
         ...response,
         rememberMe: mode === "login" ? keepSignedIn : true,
       });
+      if (mode === "signup") {
+        markRegisteredOnMobile();
+      }
+
       setStatus({
         type: "success",
         message:
@@ -791,7 +796,7 @@ function TeacherRegistrationPage() {
                           />
                         ) : null}
 
-                        <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
                           <label className={`inline-flex items-center gap-3 text-sm ${theme.bodyClass}`}>
                             <input
                               className={`h-4 w-4 ${theme.checkboxClass}`}
@@ -809,7 +814,7 @@ function TeacherRegistrationPage() {
                           </label>
 
                           <MagneticButton
-                            className="rounded-full"
+                            className="self-start rounded-full sm:self-auto"
                             innerClassName={authPrimaryButtonClass}
                             disabled={isSubmitting}
                             type="submit"

@@ -10,14 +10,20 @@ import {
   PencilLine,
   UserCircle,
   LogOut,
+  Menu,
+  X,
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { memo, useEffect, useRef, useState } from "react";
 import ConfirmLeaveModal from "../components/student/ConfirmLeaveModal";
 import AppBreadcrumbHeader from "../components/layout/AppBreadcrumbHeader";
+import MobileDesktopNoticeModal from "../components/layout/MobileDesktopNoticeModal";
+import useBodyScrollLock from "../hooks/useBodyScrollLock";
 import { authApi } from "../lib/apiClient";
 import { clearAuthSession } from "../lib/authSession";
 import useStudyHeatmapTracker from "../hooks/useStudyHeatmapTracker";
+import { BrandLogo, BrandMark } from "../components/ui/BrandLogo";
+import AnimatedBurger from "../components/ui/AnimatedBurger";
 import {
   getMyHeatmap,
   getMyNotifications,
@@ -178,130 +184,155 @@ function getStudentRouteTitle(pathname) {
         : "Student Portal");
 }
 
-function StudentSidebar() {
+function StudentSidebar({ isMobileOpen = false, onCloseMobile = () => {} }) {
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
   const navigate = useNavigate();
 
-  const isSidebarExpanded = isSidebarHovered;
+  useBodyScrollLock(isMobileOpen);
+
+  const isSidebarExpanded = isSidebarHovered || isMobileOpen;
 
   const linkBase =
     "grid items-center rounded-none px-1 py-2 text-sm font-medium transition-all duration-300 ease-out";
 
   return (
-    <aside
-      className="relative w-20 shrink-0"
-      onMouseEnter={() => setIsSidebarHovered(true)}
-      onMouseLeave={() => setIsSidebarHovered(false)}
-    >
+    <>
+      {/* Mobile Drawer Backdrop */}
       <div
-        className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-slate-200 bg-[#fbf8f2] transition-all duration-300 ease-in-out ${isSidebarExpanded ? "w-64" : "w-20"
-          }`}
+        className={`fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs transition-opacity duration-300 ease-out lg:hidden ${
+          isMobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={onCloseMobile}
+        role="presentation"
+      />
+
+      <aside
+        className={`relative shrink-0 lg:w-20`}
+        onMouseEnter={() => setIsSidebarHovered(true)}
+        onMouseLeave={() => setIsSidebarHovered(false)}
       >
-        <div className="flex items-center justify-between h-16 px-4 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className={`flex h-10 w-10 items-center justify-center border border-slate-200 text-sm font-semibold duration-300 ${isSidebarExpanded ? "ml-0" : "ml-1"
-              }`}>
-              LH
+        <div
+          className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-slate-200 bg-[#fbf8f2] will-change-transform transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isMobileOpen
+              ? "translate-x-0 w-64 shadow-[0_24px_64px_-12px_rgba(15,23,42,0.35)]"
+              : "-translate-x-full lg:translate-x-0 " + (isSidebarExpanded ? "w-64" : "w-20")
+          }`}
+        >
+          <div className="flex items-center justify-between h-16 px-4 border-b border-slate-100">
+            <div className={`flex items-center ${isSidebarExpanded ? "pl-1" : "w-full justify-center"}`}>
+              {isSidebarExpanded ? (
+                <BrandLogo className="h-4 w-auto" />
+              ) : (
+                <BrandMark className="h-5 w-auto" />
+              )}
             </div>
-            <div
-              className={`flex flex-col overflow-hidden transition-all duration-300 ${isSidebarExpanded ? "opacity-100 w-auto translate-x-2" : "opacity-0 w-0 -translate-x-2"
-                }`}
+
+            {/* Close button for mobile drawer */}
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="p-2 text-slate-400 hover:text-slate-700 lg:hidden rounded-lg transition-colors"
+              aria-label="Close menu"
             >
-              <span className="text-sm font-semibold text-slate-900 whitespace-nowrap">
-                Learning Hub
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 custom-scrollbar">
+            <nav className="flex flex-col space-y-4 px-2">
+              {navGroups.map((group, groupIndex) => (
+                <div key={group.title} className="flex flex-col">
+                  <div className="flex flex-col gap-1">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => {
+                            if (isMobileOpen) onCloseMobile();
+                          }}
+                          title={!isSidebarExpanded ? item.label : undefined}
+                          className={({ isActive }) =>
+                            `${linkBase} ${
+                              isSidebarExpanded ? "grid-cols-[56px_1fr]" : "grid-cols-[56px_0px]"
+                            } ${
+                              isActive
+                                ? "emerald-gradient-fill text-white shadow-[0_14px_28px_-26px_rgba(16,185,129,0.24)]"
+                                : "text-slate-600 hover:bg-emerald-100/70 hover:text-emerald-900"
+                            }`
+                          }
+                        >
+                          <span className="flex h-9 w-[56px] items-center justify-center">
+                            {Icon && <Icon className="h-5 w-5 shrink-0" />}
+                          </span>
+                          <span
+                            className={`whitespace-nowrap transition-all duration-300 ease-out ${
+                              isSidebarExpanded
+                                ? "max-w-[180px] opacity-100"
+                                : "max-w-0 opacity-0 overflow-hidden"
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                  {groupIndex < navGroups.length - 1 ? (
+                    <div className="mt-3 h-px bg-slate-200/80" />
+                  ) : null}
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          <div className="border-t border-slate-100 p-2">
+            <button
+              className={`${linkBase} ${
+                isSidebarExpanded ? "grid-cols-[56px_1fr]" : "grid-cols-[56px_0px]"
+              } border border-transparent w-full text-left text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700`}
+              onClick={() => setIsLeaveOpen(true)}
+              type="button"
+            >
+              <span className="flex h-9 w-[56px] items-center justify-center">
+                <LogOut className="h-5 w-5 shrink-0" />
               </span>
-            </div>
+              <span
+                className={`whitespace-nowrap transition-all duration-500 ease-out ${
+                  isSidebarExpanded
+                    ? "max-w-[180px] opacity-100"
+                    : "max-w-0 opacity-0 overflow-hidden"
+                }`}
+              >
+                Leave
+              </span>
+            </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 custom-scrollbar">
-          <nav className="flex flex-col space-y-4 px-2">
-            {navGroups.map((group, groupIndex) => (
-              <div key={group.title} className="flex flex-col">
-                <div className="flex flex-col gap-1">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        title={!isSidebarExpanded ? item.label : undefined}
-                        className={({ isActive }) =>
-                          `${linkBase} ${isSidebarExpanded ? "grid-cols-[56px_1fr]" : "grid-cols-[56px_0px]"
-                          } ${isActive
-                            ? "emerald-gradient-fill text-white shadow-[0_14px_28px_-26px_rgba(16,185,129,0.24)]"
-                            : "text-slate-600 hover:bg-emerald-100/70 hover:text-emerald-900"
-                          }`
-                        }
-                      >
-                        <span className="flex h-9 w-[56px] items-center justify-center">
-                          {Icon && <Icon className="h-5 w-5 shrink-0" />}
-                        </span>
-                        <span
-                          className={`whitespace-nowrap transition-all duration-300 ease-out ${isSidebarExpanded
-                            ? "max-w-[180px] opacity-100"
-                            : "max-w-0 opacity-0 overflow-hidden"
-                            }`}
-                        >
-                          {item.label}
-                        </span>
-                      </NavLink>
-                    );
-                  })}
-                </div>
-                {groupIndex < navGroups.length - 1 ? (
-                  <div className="mt-3 h-px bg-slate-200/80" />
-                ) : null}
-              </div>
-            ))}
-          </nav>
-        </div>
-
-        <div className="border-t border-slate-100 p-2">
-          <button
-            className={`${linkBase} ${
-              isSidebarExpanded ? "grid-cols-[56px_1fr]" : "grid-cols-[56px_0px]"
-            } border border-transparent w-full text-left text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700`} // <-- Added text-left here
-            onClick={() => setIsLeaveOpen(true)}
-            type="button"
-          >
-            <span className="flex h-9 w-[56px] items-center justify-center">
-              <LogOut className="h-5 w-5 shrink-0" />
-            </span>
-            <span
-              className={`whitespace-nowrap transition-all duration-500 ease-out ${
-                isSidebarExpanded
-                  ? "max-w-[180px] opacity-100" // <-- Removed min-w-full to match NavLinks
-                  : "max-w-0 opacity-0 overflow-hidden"
-              }`}
-            >
-              Leave
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <ConfirmLeaveModal
-        isOpen={isLeaveOpen}
-        onCancel={() => setIsLeaveOpen(false)}
-        onConfirm={async () => {
-          setIsLeaveOpen(false);
-          try {
-            await authApi.logout();
-          } catch {
-            // Even if request fails, local logout should still proceed.
-          } finally {
-            clearAuthSession();
-            navigate("/student/auth");
-          }
-        }}
-      />
-    </aside >
+        <ConfirmLeaveModal
+          isOpen={isLeaveOpen}
+          onCancel={() => setIsLeaveOpen(false)}
+          onConfirm={async () => {
+            setIsLeaveOpen(false);
+            try {
+              await authApi.logout();
+            } catch {
+              // Even if request fails, local logout should still proceed.
+            } finally {
+              clearAuthSession();
+              navigate("/student/auth");
+            }
+          }}
+        />
+      </aside>
+    </>
   );
 }
 
-const StudentMainContent = memo(function StudentMainContent() {
+const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu = () => {} }) {
   const location = useLocation();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -360,11 +391,22 @@ const StudentMainContent = memo(function StudentMainContent() {
   return (
     <main className="flex-1 flex flex-col min-w-0" ref={mainRef}>
       <div ref={topAnchorRef} />
-      <header className="relative flex h-16 items-center justify-between border-b border-slate-200 bg-[#fbf8f2] px-6 lg:px-10 z-40 sticky top-0">
-        <div className="min-w-0 pr-4">
-          <AppBreadcrumbHeader segments={["Student", routeTitle]} />
+      <header className="relative flex h-16 items-center justify-between border-b border-slate-200 bg-[#fbf8f2] px-4 sm:px-6 lg:px-10 z-40 sticky top-0">
+        <div className="flex items-center gap-3 min-w-0 pr-2">
+          {/* Mobile hamburger menu toggle */}
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-900 transition-colors hover:bg-slate-200/60 active:scale-95 lg:hidden"
+            aria-label="Open navigation menu"
+          >
+            <AnimatedBurger isOpen={false} />
+          </button>
+          <div className="min-w-0">
+            <AppBreadcrumbHeader segments={["Student", routeTitle]} />
+          </div>
         </div>
-        <div className="absolute left-1/2 -translate-x-1/2">
+        <div className="hidden sm:block absolute left-1/2 -translate-x-1/2">
           <StudentTodayStudyTime />
         </div>
         <div className="flex items-center gap-3">
@@ -383,6 +425,7 @@ const StudentMainContent = memo(function StudentMainContent() {
               aria-label="Notifications"
               aria-haspopup="dialog"
               aria-expanded={isNotificationsOpen}
+              onClick={() => setIsNotificationsOpen((prev) => !prev)}
               className="group relative flex h-9 w-9 items-center justify-center overflow-visible rounded-none text-slate-600 transition hover:text-emerald-700"
             >
               <Bell className="relative h-5 w-5" />
@@ -395,7 +438,7 @@ const StudentMainContent = memo(function StudentMainContent() {
             <div
               role="dialog"
               aria-label="Notifications"
-              className={`absolute right-0 top-12 w-80 min-h-[6.5rem] origin-top-right rounded-none border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.45)] transition ${isNotificationsOpen
+              className={`absolute right-0 top-12 w-72 sm:w-80 min-h-[6.5rem] origin-top-right rounded-none border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.45)] transition ${isNotificationsOpen
                 ? "scale-100 opacity-100"
                 : "pointer-events-none scale-95 opacity-0"
                 }`}
@@ -461,7 +504,7 @@ const StudentMainContent = memo(function StudentMainContent() {
         </div>
       </header>
 
-      <div className="flex-1 px-6 py-8 lg:px-10 lg:py-10">
+      <div className="flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
         <div className="mx-auto w-full max-w-7xl">
           <Outlet />
         </div>
@@ -472,15 +515,21 @@ const StudentMainContent = memo(function StudentMainContent() {
 
 function StudentLayout() {
   const location = useLocation();
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   useStudyHeatmapTracker(true, isStudyTrackingRoute(location.pathname));
 
   return (
     <div className="min-h-screen bg-[#f7f4ef] text-slate-900 font-sans flex flex-col lg:flex-row">
-      {/* Desktop Sidebar */}
-      <StudentSidebar />
+      <MobileDesktopNoticeModal />
+
+      {/* Sidebar (Desktop sticky & Mobile drawer) */}
+      <StudentSidebar
+        isMobileOpen={isMobileNavOpen}
+        onCloseMobile={() => setIsMobileNavOpen(false)}
+      />
 
       {/* Main Content Area */}
-      <StudentMainContent />
+      <StudentMainContent onOpenMobileMenu={() => setIsMobileNavOpen(true)} />
     </div>
   );
 }

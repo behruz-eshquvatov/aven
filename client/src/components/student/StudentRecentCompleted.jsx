@@ -4,6 +4,7 @@ import { ArrowUpRight, BookOpen, FileText, Headphones, PencilLine } from "lucide
 import { Link } from "react-router-dom";
 import { getRecentCompletedTasks } from "../../services/studentService";
 import { Skeleton, SkeletonGrid } from "../ui/Skeleton";
+import useCanHover from "../../hooks/useCanHover";
 
 const ICON_BY_TASK_TYPE = {
   reading: BookOpen,
@@ -16,18 +17,19 @@ function RecentActivityCard({ task }) {
   const cardRef = useRef(null);
   const leaveTimeoutRef = useRef(null);
   const [isActive, setIsActive] = useState(false);
+  const canHover = useCanHover();
 
   const handlePointerMove = useCallback((event) => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || !canHover) return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
     cardRef.current.style.setProperty("--card-x", `${x}px`);
     cardRef.current.style.setProperty("--card-y", `${y}px`);
-  }, []);
+  }, [canHover]);
 
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive || !canHover) return;
 
     const handleWindowMove = (event) => {
       handlePointerMove(event);
@@ -35,17 +37,22 @@ function RecentActivityCard({ task }) {
 
     window.addEventListener("pointermove", handleWindowMove, { passive: true });
     return () => window.removeEventListener("pointermove", handleWindowMove);
-  }, [handlePointerMove, isActive]);
+  }, [handlePointerMove, isActive, canHover]);
 
   const Icon = task.icon;
 
   return (
     <Link
       ref={cardRef}
-      className="group relative flex flex-col gap-3 overflow-hidden bg-transparent p-[1.5px] before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(180px_circle_at_var(--card-x,_50%)_var(--card-y,_50%),rgba(16,185,129,0.65),transparent_70%)] before:opacity-0 before:transition before:duration-200 data-[active=true]:before:opacity-100"
-      data-active={isActive}
+      className={`group relative flex flex-col gap-3 overflow-hidden bg-transparent p-[1.5px] ${
+        canHover
+          ? "before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(180px_circle_at_var(--card-x,_50%)_var(--card-y,_50%),rgba(16,185,129,0.65),transparent_70%)] before:opacity-0 before:transition before:duration-200 data-[active=true]:before:opacity-100"
+          : ""
+      }`}
+      data-active={canHover ? isActive : false}
       key={task.id}
       onPointerEnter={(event) => {
+        if (!canHover) return;
         if (leaveTimeoutRef.current) {
           clearTimeout(leaveTimeoutRef.current);
         }
@@ -53,6 +60,7 @@ function RecentActivityCard({ task }) {
         handlePointerMove(event);
       }}
       onPointerLeave={() => {
+        if (!canHover) return;
         leaveTimeoutRef.current = setTimeout(() => {
           setIsActive(false);
         }, 150);
@@ -87,18 +95,19 @@ function ResultsCenterCard({ className = "" }) {
   const cardRef = useRef(null);
   const leaveTimeoutRef = useRef(null);
   const [isActive, setIsActive] = useState(false);
+  const canHover = useCanHover();
 
   const handlePointerMove = useCallback((event) => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || !canHover) return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
     cardRef.current.style.setProperty("--card-x", `${x}px`);
     cardRef.current.style.setProperty("--card-y", `${y}px`);
-  }, []);
+  }, [canHover]);
 
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive || !canHover) return;
 
     const handleWindowMove = (event) => {
       handlePointerMove(event);
@@ -106,14 +115,19 @@ function ResultsCenterCard({ className = "" }) {
 
     window.addEventListener("pointermove", handleWindowMove, { passive: true });
     return () => window.removeEventListener("pointermove", handleWindowMove);
-  }, [handlePointerMove, isActive]);
+  }, [handlePointerMove, isActive, canHover]);
 
   return (
     <Link
       ref={cardRef}
-      className={`group relative flex h-full w-full flex-col overflow-hidden bg-transparent p-[1.5px] before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(180px_circle_at_var(--card-x,_50%)_var(--card-y,_50%),rgba(16,185,129,0.65),transparent_70%)] before:opacity-0 before:transition before:duration-200 data-[active=true]:before:opacity-100 ${className}`}
-      data-active={isActive}
+      className={`group relative flex h-full w-full flex-col overflow-hidden bg-transparent p-[1.5px] ${
+        canHover
+          ? "before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(180px_circle_at_var(--card-x,_50%)_var(--card-y,_50%),rgba(16,185,129,0.65),transparent_70%)] before:opacity-0 before:transition before:duration-200 data-[active=true]:before:opacity-100"
+          : ""
+      } ${className}`}
+      data-active={canHover ? isActive : false}
       onPointerEnter={(event) => {
+        if (!canHover) return;
         if (leaveTimeoutRef.current) {
           clearTimeout(leaveTimeoutRef.current);
         }
@@ -121,6 +135,7 @@ function ResultsCenterCard({ className = "" }) {
         handlePointerMove(event);
       }}
       onPointerLeave={() => {
+        if (!canHover) return;
         leaveTimeoutRef.current = setTimeout(() => {
           setIsActive(false);
         }, 150);
@@ -205,6 +220,7 @@ const StudentRecentCompleted = memo(function StudentRecentCompleted({
 
   const baseCount = Math.min(5, items.length);
   const visibleTasks = items.slice(0, baseCount);
+  const mobileVisibleTasks = items.slice(0, 3);
   const toggleRow = Math.floor(visibleTasks.length / 3) + 1;
 
   if (isLoading) {
@@ -228,7 +244,18 @@ const StudentRecentCompleted = memo(function StudentRecentCompleted({
           Recently completed
         </h2>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+
+      {/* Mobile (<md): No gaps between cards, vertical stack, max 3 items */}
+      <div className="flex flex-col overflow-hidden border border-slate-200/80 bg-white/60 divide-y divide-slate-200/80 md:hidden">
+        {mobileVisibleTasks.map((task) => (
+          <div key={task.id} className="w-full">
+            <RecentActivityCard task={task} />
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop (>=md): Standard 3-column responsive grid */}
+      <div className="hidden md:grid md:grid-cols-3 md:gap-4">
         <AnimatePresence initial={false} mode="popLayout">
           {visibleTasks.map((task) => (
             <Motion.div

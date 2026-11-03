@@ -2,13 +2,10 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Footer from "../components/layout/Footer";
 import Header from "../components/layout/Header";
-import MobileFallback from "../components/layout/MobileFallback";
-import { useDesktopOnly } from "../hooks/useDesktopOnly";
 import { scrollToHash } from "../lib/scroll";
 
 function SiteLayout() {
   const location = useLocation();
-  const isDesktop = useDesktopOnly();
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -22,10 +19,6 @@ function SiteLayout() {
 
     return () => window.cancelAnimationFrame(frame);
   }, [location.hash, location.pathname]);
-
-  if (!isDesktop) {
-    return <MobileFallback />;
-  }
 
   return (
     <div className="page-shell">

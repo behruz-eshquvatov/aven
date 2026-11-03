@@ -79,36 +79,36 @@ function WritingResourceCard({ section, viewMode }) {
     >
       <div
         className={`relative flex h-full flex-col justify-center overflow-hidden bg-[#f7f4ef] ${
-          viewMode === "grid" ? "aspect-square p-6" : "min-h-[140px] px-6 py-4"
+          viewMode === "grid" ? "aspect-auto sm:aspect-square p-5 sm:p-6" : "min-h-[140px] px-5 sm:px-6 py-4"
         }`}
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/45 to-transparent opacity-0 transition-opacity duration-500 group-hover/writing2-card:opacity-100" />
 
         {viewMode === "grid" ? (
           <div className="relative z-10 flex-1">
-            <h3 className="text-[1.4rem] font-medium leading-[1.25] tracking-[-0.03em] text-slate-900">
+            <h3 className="text-xl sm:text-[1.4rem] font-medium leading-[1.25] tracking-[-0.03em] text-slate-900">
               {section.title}
             </h3>
-            <p className="mt-4 text-[1rem] font-medium leading-relaxed tracking-[-0.02em] text-slate-700 transition-colors duration-300 group-hover/writing2-card:text-slate-900">
+            <p className="mt-3 sm:mt-4 text-sm sm:text-[1rem] font-medium leading-relaxed tracking-[-0.02em] text-slate-700 transition-colors duration-300 group-hover/writing2-card:text-slate-900">
               {section.description}
             </p>
           </div>
         ) : (
-          <div className="relative z-10 flex w-full items-center gap-6">
-            <div className="w-full max-w-[75%]">
-              <h3 className="text-[1.4rem] font-medium leading-[1.25] tracking-[-0.03em] text-slate-900">
+          <div className="relative z-10 flex flex-col sm:flex-row w-full sm:items-center gap-4 sm:gap-6">
+            <div className="w-full sm:max-w-[70%]">
+              <h3 className="text-xl sm:text-[1.4rem] font-medium leading-[1.25] tracking-[-0.03em] text-slate-900">
                 {section.title}
               </h3>
-              <p className="mt-4 text-[1rem] font-medium leading-relaxed tracking-[-0.02em] text-slate-700 transition-colors duration-300 group-hover/writing2-card:text-slate-900">
+              <p className="mt-2 sm:mt-4 text-sm sm:text-[1rem] font-medium leading-relaxed tracking-[-0.02em] text-slate-700 transition-colors duration-300 group-hover/writing2-card:text-slate-900">
                 {section.description}
               </p>
             </div>
-            <div className="ml-auto flex w-full max-w-[25%] items-center justify-end">
+            <div className="mt-2 sm:mt-0 flex w-full sm:w-auto sm:ml-auto items-center justify-start sm:justify-end">
               <MagneticButton
                 to={section.to}
                 disableGlow
-                className="rounded-full"
-                innerClassName="emerald-gradient-fill inline-flex min-w-32 items-center justify-center gap-2 rounded-full border border-emerald-300/20 px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)] transition-shadow duration-300 group-hover/writing2-card:shadow-[0_22px_55px_-30px_rgba(16,185,129,0.82)]"
+                className="w-full sm:w-auto rounded-full"
+                innerClassName="emerald-gradient-fill inline-flex w-full sm:w-auto sm:min-w-32 items-center justify-center gap-2 rounded-full border border-emerald-300/20 px-5 py-2.5 sm:py-3 text-sm font-semibold text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)] transition-shadow duration-300 group-hover/writing2-card:shadow-[0_22px_55px_-30px_rgba(16,185,129,0.82)]"
               >
                 {section.cta}
                 <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover/writing2-card:translate-x-1" />
@@ -118,13 +118,13 @@ function WritingResourceCard({ section, viewMode }) {
         )}
 
         {viewMode === "grid" ? (
-          <div className="relative z-10 mt-8 border-t border-slate-200/80 pt-4">
+          <div className="relative z-10 mt-6 sm:mt-8 border-t border-slate-200/80 pt-4">
             <div className="flex justify-end">
               <MagneticButton
                 to={section.to}
                 disableGlow
-                className="rounded-full"
-                innerClassName="emerald-gradient-fill inline-flex min-w-32 items-center justify-center gap-2 rounded-full border border-emerald-300/20 px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)] transition-shadow duration-300 group-hover/writing2-card:shadow-[0_22px_55px_-30px_rgba(16,185,129,0.82)]"
+                className="w-full sm:w-auto rounded-full"
+                innerClassName="emerald-gradient-fill inline-flex w-full sm:w-auto sm:min-w-32 items-center justify-center gap-2 rounded-full border border-emerald-300/20 px-5 py-2.5 sm:py-3 text-sm font-semibold text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)] transition-shadow duration-300 group-hover/writing2-card:shadow-[0_22px_55px_-30px_rgba(16,185,129,0.82)]"
               >
                 {section.cta}
                 <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover/writing2-card:translate-x-1" />
