@@ -103,10 +103,10 @@ function ForgotPasswordPage() {
         <div className="absolute bottom-[-16%] right-[-8%] h-[26rem] w-[26rem] bg-emerald-500/8 blur-3xl" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-center px-5 py-10 sm:px-8 lg:px-10">
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-stretch px-0 sm:px-8 lg:px-10 xl:items-center xl:py-10">
         <MotionSection
           animate={{ opacity: 1, y: 0 }}
-          className="w-full overflow-hidden bg-[#f7f4ef] shadow-[0_36px_110px_-52px_rgba(15,23,42,0.34)]"
+          className="w-full overflow-hidden bg-[#f7f4ef] shadow-[0_36px_110px_-52px_rgba(15,23,42,0.34)] min-h-screen xl:min-h-0"
           initial={{ opacity: 0, y: 26 }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
         >

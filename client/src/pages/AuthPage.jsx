@@ -580,10 +580,10 @@ function AuthPage() {
         <div className={`absolute bottom-[-16%] right-[-8%] h-[26rem] w-[26rem] blur-3xl ${theme.glowAccentClass}`} />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-stretch sm:px-8 lg:px-10">
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-stretch px-0 sm:px-8 lg:px-10 xl:items-center xl:py-10">
         <MotionSection
           animate={{ opacity: 1, y: 0 }}
-          className={`w-full overflow-hidden ${theme.panelShadowClass} min-h-[calc(100vh-5rem)] xl:h-[calc(100vh-5rem)]`}
+          className={`w-full overflow-hidden ${theme.panelShadowClass} min-h-screen xl:min-h-0 xl:h-[calc(100vh-5rem)]`}
           initial={{ opacity: 0, y: 26 }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
         >
