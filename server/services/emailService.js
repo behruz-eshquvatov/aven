@@ -18,6 +18,8 @@ function getSmtpConfig() {
       user,
       pass,
     },
+    // Prefer IPv4 to avoid IPv6 unreachable routes in container networks
+    family: 4,
   };
 }
 
