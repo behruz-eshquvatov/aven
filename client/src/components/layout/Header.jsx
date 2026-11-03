@@ -284,7 +284,7 @@ function Header() {
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               type="button"
             >
-              <AnimatedBurger isOpen={isMobileMenuOpen} />
+              <AnimatedBurger align="right" isOpen={isMobileMenuOpen} />
             </button>
           </div>
         </div>

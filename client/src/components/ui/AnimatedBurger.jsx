@@ -1,11 +1,13 @@
 import { motion } from "framer-motion";
 
-export default function AnimatedBurger({ isOpen = false, className = "" }) {
+export default function AnimatedBurger({ isOpen = false, className = "", align = "left" }) {
   const lineTransition = {
     type: "spring",
     stiffness: 380,
     damping: 28,
   };
+
+  const isRight = align === "right";
 
   return (
     <span className={`relative flex h-5 w-5 flex-col items-center justify-center ${className}`}>
@@ -25,7 +27,9 @@ export default function AnimatedBurger({ isOpen = false, className = "" }) {
             ? { opacity: 0, scaleX: 0 }
             : { opacity: 1, scaleX: 1, width: "14px" }
         }
-        className="absolute h-[2px] origin-left self-start ml-[1px] rounded-full bg-slate-900"
+        className={`absolute h-[2px] rounded-full bg-slate-900 ${
+          isRight ? "origin-right self-end mr-[1px]" : "origin-left self-start ml-[1px]"
+        }`}
         initial={false}
         transition={{ duration: 0.15, ease: "easeInOut" }}
       />
