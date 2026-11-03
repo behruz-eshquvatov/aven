@@ -158,8 +158,8 @@ function ProblemSection() {
               structure. AI reveals the <span className="font-light italic">weak</span> points.
             </h2>
 
-            <div className="mt-6 sm:mt-8 grid gap-3 xl:grid-cols-2">
-              <div className="hidden xl:block" />
+            <div className="mt-6 sm:mt-8 grid gap-3 md:grid-cols-2">
+              <div className="hidden md:block" />
               <p className="mb-2 max-w-2xl text-base font-medium leading-relaxed text-slate-800 sm:mb-4 sm:text-lg md:text-xl">
                 These four cases show where IELTS preparation usually breaks down:
                 accountability, individual diagnosis, feedback timing, and realistic planning.
@@ -168,7 +168,7 @@ function ProblemSection() {
             </div>
           </div>
 
-          <div className="grid gap-3 xl:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {problemSolutionCards.map((card) => (
               <ProblemCard
                 card={card}
