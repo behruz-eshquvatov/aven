@@ -10,6 +10,21 @@ function getSmtpConfig() {
     return null;
   }
 
+  const isGmail = host.toLowerCase().includes("gmail");
+
+  if (isGmail) {
+    return {
+      service: "gmail",
+      auth: {
+        user,
+        pass,
+      },
+      tls: {
+        rejectUnauthorized: false,
+      },
+    };
+  }
+
   return {
     host,
     port,
@@ -18,8 +33,9 @@ function getSmtpConfig() {
       user,
       pass,
     },
-    // Prefer IPv4 to avoid IPv6 unreachable routes in container networks
-    family: 4,
+    tls: {
+      rejectUnauthorized: false,
+    },
   };
 }
 
