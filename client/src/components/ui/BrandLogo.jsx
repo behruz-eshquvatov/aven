@@ -1,7 +1,7 @@
 import React from "react";
 
 export function BrandLogo({ className = "h-8 w-auto", variant = "dark", alt = "AVEN" }) {
-  const src = variant === "white" ? "/logo-white.png" : "/logo.png";
+  const src = variant === "white" ? "/logo-white.png?v=2" : "/logo.png?v=2";
   return (
     <img
       src={src}
@@ -13,7 +13,7 @@ export function BrandLogo({ className = "h-8 w-auto", variant = "dark", alt = "A
 }
 
 export function BrandMark({ className = "h-8 w-auto", variant = "dark", alt = "AVEN" }) {
-  const src = variant === "white" ? "/logo-mark-white.png" : "/logo-mark.png";
+  const src = variant === "white" ? "/logo-mark-white.png?v=2" : "/logo-mark.png?v=2";
   return (
     <img
       src={src}
