@@ -34,7 +34,11 @@ function resolveVisualUrl(url) {
     return "";
   }
 
-  if (/^https?:\/\//i.test(safe)) {
+  if (/^https?:\/\//i.test(safe) || /^data:image\//i.test(safe)) {
+    return safe;
+  }
+
+  if (safe.startsWith("/api/")) {
     return safe;
   }
 
@@ -46,16 +50,9 @@ function resolveVisualUrl(url) {
   }
 
   const normalizedPath = safe.replace(/^\/+/, "");
-  if (safe.startsWith("/")) {
-    if (apiOrigin) {
-      return `${apiOrigin}${safe}`;
-    }
 
-    return `${API_BASE_URL}/${normalizedPath}`;
-  }
-
-  if (/^api\//i.test(normalizedPath) && apiOrigin) {
-    return `${apiOrigin}/${normalizedPath}`;
+  if (/^api\//i.test(normalizedPath)) {
+    return `/${normalizedPath}`;
   }
 
   return `${API_BASE_URL}/${normalizedPath}`;

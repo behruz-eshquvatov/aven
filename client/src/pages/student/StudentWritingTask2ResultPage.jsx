@@ -110,6 +110,11 @@ function resolveVisualUrl(url) {
     return safe;
   }
 
+  // If path already starts with /api/, it is an absolute path from the domain root
+  if (safe.startsWith("/api/")) {
+    return safe;
+  }
+
   let apiOrigin = "";
   try {
     apiOrigin = new URL(API_BASE_URL).origin;
@@ -118,8 +123,9 @@ function resolveVisualUrl(url) {
   }
 
   const normalizedPath = safe.replace(/^\/+/, "");
-  if (/^\/api\//i.test(safe) || /^api\//i.test(normalizedPath)) {
-    return apiOrigin ? `${apiOrigin}/${normalizedPath}` : `${API_BASE_URL}/${normalizedPath}`;
+
+  if (/^api\//i.test(normalizedPath)) {
+    return `/${normalizedPath}`;
   }
 
   return `${API_BASE_URL}/${normalizedPath}`;
