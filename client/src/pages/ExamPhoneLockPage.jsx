@@ -258,88 +258,44 @@ export default function ExamPhoneLockPage() {
     <main className="flex min-h-screen w-full flex-col justify-between bg-slate-950 p-5 text-white select-none">
       {/* Top Header */}
       <header className="flex w-full items-center justify-between border-b border-slate-800/80 pb-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <Lock className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-200">AVEN EXAM MONITOR</p>
-            <p className="text-[10px] text-slate-500">{examType}</p>
-          </div>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-200">AVEN EXAM MONITOR</p>
+          <p className="text-[10px] text-slate-500">{examType}</p>
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-            pageState === "locked"
-              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-              : pageState === "breached"
-              ? "bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse"
-              : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-          }`}
-        >
-          {pageState === "locked" ? "LOCKED & ACTIVE" : pageState === "breached" ? "BREACH" : "READ RULES"}
-        </span>
+        {pageState !== "reading_rules" ? (
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+              pageState === "locked"
+                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                : "bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse"
+            }`}
+          >
+            {pageState === "locked" ? "LOCKED & ACTIVE" : "BREACH"}
+          </span>
+        ) : null}
       </header>
 
       {/* Main Body */}
       {pageState === "reading_rules" ? (
-        <div className="my-auto flex flex-col items-center w-full max-w-sm mx-auto">
-          <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
-            <AlertTriangle className="h-6 w-6" />
-          </div>
+        <div className="flex flex-col items-center w-full max-w-sm mx-auto pt-2 pb-4">
+          <h1 className="text-xl font-bold tracking-tight text-white">{text.attention}</h1>
 
-          <h1 className="text-2xl font-bold tracking-tight text-white">{text.attention}</h1>
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-400 mt-1">{text.subtitle}</p>
-
-          {/* Scrollable Rules Container */}
-          <div
-            ref={rulesContainerRef}
-            onScroll={handleScroll}
-            className="mt-4 max-h-[310px] overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-xs leading-relaxed text-slate-300 space-y-3 text-left shadow-inner"
-          >
-            <div className="flex items-start gap-2.5">
-              <Maximize2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-              <p>{text.ruleFull}</p>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-              <p>{text.ruleDevTools}</p>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-              <p>{text.rulePrintScreen}</p>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <Clock className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-              <p>{text.ruleLeave}</p>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <Smartphone className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
-              <p>{text.rulePhone}</p>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-              <p>{text.ruleSplit}</p>
-            </div>
-
-            {!hasScrolledToBottom ? (
-              <p className="pt-2 text-center text-[10px] text-amber-400/80 flex items-center justify-center gap-1">
-                <ArrowDownCircle className="h-3.5 w-3.5 animate-bounce" />
-                {text.scrollToConfirm}
-              </p>
-            ) : null}
+          {/* Rules List - Full height, no inner scroll */}
+          <div className="mt-4 w-full divide-y divide-slate-800/60 border-y border-slate-800/80 text-xs leading-relaxed text-slate-300 text-left">
+            <p className="py-2.5">{text.ruleFull}</p>
+            <p className="py-2.5">{text.ruleDevTools}</p>
+            <p className="py-2.5">{text.rulePrintScreen}</p>
+            <p className="py-2.5">{text.ruleLeave}</p>
+            <p className="py-2.5">{text.rulePhone}</p>
+            <p className="py-2.5">{text.ruleSplit}</p>
           </div>
 
           {/* I Understand & Start Exam Button */}
           <button
             type="button"
             onClick={handleUnderstandClick}
-            className="mt-5 w-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-white shadow-[0_16px_40px_-20px_rgba(16,185,129,0.7)] transition active:scale-[0.98]"
+            className="mt-6 w-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-white shadow-[0_16px_40px_-20px_rgba(16,185,129,0.7)] transition active:scale-[0.98]"
           >
             {text.iUnderstand}
           </button>
