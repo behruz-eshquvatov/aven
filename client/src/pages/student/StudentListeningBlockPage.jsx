@@ -1828,7 +1828,7 @@ function StudentListeningBlockPage() {
               onPhoneConfirmed={handleUnderstandStart}
               onBreach={(reason) => {
                 if (hasAttemptStarted && !isResultModalOpen) {
-                  handleAutoCompleteOnTabLeave(reason || "Phone switched or left lock screen.");
+                  autoCompleteAttempt(reason || "Phone switched or left lock screen.", "phone-lock-breach");
                 }
               }}
             />

@@ -1764,7 +1764,7 @@ function StudentListeningFullTestDetailPage() {
   useExamDevToolsProtection({
     isActive: isExamSessionActive,
     onDisqualify: (reason) => {
-      autoCompleteAttempt(reason || "Developer tools opened. Exam auto-completed.", "devtools-opened");
+      forceCompleteExam(reason || "Developer tools opened. Exam auto-completed.", "devtools-opened");
     },
   });
   const leaveProtection = useExamLeaveProtection({
@@ -2160,7 +2160,7 @@ function StudentListeningFullTestDetailPage() {
 
       {!isLoadingTest && !isLoadingBlocks && !error && currentBlock ? (
         <>
-          {hasAttemptStarted ? (
+          {hasExamStarted ? (
             <>
               {currentAudio?.exists ? (
             <audio
@@ -2423,8 +2423,8 @@ function StudentListeningFullTestDetailPage() {
               durationLabel="4 Parts"
               onPhoneConfirmed={handleUnderstandStart}
               onBreach={(reason) => {
-                if (hasAttemptStarted && !isResultModalOpen) {
-                  handleAutoCompleteOnTabLeave(reason || "Phone switched or left lock screen.");
+                if (hasExamStarted && !isFinalModalOpen) {
+                  forceCompleteExam(reason || "Phone switched or left lock screen.", "phone-lock-breach");
                 }
               }}
             />
