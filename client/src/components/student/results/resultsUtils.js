@@ -56,10 +56,14 @@ export function getCompletionDateKey(value) {
   return `${year}-${month}-${day}`;
 }
 
-export function formatCompletionDateGroup(value) {
+export function formatCompletionDateGroup(value, i18nOptions) {
   const date = value ? new Date(value) : null;
+  const t = i18nOptions?.t;
+  const trDates = i18nOptions?.trDates;
+  const language = i18nOptions?.language || "en-GB";
+
   if (!date || Number.isNaN(date.valueOf())) {
-    return "Unknown date";
+    return t && trDates?.unknownDate ? t(trDates.unknownDate) : "Unknown date";
   }
 
   const today = new Date();
@@ -68,11 +72,11 @@ export function formatCompletionDateGroup(value) {
   const dateKey = getCompletionDateKey(date);
 
   if (dateKey === getCompletionDateKey(today)) {
-    return "Today";
+    return t && trDates?.today ? t(trDates.today) : "Today";
   }
 
   if (dateKey === getCompletionDateKey(yesterday)) {
-    return "Yesterday";
+    return t && trDates?.yesterday ? t(trDates.yesterday) : "Yesterday";
   }
 
   const options = {
@@ -84,7 +88,12 @@ export function formatCompletionDateGroup(value) {
     options.year = "numeric";
   }
 
-  return date.toLocaleDateString("en-GB", options);
+  const locale = language === "uz-latn" ? "uz" : language;
+  try {
+    return date.toLocaleDateString(locale, options);
+  } catch {
+    return date.toLocaleDateString("en-GB", options);
+  }
 }
 
 export function formatSeconds(value) {

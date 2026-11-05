@@ -8,11 +8,13 @@ const {
   refreshSession,
   logout,
   getMe,
+  checkEmail,
 } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+router.post("/check-email", checkEmail);
 router.post("/register", register);
 router.post("/login", login);
 router.post("/forgot-password", forgotPassword);

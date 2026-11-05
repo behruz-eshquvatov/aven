@@ -1,3 +1,6 @@
+import ExamPhoneLockPairing from "./exam/ExamPhoneLockPairing";
+import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "./exam/ExamResolutionBlocker";
+import { useExamDevToolsProtection } from "./exam/useExamDevToolsProtection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +10,9 @@ import useExamLeaveProtection from "../../hooks/useExamLeaveProtection";
 import useTextHighlighting from "../../hooks/useTextHighlighting";
 import ExamLeaveWarningModal from "./exam/ExamLeaveWarningModal";
 import { SelectControl } from "../ui/StyledFormControls";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
+import { enterExamFullscreen, exitExamFullscreen, isExamFullscreen } from "../../utils/fullscreen";
 
 const START_COUNTDOWN_SECONDS = 3;
 const DEFAULT_ATTEMPT_DURATION_SECONDS = 20 * 60;
@@ -1221,20 +1227,27 @@ function ReadingPassageWithBlocks({
   attemptDurationSeconds = DEFAULT_ATTEMPT_DURATION_SECONDS,
   attemptSessionKey = "",
   resetOnContentChange = true,
-  primaryActionLabel = "Complete",
+  primaryActionLabel = null,
   onPrimaryAction = null,
-  secondaryActionLabel = "",
+  secondaryActionLabel = null,
   onSecondaryAction = null,
   isSecondaryActionVisible = false,
   isPrimaryActionDisabled = null,
   isSecondaryActionDisabled = false,
 }) {
+  const { t } = useLanguage();
+  const isResolutionInvalid = useExamScreenResolutionCheck();
+  const runnerTr = studentTranslations.exam.runner;
+  const statusTr = studentTranslations.exam.status;
+  const resolvedPrimaryActionLabel = primaryActionLabel !== null ? primaryActionLabel : t(runnerTr.complete);
+  const resolvedSecondaryActionLabel = secondaryActionLabel !== null ? secondaryActionLabel : t(statusTr.previous);
   const navigate = useNavigate();
   const normalizedAttemptDuration = Math.max(1, Number(attemptDurationSeconds) || DEFAULT_ATTEMPT_DURATION_SECONDS);
   const attemptMinutesLabel = Math.max(1, Math.round(normalizedAttemptDuration / 60));
   const contentBlocks = Array.isArray(passage?.contentBlocks) ? passage.contentBlocks : [];
 
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
+  const [examSessionId] = useState(() => "reading-" + Math.random().toString(36).substring(2, 10));
   const [isCountdownRunning, setIsCountdownRunning] = useState(false);
   const [countdownValue, setCountdownValue] = useState(null);
   const [hasAttemptStarted, setHasAttemptStarted] = useState(false);
@@ -1644,6 +1657,7 @@ function ReadingPassageWithBlocks({
         }
 
         setResult(nextResult);
+        void exitExamFullscreen();
         setIsResultModalOpen(true);
       } catch (nextError) {
         hasSubmittedAttemptRef.current = false;
@@ -1681,6 +1695,8 @@ function ReadingPassageWithBlocks({
     if (isCountdownRunning || hasAttemptStarted || isResultModalOpen) {
       return;
     }
+
+    void enterExamFullscreen();
 
     clearAutoCompleteState(autoCompleteStorageKey);
     hasSubmittedAttemptRef.current = false;
@@ -1814,6 +1830,13 @@ function ReadingPassageWithBlocks({
 
   const isExamSessionActive = hasAttemptStarted && !isResultModalOpen && !isSubmittingAttempt;
   useBodyScrollLock(isResultModalOpen || isStartModalOpen);
+
+  useExamDevToolsProtection({
+    isActive: isExamSessionActive,
+    onDisqualify: (reason) => {
+      autoCompleteAttempt(reason || "Developer tools opened. Exam auto-submitted.", "devtools-opened");
+    },
+  });
 
   const persistBeforeUnloadSnapshot = useCallback(() => {
     if (!isExamSessionActive) {
@@ -2025,12 +2048,26 @@ function ReadingPassageWithBlocks({
       autoCompleteAttempt("You did not follow the rule. This reading task was auto-submitted.", "window-blur");
     };
 
+    const handleFullscreenChange = () => {
+      if (!isExamFullscreen()) {
+        autoCompleteAttempt("You exited full screen (F11). This reading task was auto-submitted.", "fullscreen-exit");
+      }
+    };
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
     window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("blur", handleWindowBlur);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener("blur", handleWindowBlur);
     };
@@ -2058,7 +2095,8 @@ function ReadingPassageWithBlocks({
         <p className="rounded-none border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{autoCompleteReason}</p>
       ) : null}
 
-      <div className="grid gap-0 lg:h-[calc(100vh-12.5rem)] lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">
+      {hasAttemptStarted ? (
+        <div className="grid gap-0 lg:h-[calc(100vh-12.5rem)] lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">
         <section
           className="flex min-h-[24rem] flex-col overflow-hidden border border-slate-200/80 bg-white/95 lg:min-h-0"
           onMouseUp={isInputDisabled ? undefined : handleTextSelectionToggle}
@@ -2099,7 +2137,7 @@ function ReadingPassageWithBlocks({
                     }}
                     type="button"
                   >
-                    {secondaryActionLabel || "Previous"}
+                    {resolvedSecondaryActionLabel}
                   </button>
                 ) : null}
                 <button
@@ -2119,7 +2157,7 @@ function ReadingPassageWithBlocks({
                   }}
                   type="button"
                 >
-                  {isSubmittingAttempt && typeof onPrimaryAction !== "function" ? "Submitting..." : primaryActionLabel}
+                  {isSubmittingAttempt && typeof onPrimaryAction !== "function" ? t(runnerTr.submitting) : resolvedPrimaryActionLabel}
                 </button>
               </div>
             </div>
@@ -2333,17 +2371,28 @@ function ReadingPassageWithBlocks({
           </div>
         </section>
       </div>
+      ) : (
+        <div className="min-h-[50vh] border border-dashed border-slate-200 bg-slate-50/50 flex flex-col items-center justify-center p-8 text-center">
+          <div className="h-10 w-10 border-2 border-slate-300 border-t-emerald-600 animate-spin mb-4" />
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+            Reading passages and questions are securely locked
+          </p>
+          <p className="text-xs text-slate-400 mt-1">
+            Scan the QR code with your phone or start the exam to unlock passage text and questions.
+          </p>
+        </div>
+      )}
 
       {isResultModalOpen && result ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4"
           onClick={(event) => event.stopPropagation()}
         >
           <div
             className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Task Submitted</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t(runnerTr.taskSubmitted)}</p>
             <p
               className="my-4 text-7xl font-black tracking-tight"
               style={{ color: isGoodResult ? "#059669" : TOMATO_COLOR }}
@@ -2351,16 +2400,16 @@ function ReadingPassageWithBlocks({
               {result.correctCount}/{result.totalQuestions}
             </p>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-600">
-              Score: {resultBandLabel}
+              {t(runnerTr.scoreLabel)}: {resultBandLabel}
             </p>
 
             <div className="mt-6 grid gap-3 text-left sm:grid-cols-2">
               <div className="border border-slate-200 bg-slate-50 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Correct</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{t(runnerTr.correctLabel)}</p>
                 <p className="mt-1 text-xl font-semibold text-emerald-700">{result.correctCount}</p>
               </div>
               <div className="border border-slate-200 bg-slate-50 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Incorrect</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{t(runnerTr.incorrectLabel)}</p>
                 <p className="mt-1 text-xl font-semibold text-rose-700">{result.incorrectCount}</p>
               </div>
             </div>
@@ -2378,7 +2427,7 @@ function ReadingPassageWithBlocks({
                   onClick={handleTryAgain}
                   type="button"
                 >
-                  Try Again
+                  {t(runnerTr.tryAgain)}
                 </button>
               )}
               <button
@@ -2386,7 +2435,7 @@ function ReadingPassageWithBlocks({
                 onClick={handleResultPrimaryAction}
                 type="button"
               >
-                Review
+                {t(runnerTr.review)}
               </button>
             </div>
           </div>
@@ -2395,7 +2444,7 @@ function ReadingPassageWithBlocks({
 
       {isStartModalOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4"
           onClick={handleStartOverlayClose}
         >
         <div
@@ -2410,34 +2459,32 @@ function ReadingPassageWithBlocks({
           >
             <X className="h-4 w-4" />
           </button>
-          <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-700">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Before You Start</p>
-            <h2 className="mt-3 text-2xl font-semibold text-slate-900"><b>PAY ATTENTION !!!</b></h2>
+          <div className="pt-2"></div>
 
-            <div className="mx-auto mt-4 max-w-2xl space-y-2 text-base font-medium leading-8 text-slate-700">
-              <p>
-                You have <span className="text-yellow-500">{attemptMinutesLabel} minutes</span> for this reading task.
-                If you <span className="text-yellow-500">switch</span> tabs, <span className="text-yellow-500">change</span> browser, or <span className="text-yellow-500">refresh</span>, this task is <span className="text-yellow-500">auto-submitted</span>.
-                Select text in the passage to highlight it. Select the same highlighted text again to remove highlight.
-              </p>
-            </div>
+            <ExamPhoneLockPairing
+              sessionId={examSessionId}
+              examType="Reading Test"
+              durationLabel={attemptMinutesLabel}
+              onPhoneConfirmed={handleUnderstandStart}
+              onBreach={(reason) => {
+                if (hasAttemptStarted && !isResultModalOpen) {
+                  handleAutoCompleteOnTabLeave(reason || "Phone switched or left lock screen.");
+                }
+              }}
+            />
 
-            <button
-              className="mx-auto mt-6 inline-flex w-full max-w-[330px] items-center justify-center rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 px-8 py-4 text-sm font-black uppercase tracking-[0.22em] text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={isCountdownRunning}
-              onClick={handleUnderstandStart}
-              type="button"
-            >
-              {isCountdownRunning && Number.isFinite(countdownValue)
-                ? `Starting in ${countdownValue}`
-                : "I Understand"}
-            </button>
+            {isCountdownRunning && Number.isFinite(countdownValue) ? (
+              <div className="mt-4 text-center">
+                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white animate-pulse">
+                  {t(runnerTr.startingIn)} {countdownValue}
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
 
+      {isResolutionInvalid ? <ExamResolutionBlocker /> : null}
       <ExamLeaveWarningModal
         isOpen={leaveProtection.isWarningOpen}
         isSubmitting={isRouteLeaveSubmitting}

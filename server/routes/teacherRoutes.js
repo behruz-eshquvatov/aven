@@ -23,7 +23,12 @@ const {
   updateMyTeacherProfile,
   updateTeacherAccountPassword,
 } = require("../controllers/teacherClassController");
-const { listTeacherStudents } = require("../controllers/teacherStudentDirectoryController");
+const {
+  listTeacherStudents,
+  getTeacherStudentAttempts,
+  getTeacherStudentAttemptDetail,
+  setStudentPhoneExemption,
+} = require("../controllers/teacherStudentDirectoryController");
 
 const router = express.Router();
 
@@ -31,6 +36,9 @@ router.use(protect, authorizeRoles("teacher"));
 
 router.get("/classes", listTeacherClasses);
 router.get("/students", listTeacherStudents);
+router.get("/students/:studentId/attempts", getTeacherStudentAttempts);
+router.get("/students/:studentId/attempts/:attemptId", getTeacherStudentAttemptDetail);
+router.patch("/students/:studentId/phone-exemption", setStudentPhoneExemption);
 router.post("/classes", createTeacherClass);
 router.get("/classes/:classId", getTeacherClassDetails);
 router.put("/classes/:classId", updateTeacherClass);

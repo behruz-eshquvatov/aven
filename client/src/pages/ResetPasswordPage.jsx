@@ -4,6 +4,9 @@ import { ArrowLeft, Eye, EyeOff, KeyRound } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import InteractiveGridBackground from "../components/layout/InteractiveGridBackground";
 import MagneticButton from "../components/ui/MagneticButton";
+import { LanguageSelector } from "../components/ui/LanguageSelector";
+import { useLanguage } from "../context/LanguageContext";
+import { authTranslations } from "../data/authTranslations";
 import { authApi } from "../lib/apiClient";
 import {
   FORGOT_AUTH_IMAGE_URL,
@@ -51,6 +54,7 @@ function PasswordField({
 }
 
 function ResetPasswordPage() {
+  const { t } = useLanguage();
   const location = useLocation();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -126,7 +130,15 @@ function ResetPasswordPage() {
     if (!password || !confirmPassword) {
       setStatus({
         type: "error",
-        message: "Please fill in both password fields.",
+        message: t(authTranslations.common.errors.allFieldsRequired),
+      });
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setStatus({
+        type: "error",
+        message: t(authTranslations.common.errors.passwordMismatch),
       });
       return;
     }
@@ -151,7 +163,7 @@ function ResetPasswordPage() {
     } catch (error) {
       setStatus({
         type: "error",
-        message: error.message || "Could not reset password.",
+        message: error.message || t(authTranslations.common.errors.authFailed),
       });
     } finally {
       setIsSubmitting(false);
@@ -195,26 +207,29 @@ function ResetPasswordPage() {
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(247,244,239,0.08),rgba(15,23,42,0.08)_38%,rgba(15,23,42,0.72)_100%)]" />
 
               <div className="relative flex h-full flex-col justify-between p-6 text-white sm:p-8 lg:p-10">
-                <MagneticButton
-                  disableMagnetic
-                  disableGlow
-                  innerClassName={authBackButtonInnerClass}
-                  to={backAuthRoute}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Back to auth</span>
-                </MagneticButton>
+                <div className="flex items-center justify-between gap-4">
+                  <MagneticButton
+                    disableMagnetic
+                    disableGlow
+                    innerClassName={authBackButtonInnerClass}
+                    to={backAuthRoute}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>{t(authTranslations.common.backToAuth)}</span>
+                  </MagneticButton>
+                  <LanguageSelector tone="overlay" />
+                </div>
 
                 <div className="max-w-xl space-y-4">
                   <div>
                     <div className="mb-4 inline-flex flex-col items-start">
                       <span className="block h-px w-full bg-white/76" />
                       <p className="mt-1 text-[1rem] leading-8 text-white/76 sm:text-[1.08rem]">
-                        Password reset
+                        {t(authTranslations.resetPassword.badge)}
                       </p>
                     </div>
                     <h1 className="max-w-xl text-4xl font-semibold leading-[0.96] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
-                      Choose a new password.
+                      {t(authTranslations.resetPassword.title)}
                     </h1>
                   </div>
                 </div>
@@ -224,7 +239,7 @@ function ResetPasswordPage() {
             <div className="flex flex-col p-6 sm:p-8 lg:p-10">
               <div className="mt-8 border-current/10 pb-6">
                 <h2 className="mt-4 max-w-lg text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-[2.65rem]">
-                  Secure your account.
+                  {t(authTranslations.resetPassword.heading)}
                 </h2>
               </div>
 
@@ -232,20 +247,20 @@ function ResetPasswordPage() {
                 <form className="space-y-6" onSubmit={handleSubmit}>
                   <PasswordField
                     autoComplete="new-password"
-                    label="New password"
+                    label={t(authTranslations.resetPassword.newPassword.label)}
                     onChange={(event) => setPassword(event.target.value)}
                     onToggleShow={() => setShowPassword((current) => !current)}
-                    placeholder="At least 8 chars, include letter + number"
+                    placeholder={t(authTranslations.resetPassword.newPassword.placeholder)}
                     show={showPassword}
                     value={password}
                   />
 
                   <PasswordField
                     autoComplete="new-password"
-                    label="Confirm password"
+                    label={t(authTranslations.resetPassword.confirmPassword.label)}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     onToggleShow={() => setShowConfirmPassword((current) => !current)}
-                    placeholder="Repeat new password"
+                    placeholder={t(authTranslations.resetPassword.confirmPassword.placeholder)}
                     show={showConfirmPassword}
                     value={confirmPassword}
                   />
@@ -253,7 +268,7 @@ function ResetPasswordPage() {
                   <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3 text-sm leading-7 text-slate-600">
                       <KeyRound className="mt-1 h-4 w-4 text-slate-500" />
-                      <p>Your old sessions will be signed out.</p>
+                      <p>{t(authTranslations.resetPassword.sessionNotice)}</p>
                     </div>
 
                     <MagneticButton
@@ -267,18 +282,18 @@ function ResetPasswordPage() {
                       </span>
                       <span className="relative">
                         {isVerifyingToken
-                          ? "Checking link..."
+                          ? t(authTranslations.resetPassword.checkingLink)
                           : isSubmitting
-                            ? "Saving..."
-                            : "Reset password"}
+                            ? t(authTranslations.resetPassword.updating)
+                            : t(authTranslations.resetPassword.submitButton)}
                       </span>
                     </MagneticButton>
                   </div>
 
                   <div className="text-sm leading-7 text-slate-600">
-                    <span>Remembered your password?</span>{" "}
+                    <span>{t(authTranslations.forgotPassword.links.rememberedPassword)}</span>{" "}
                     <Link className={authInlineLinkClass} to={backAuthRoute}>
-                      Back to login
+                      {t(authTranslations.forgotPassword.links.backToLogin)}
                     </Link>
                   </div>
 

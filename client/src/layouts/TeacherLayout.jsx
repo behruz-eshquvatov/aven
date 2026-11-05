@@ -18,39 +18,62 @@ import MobileDesktopNoticeModal from "../components/layout/MobileDesktopNoticeMo
 import useBodyScrollLock from "../hooks/useBodyScrollLock";
 import { BrandLogo, BrandMark } from "../components/ui/BrandLogo";
 import AnimatedBurger from "../components/ui/AnimatedBurger";
+import LanguageSelector from "../components/ui/LanguageSelector";
+import { useLanguage } from "../context/LanguageContext";
+import { teacherTranslations } from "../data/teacherTranslations";
 
-const navGroups = [
-  {
-    title: "Workspace",
-    items: [
-      { label: "Classes", to: "/teacher/classes", icon: Users },
-      { label: "Students", to: "/teacher/students", icon: GraduationCap },
-      { label: "Profile", to: "/teacher/profile", icon: UserCircle },
-    ],
-  },
-];
+function getTeacherBreadcrumbs(pathname, language = "en") {
+  const t = (key) => teacherTranslations.layout.routeTitles[key]?.[language] || teacherTranslations.layout.routeTitles[key]?.en;
+  const rootItem = {
+    label: teacherTranslations.layout.teacher?.[language] || teacherTranslations.layout.teacher?.en || "Teacher",
+    to: "/teacher/classes",
+  };
 
-function getTeacherRouteTitle(pathname) {
   if (pathname === "/teacher" || pathname === "/teacher/classes") {
-    return "Classes";
+    return [rootItem, { label: t("classes") || "Classes" }];
   }
   if (pathname.startsWith("/teacher/classes/")) {
-    return "Live Classroom";
+    return [
+      rootItem,
+      { label: t("classes") || "Classes", to: "/teacher/classes" },
+      { label: t("liveClassroom") || "Live Classroom" },
+    ];
   }
   if (pathname === "/teacher/students") {
-    return "Student Directory";
+    return [rootItem, { label: t("studentDirectory") || "Student Directory" }];
   }
   if (pathname.startsWith("/teacher/students/")) {
-    return "Student Detail";
+    return [
+      rootItem,
+      { label: t("studentDirectory") || "Student Directory", to: "/teacher/students" },
+      { label: t("studentDetail") || "Student Detail" },
+    ];
   }
   if (pathname === "/teacher/profile") {
-    return "Teacher Profile";
+    return [rootItem, { label: t("teacherProfile") || "Teacher Profile" }];
   }
   const last = pathname.split("/").filter(Boolean).pop();
-  return last ? `${last.charAt(0).toUpperCase()}${last.slice(1)}` : "Teacher Panel";
+  return [
+    rootItem,
+    { label: last ? `${last.charAt(0).toUpperCase()}${last.slice(1)}` : (t("teacherPanel") || "Teacher Panel") },
+  ];
 }
 
 function TeacherLayout() {
+  const { language = "en" } = useLanguage();
+  const t = (section, key) => teacherTranslations[section]?.[key]?.[language] || teacherTranslations[section]?.[key]?.en;
+
+  const navGroups = [
+    {
+      title: t("layout", "workspace") || "Workspace",
+      items: [
+        { label: t("layout", "classes") || "Classes", to: "/teacher/classes", icon: Users },
+        { label: t("layout", "students") || "Students", to: "/teacher/students", icon: GraduationCap },
+        { label: t("layout", "profile") || "Profile", to: "/teacher/profile", icon: UserCircle },
+      ],
+    },
+  ];
+
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isAddClassModalOpen, setIsAddClassModalOpen] = useState(false);
@@ -60,7 +83,7 @@ function TeacherLayout() {
   const notificationsRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const routeTitle = getTeacherRouteTitle(location.pathname);
+  const breadcrumbs = getTeacherBreadcrumbs(location.pathname, language);
 
   useBodyScrollLock(isMobileNavOpen);
 
@@ -212,7 +235,7 @@ function TeacherLayout() {
                     : "max-w-0 opacity-0 overflow-hidden"
                 }`}
               >
-                Leave
+                {t("layout", "leave") || "Leave"}
               </span>
             </button>
           </div>
@@ -240,7 +263,7 @@ function TeacherLayout() {
               <AnimatedBurger isOpen={false} />
             </button>
             <div className="min-w-0">
-              <AppBreadcrumbHeader segments={["Teacher", routeTitle]} />
+              <AppBreadcrumbHeader items={breadcrumbs} />
             </div>
           </div>
           <div className="flex h-full items-center gap-3 pr-4">
@@ -256,7 +279,7 @@ function TeacherLayout() {
             >
               <button
                 type="button"
-                aria-label="Notifications"
+                aria-label={t("layout", "notifications") || "Notifications"}
                 aria-haspopup="dialog"
                 aria-expanded={isNotificationsOpen}
                 onClick={() => setIsNotificationsOpen((current) => !current)}
@@ -272,16 +295,16 @@ function TeacherLayout() {
               </button>
               <div
                 role="dialog"
-                aria-label="Notifications"
-                className={`absolute right-0 top-12 z-30 min-h-[6.5rem] w-80 origin-top-right rounded-none border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.45)] transition ${isNotificationsOpen ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
+                aria-label={t("layout", "notifications") || "Notifications"}
+                className={`fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-12 sm:w-80 z-50 min-h-[6.5rem] origin-top-right rounded-none border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.45)] transition ${isNotificationsOpen ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
               >
                 <span className="absolute -top-3 left-0 h-3 w-full" />
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  Notifications
+                  {t("layout", "notifications") || "Notifications"}
                 </p>
                 <div className="mt-2 max-h-80 space-y-2 overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <p className="text-sm text-slate-600">No notifications yet.</p>
+                    <p className="text-sm text-slate-600">{t("layout", "noNotifications") || "No notifications yet."}</p>
                   ) : notifications.map((item) => (
                     <button
                       className={`w-full rounded-none border p-2.5 text-left shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/40 ${item.read ? "border-slate-100 bg-white" : "border-emerald-200 bg-emerald-50/40"}`}
@@ -306,6 +329,8 @@ function TeacherLayout() {
                 </div>
               </div>
             </div>
+
+            <LanguageSelector />
           </div>
         </header>
 

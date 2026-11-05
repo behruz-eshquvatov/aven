@@ -5,6 +5,8 @@ import StudentAnalyticsRangePicker from "../../components/student/StudentAnalyti
 import { AnalyticsSkeleton } from "../../components/ui/Skeleton";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
 import { getStudentAnalytics } from "../../services/studentService";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const StudentAnalyticsBandChart = lazy(() => import("../../components/student/StudentAnalyticsBandChart"));
 const StudentAnalyticsTimeLineChart = lazy(() => import("../../components/student/StudentAnalyticsTimeLineChart"));
@@ -18,6 +20,8 @@ const DEFAULT_SECTION_FILTERS = [
 ];
 
 function StudentAnalyticsSectionPicker({ options = DEFAULT_SECTION_FILTERS, value, onChange }) {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage;
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef(null);
   const safeOptions = Array.isArray(options) && options.length ? options : DEFAULT_SECTION_FILTERS;
@@ -44,6 +48,11 @@ function StudentAnalyticsSectionPicker({ options = DEFAULT_SECTION_FILTERS, valu
     };
   }, []);
 
+  const getOptionLabel = (option) => {
+    const key = option.value;
+    return tr.sections[key] ? t(tr.sections[key]) : option.label;
+  };
+
   return (
     <div className="relative w-full sm:w-auto" ref={rootRef}>
       <button
@@ -55,10 +64,10 @@ function StudentAnalyticsSectionPicker({ options = DEFAULT_SECTION_FILTERS, valu
       >
         <span className="block min-w-0">
           <span className="block truncate text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-slate-500">
-            Task section
+            {t(tr.taskSection)}
           </span>
           <span className="mt-0.5 block truncate text-xs sm:text-sm font-semibold text-slate-900">
-            {activeOption.label}
+            {getOptionLabel(activeOption)}
           </span>
         </span>
         <ChevronDown
@@ -93,7 +102,7 @@ function StudentAnalyticsSectionPicker({ options = DEFAULT_SECTION_FILTERS, valu
               role="option"
               aria-selected={isActive}
             >
-              {option.label}
+              {getOptionLabel(option)}
             </button>
           );
         })}
@@ -160,6 +169,8 @@ function buildDailyUnitChartData(rows = [], selectedSection = "reading") {
 }
 
 export default function StudentAnalyticsPage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage;
   const [range, setRange] = useLocalStorageState("student:analytics:range", "week");
   const [selectedSection, setSelectedSection] = useLocalStorageState("student:analytics:section", "reading");
   const [analytics, setAnalytics] = useState(null);
@@ -203,7 +214,8 @@ export default function StudentAnalyticsPage() {
   const effectiveSection = sectionFilters.some((item) => item.value === selectedSection)
     ? selectedSection
     : sectionFilters[0]?.value || "reading";
-  const selectedSectionLabel = sectionFilters.find((item) => item.value === effectiveSection)?.label || "Reading";
+  const rawSectionLabel = sectionFilters.find((item) => item.value === effectiveSection)?.label || "Reading";
+  const selectedSectionLabel = tr.sections[effectiveSection] ? t(tr.sections[effectiveSection]) : rawSectionLabel;
   const dailyUnitChartData = useMemo(
     () => buildDailyUnitChartData(analytics?.dailyUnitScores || [], effectiveSection),
     [analytics?.dailyUnitScores, effectiveSection],
@@ -213,7 +225,7 @@ export default function StudentAnalyticsPage() {
     <div className="space-y-6 sm:space-y-10 -mt-1 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <h2 className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
-          Analytics Overview
+          {t(tr.overview)}
         </h2>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end sm:gap-3 w-full sm:w-auto">
           <StudentAnalyticsRangePicker value={range} onChange={setRange} />

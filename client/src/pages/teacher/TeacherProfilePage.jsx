@@ -4,18 +4,23 @@ import ExamPopup from "../../components/student/exam/ExamPopup";
 import MagneticButton from "../../components/ui/MagneticButton";
 import { getStoredUser, saveAuthSession } from "../../lib/authSession";
 import { getTeacherProfile, updateTeacherPassword, updateTeacherProfile } from "../../services/teacherService";
+import { useLanguage } from "../../context/LanguageContext";
+import { teacherTranslations } from "../../data/teacherTranslations";
 
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function AccountOverviewCard({ fullName, email }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.profile[key]?.[language] || teacherTranslations.profile[key]?.en;
+
   return (
     <section className="relative grid overflow-hidden rounded-none border border-dashed border-slate-700/90 bg-gradient-to-br from-[#062316] via-[#050505] to-[#061421] lg:grid-cols-2">
       <div className="pointer-events-none absolute inset-0 opacity-35 [background-image:linear-gradient(to_right,rgba(148,163,184,0.2)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.16)_1px,transparent_1px)] [background-size:28px_28px]" />
 
       <article className="relative p-7 lg:border-r lg:border-dashed lg:border-white/10">
         <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-white/45">
-          Account Overview
+          {t("accountOverview") || "Account Overview"}
         </p>
         <p className="mt-2 text-2xl font-semibold text-white">{fullName}</p>
         <p className="mt-2 text-sm text-white/70">{email}</p>
@@ -23,15 +28,15 @@ function AccountOverviewCard({ fullName, email }) {
 
       <article className="relative p-7">
         <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-white/45">
-          Teacher Workspace
+          {t("teacherWorkspace") || "Teacher Workspace"}
         </p>
-        <p className="mt-2 text-xl font-semibold text-white">Protected teacher account</p>
+        <p className="mt-2 text-xl font-semibold text-white">{t("protectedAccount") || "Protected teacher account"}</p>
         <div className="mt-4 inline-flex items-center gap-2 border border-emerald-300/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-300">
           <ShieldCheck className="h-4 w-4" />
-          Active
+          {t("active") || "Active"}
         </div>
         <p className="mt-4 text-sm leading-7 text-white/65">
-          Profile details are used inside Teacher Hub for classroom management, student visibility, and account identity.
+          {t("profileDesc") || "Profile details are used inside Teacher Hub for classroom management, student visibility, and account identity."}
         </p>
       </article>
     </section>
@@ -79,7 +84,11 @@ function SettingsDisplayCard({ icon, title, value, actionLabel, onAction }) {
   );
 }
 
-function ModalActions({ isSaving = false, onCancel, saveLabel = "Save" }) {
+function ModalActions({ isSaving = false, onCancel, saveLabel }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.profile[key]?.[language] || teacherTranslations.profile[key]?.en;
+  const resolvedSaveLabel = saveLabel || t("save") || "Save";
+
   return (
     <div className="flex flex-wrap justify-end gap-2 pt-2">
       <button
@@ -88,20 +97,22 @@ function ModalActions({ isSaving = false, onCancel, saveLabel = "Save" }) {
         onClick={onCancel}
         type="button"
       >
-        Cancel
+        {t("cancel") || "Cancel"}
       </button>
       <button
         className="emerald-gradient-fill rounded-full border border-emerald-300/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white disabled:cursor-not-allowed disabled:opacity-60"
         disabled={isSaving}
         type="submit"
       >
-        {isSaving ? "Saving..." : saveLabel}
+        {isSaving ? (t("saving") || "Saving...") : resolvedSaveLabel}
       </button>
     </div>
   );
 }
 
 function TeacherProfilePage() {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.profile[key]?.[language] || teacherTranslations.profile[key]?.en;
   const storedUser = getStoredUser();
   const [profile, setProfile] = useState(() => ({
     fullName: storedUser?.fullName || storedUser?.name || "Teacher",
@@ -303,16 +314,16 @@ function TeacherProfilePage() {
         </p>
         <div className="grid gap-4">
           <SettingsDisplayCard
-            actionLabel="Change"
+            actionLabel={t("change") || "Change"}
             icon={UserCircle}
-            title="Name"
+            title={t("fullName") || "Full name"}
             value={profile.fullName}
             onAction={() => openModal("fullName")}
           />
           <SettingsDisplayCard
-            actionLabel="Change"
+            actionLabel={t("change") || "Change"}
             icon={Mail}
-            title="Email"
+            title={t("emailAddress") || "Email address"}
             value={profile.email}
             onAction={() => openModal("email")}
           />
@@ -325,9 +336,9 @@ function TeacherProfilePage() {
         </p>
         <div className="grid gap-4">
           <SettingsDisplayCard
-            actionLabel="Change"
+            actionLabel={t("change") || "Change"}
             icon={KeyRound}
-            title="Password"
+            title={t("password") || "Password"}
             value={profile.passwordMasked}
             onAction={() => openModal("password")}
           />
@@ -341,10 +352,10 @@ function TeacherProfilePage() {
                   Teacher Access
                 </p>
                 <p className="mt-2 text-base font-semibold text-slate-900">
-                  This account can manage classes and student progress.
+                  {t("teacherAccessTitle") || "This account can manage classes and student progress."}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  Notifications, invitations, and classroom controls remain inside Teacher Hub.
+                  {t("teacherAccessDesc") || "Notifications, invitations, and classroom controls remain inside Teacher Hub."}
                 </p>
               </div>
             </div>
@@ -363,15 +374,15 @@ function TeacherProfilePage() {
           }}
         >
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Change Name</p>
-            <p className="text-sm leading-6 text-slate-600">Update how your name appears across Teacher Hub.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("changeNameTitle") || "Change Name"}</p>
+            <p className="text-sm leading-6 text-slate-600">{t("nameDesc") || "Update how your name appears across Teacher Hub."}</p>
           </div>
           <input
             autoFocus
             className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
             maxLength={80}
             onChange={(event) => setNameInput(event.target.value)}
-            placeholder="Full name"
+            placeholder={t("fullName") || "Full name"}
             value={nameInput}
           />
           {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
@@ -391,15 +402,15 @@ function TeacherProfilePage() {
           }}
         >
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Change Email</p>
-            <p className="text-sm leading-6 text-slate-600">Use a valid email address for login and account messages.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("changeEmailTitle") || "Change Email"}</p>
+            <p className="text-sm leading-6 text-slate-600">{t("emailDesc") || "Use a valid email address for login and account messages."}</p>
           </div>
           <input
             autoFocus
             className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
             maxLength={160}
             onChange={(event) => setEmailInput(event.target.value)}
-            placeholder="Email address"
+            placeholder={t("emailAddress") || "Email address"}
             type="email"
             value={emailInput}
           />
@@ -420,9 +431,9 @@ function TeacherProfilePage() {
           }}
         >
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Change Password</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("changePasswordTitle") || "Change Password"}</p>
             <p className="text-sm leading-6 text-slate-600">
-              Use at least 8 characters with at least one letter and one number.
+              {t("passwordRequirement") || "Use at least 8 characters with at least one letter and one number."}
             </p>
           </div>
           <input
@@ -431,7 +442,7 @@ function TeacherProfilePage() {
             onChange={(event) =>
               setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))
             }
-            placeholder="Current password"
+            placeholder={t("currentPassword") || "Current password"}
             type="password"
             value={passwordForm.currentPassword}
           />
@@ -440,7 +451,7 @@ function TeacherProfilePage() {
             onChange={(event) =>
               setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))
             }
-            placeholder="New password"
+            placeholder={t("newPassword") || "New password"}
             type="password"
             value={passwordForm.newPassword}
           />
@@ -449,7 +460,7 @@ function TeacherProfilePage() {
             onChange={(event) =>
               setPasswordForm((current) => ({ ...current, confirmNewPassword: event.target.value }))
             }
-            placeholder="Confirm new password"
+            placeholder={t("confirmNewPassword") || "Confirm new password"}
             type="password"
             value={passwordForm.confirmNewPassword}
           />

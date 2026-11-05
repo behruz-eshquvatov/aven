@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronRight, Plus, Users } from "lucide-react";
 import MagneticButton from "../ui/MagneticButton";
+import { useLanguage } from "../../context/LanguageContext";
+import { teacherTranslations } from "../../data/teacherTranslations";
 
 function RollingHoverLabel({ label, hoverClassName = "text-emerald-600" }) {
   return (
@@ -100,6 +102,9 @@ function TeacherClassCard({
   onCancel,
   onOpenStudents,
 }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classes[key]?.[language] || teacherTranslations.classes[key]?.en;
+  const studentsCountLabel = (t("studentsCount") || "{count} students").replace("{count}", classroom.students ?? 0);
   const cardRef = useRef(null);
 
   useEffect(() => {
@@ -174,7 +179,7 @@ function TeacherClassCard({
                     onClick={() => onOpenStudents(classroom.id)}
                     type="button"
                   >
-                    <RollingHoverLabel hoverClassName="text-emerald-600" label={`${classroom.students} students`} />
+                    <RollingHoverLabel hoverClassName="text-emerald-600" label={studentsCountLabel} />
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-transparent text-slate-500 transition-colors duration-200 group-hover:border-emerald-300 group-hover:text-emerald-700">
                       <Plus className="h-3.5 w-3.5" />
                     </span>
@@ -191,7 +196,7 @@ function TeacherClassCard({
                 innerClassName="emerald-gradient-fill inline-flex min-w-32 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-[0_14px_28px_-26px_rgba(16,185,129,0.24)]"
                 to={`/teacher/classes/${classroom.id}`}
               >
-                Enter to classroom
+                {t("enterClassroom") || "Enter to classroom"}
                 <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover/class-card:translate-x-1" />
               </MagneticButton>
               </div>
@@ -230,7 +235,7 @@ function TeacherClassCard({
                     onClick={() => onOpenStudents(classroom.id)}
                     type="button"
                   >
-                    <RollingHoverLabel hoverClassName="text-emerald-600" label={`${classroom.students} students`} />
+                    <RollingHoverLabel hoverClassName="text-emerald-600" label={studentsCountLabel} />
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-transparent text-slate-500 transition-colors duration-200 group-hover:border-emerald-300 group-hover:text-emerald-700">
                       <Plus className="h-3.5 w-3.5" />
                     </span>
@@ -246,7 +251,7 @@ function TeacherClassCard({
                 innerClassName="emerald-gradient-fill inline-flex min-w-32 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-[0_14px_28px_-26px_rgba(16,185,129,0.24)]"
                 to={`/teacher/classes/${classroom.id}`}
               >
-                Enter to classroom
+                {t("enterClassroom") || "Enter to classroom"}
                 <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover/class-card:translate-x-1" />
               </MagneticButton>
             </div>

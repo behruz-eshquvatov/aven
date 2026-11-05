@@ -2,6 +2,8 @@ import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const PART_OPTIONS = [
   { value: "reading", label: "Reading" },
@@ -42,20 +44,20 @@ function getRowColor(row, index, selectedPart) {
   return colors[index % colors.length];
 }
 
-function CustomTooltip({ active, payload }) {
+function CustomTooltip({ active, payload, t, trWeak }) {
   if (!active || !payload || !payload.length) return null;
   const row = payload[0]?.payload;
   return (
     <div className="rounded-none border border-slate-200/90 bg-[#fffaf4] px-3 py-2 shadow-[0_12px_36px_-28px_rgba(15,23,42,0.45)]">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
-        Mistake type
+        {t(trWeak.mistakeType)}
       </p>
       <p className="mt-1 text-sm font-semibold text-slate-900">{row.label}</p>
       {row.sectionLabel ? (
         <p className="mt-1 text-xs text-slate-500">{row.sectionLabel}</p>
       ) : null}
       <p className="mt-1 text-xs text-slate-600">
-        Mistakes: <span className="font-semibold text-rose-600">{row.mistakes}</span>
+        {t(trWeak.mistakes)} <span className="font-semibold text-rose-600">{row.mistakes}</span>
       </p>
     </div>
   );
@@ -69,14 +71,16 @@ export default function StudentAnalyticsWeakSectionsTable({
   onSelectedPartChange,
   showSelector = true,
 }) {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage;
+  const trWeak = tr.weakSections;
   const [isOpen, setIsOpen] = useState(false);
   const [storedSelectedPart, setStoredSelectedPart] = useLocalStorageState(
     "student:analytics:weak-part",
     "reading"
   );
 
-  const titleSuffix =
-    range === "month" ? "last month" : range === "lifetime" ? "lifetime" : "last week";
+  const titleSuffix = tr.periods[range] ? t(tr.periods[range]).toLowerCase() : range;
 
   const options = Array.isArray(sectionFilters) && sectionFilters.length ? sectionFilters : PART_OPTIONS;
   const selectedPart = controlledSelectedPart || storedSelectedPart;
@@ -100,12 +104,13 @@ export default function StudentAnalyticsWeakSectionsTable({
   }, [effectiveSelectedPart, weakSections]);
 
   const totalMistakes = chartData.reduce((sum, row) => sum + row.mistakes, 0);
-  const selectedPartLabel = options.find((item) => item.value === effectiveSelectedPart)?.label ?? "All";
+  const rawPartLabel = options.find((item) => item.value === effectiveSelectedPart)?.label ?? "All";
+  const selectedPartLabel = tr.sections[effectiveSelectedPart] ? t(tr.sections[effectiveSelectedPart]) : rawPartLabel;
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
-          Mistake patterns - {titleSuffix}
+          {t(trWeak.mistakePatterns)} - {titleSuffix}
         </h2>
         {showSelector ? (
         <div className="relative">
@@ -146,7 +151,7 @@ export default function StudentAnalyticsWeakSectionsTable({
                     : "text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800"
                 }`}
               >
-                {option.label}
+                {tr.sections[option.value] ? t(tr.sections[option.value]) : option.label}
               </button>
             ))}
           </div>
@@ -176,19 +181,19 @@ export default function StudentAnalyticsWeakSectionsTable({
                       <Cell key={`${entry.section}-${entry.baseLabel}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip content={<CustomTooltip />} />
+                  <Tooltip content={<CustomTooltip t={t} trWeak={trWeak} />} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
               <div className="flex h-full items-center justify-center text-sm text-slate-500">
-                No mistake breakdown yet.
+                {t(trWeak.noBreakdown)}
               </div>
             )}
           </div>
 
           <div className="min-w-0 space-y-3 xl:self-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-              Most common mistake types in {selectedPartLabel}
+              {t(trWeak.mostCommonIn)} {selectedPartLabel}
             </p>
             {chartData.length > 0 ? chartData.map((row, index) => {
               const percent = totalMistakes ? Math.round((row.mistakes / totalMistakes) * 100) : 0;
@@ -212,7 +217,7 @@ export default function StudentAnalyticsWeakSectionsTable({
               );
             }) : (
               <div className="flex min-h-[12rem] items-center justify-center border border-dashed border-slate-200 text-sm text-slate-500">
-                Complete more tasks to see weak sections.
+                {t(trWeak.completeMore)}
               </div>
             )}
           </div>

@@ -6,6 +6,8 @@ import ReadingPassageWithBlocks from "../../components/student/ReadingPassageWit
 import { TestPageSkeleton } from "../../components/ui/Skeleton";
 import { getReadingFullTestById } from "../../services/studentService";
 import { buildResultsAttemptRoute } from "../../components/student/results/resultsUtils";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const FULL_TEST_DURATION_SECONDS = 60 * 60;
 
@@ -18,6 +20,8 @@ function decodeValue(value) {
 }
 
 function StudentReadingFullPassagesPage() {
+  const { t } = useLanguage();
+  const readingTr = studentTranslations.reading;
   const { testId: testIdParam = "" } = useParams();
   const [searchParams] = useSearchParams();
   const testId = decodeValue(testIdParam);
@@ -163,7 +167,7 @@ function StudentReadingFullPassagesPage() {
           to="/student/tests/reading/full"
         >
           <ChevronLeft className="h-4 w-4" />
-          Full reading tests
+          {t(readingTr.hub.fullPassages.title)}
         </Link>
       </header>
 

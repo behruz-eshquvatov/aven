@@ -4,6 +4,9 @@ import { ChevronLeft, Eye, EyeOff, MoonStar, SunMedium } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import InteractiveGridBackground from "../components/layout/InteractiveGridBackground";
 import MagneticButton from "../components/ui/MagneticButton";
+import { LanguageSelector } from "../components/ui/LanguageSelector";
+import { useLanguage } from "../context/LanguageContext";
+import { authTranslations } from "../data/authTranslations";
 import { authApi } from "../lib/apiClient";
 import {
   clearAuthSession,
@@ -134,6 +137,7 @@ function AuthField({
 }
 
 function AuthPage() {
+  const { t } = useLanguage();
   const [mode, setMode] = useState("login");
   const [formData, setFormData] = useState({
     fullName: "",
@@ -333,7 +337,7 @@ function AuthPage() {
     if (!trimmedEmail || !formData.password) {
       setStatus({
         type: "error",
-        message: "Email and password are required.",
+        message: t(authTranslations.common.errors.allFieldsRequired),
       });
       return;
     }
@@ -342,7 +346,7 @@ function AuthPage() {
       if (!formData.fullName.trim()) {
         setStatus({
           type: "error",
-          message: "Full name is required.",
+          message: t(authTranslations.common.errors.nameMinLength),
         });
         return;
       }
@@ -350,7 +354,7 @@ function AuthPage() {
       if (formData.password !== formData.confirmPassword) {
         setStatus({
           type: "error",
-          message: "Passwords do not match.",
+          message: t(authTranslations.common.errors.passwordMismatch),
         });
         return;
       }
@@ -394,8 +398,8 @@ function AuthPage() {
         type: "success",
         message:
           mode === "signup"
-            ? "Account created successfully."
-            : "Login successful.",
+            ? t(authTranslations.studentAuth.modes.signup.success)
+            : t(authTranslations.studentAuth.modes.login.success),
       });
       navigate("/student/dashboard");
     } catch (error) {
@@ -536,7 +540,7 @@ function AuthPage() {
   if (isCheckingSession) {
     return (
       <section className="flex min-h-screen items-center justify-center bg-[#f7f4ef] text-sm font-semibold text-slate-600">
-        Checking your session...
+        {t(authTranslations.common.checkingSession)}
       </section>
     );
   }
@@ -605,8 +609,9 @@ function AuthPage() {
                     to="/"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    <span>Back home</span>
+                    <span>{t(authTranslations.common.backHome)}</span>
                   </MagneticButton>
+                  <LanguageSelector tone="overlay" />
                 </div>
 
                 <div className="max-w-xl space-y-4 text-white">
@@ -622,11 +627,11 @@ function AuthPage() {
                       <div className="mb-4 inline-flex flex-col items-start">
                         <span className="block h-px w-full bg-white/76" />
                         <p className={`mt-1 text-[1rem] leading-8 sm:text-[1.08rem] ${theme.imageMetaClass}`}>
-                          {theme.label}
+                          {t(authTranslations.studentAuth.modes[mode].label)}
                         </p>
                       </div>
                       <h1 className="max-w-xl text-4xl font-semibold leading-[0.96] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
-                        {theme.title}
+                        {t(authTranslations.studentAuth.modes[mode].title)}
                       </h1>
                     </MotionDiv>
                   </AnimatePresence>
@@ -648,7 +653,7 @@ function AuthPage() {
                     <div className={`grid w-full grid-cols-2 border-b ${theme.dividerClass}`}>
                       {["login", "signup"].map((item) => {
                         const isActive = mode === item;
-                        const label = item === "login" ? "Log in" : "Sign up";
+                        const label = t(authTranslations.studentAuth.modes[item].label);
 
                         return (
                           <button
@@ -688,25 +693,27 @@ function AuthPage() {
                           {mode === "signup" ? (
                             <AuthField
                               inputClassName={theme.inputClass}
-                              label="Full name"
+                              label={t(authTranslations.studentAuth.fields.fullName.label)}
                               onChange={handleInputChange("fullName")}
-                              placeholder="Amina Jurayeva"
+                              placeholder={t(authTranslations.studentAuth.fields.fullName.placeholder)}
                               value={formData.fullName}
                             />
                           ) : null}
 
                           <AuthField
                             inputClassName={theme.inputClass}
-                            label="Email"
+                            label={t(authTranslations.studentAuth.fields.email.label)}
                             onChange={handleInputChange("email")}
-                            placeholder="you@example.com"
+                            placeholder={t(authTranslations.studentAuth.fields.email.placeholder)}
                             type="email"
                             value={formData.email}
                           />
 
                           <AuthField
                             action={{
-                              "aria-label": showPassword ? "Hide password" : "Show password",
+                              "aria-label": showPassword
+                                ? t(authTranslations.common.hidePassword)
+                                : t(authTranslations.common.showPassword),
                               children: showPassword ? (
                                 <EyeOff className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
                               ) : (
@@ -715,9 +722,9 @@ function AuthPage() {
                               onClick: () => setShowPassword((current) => !current),
                             }}
                             inputClassName={theme.inputClass}
-                            label="Password"
+                            label={t(authTranslations.studentAuth.fields.password.label)}
                             onChange={handleInputChange("password")}
-                            placeholder="Enter password"
+                            placeholder={t(authTranslations.studentAuth.fields.password.placeholder)}
                             type={showPassword ? "text" : "password"}
                             value={formData.password}
                           />
@@ -726,8 +733,8 @@ function AuthPage() {
                             <AuthField
                               action={{
                                 "aria-label": showConfirmPassword
-                                  ? "Hide confirmation password"
-                                  : "Show confirmation password",
+                                  ? t(authTranslations.common.hideConfirmPassword)
+                                  : t(authTranslations.common.showConfirmPassword),
                                 children: showConfirmPassword ? (
                                   <EyeOff className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
                                 ) : (
@@ -736,9 +743,9 @@ function AuthPage() {
                                 onClick: () => setShowConfirmPassword((current) => !current),
                               }}
                               inputClassName={theme.inputClass}
-                              label="Confirm"
+                              label={t(authTranslations.studentAuth.fields.confirm.label)}
                               onChange={handleInputChange("confirmPassword")}
-                              placeholder="Repeat password"
+                              placeholder={t(authTranslations.studentAuth.fields.confirm.placeholder)}
                               type={showConfirmPassword ? "text" : "password"}
                               value={formData.confirmPassword}
                             />
@@ -759,7 +766,9 @@ function AuthPage() {
                                   }}
                                   type="checkbox"
                                 />
-                                {mode === "login" ? "Keep me signed in" : "Send study tips"}
+                                {mode === "login"
+                                  ? t(authTranslations.studentAuth.fields.keepSignedIn)
+                                  : t(authTranslations.studentAuth.fields.sendStudyTips)}
                               </label>
                             </div>
 
@@ -773,29 +782,31 @@ function AuthPage() {
                                 <span className="h-full w-8 bg-white/30 blur-sm" />
                               </span>
                               <span className="relative">
-                                {isSubmitting ? "Processing..." : theme.submitLabel}
+                                {isSubmitting
+                                  ? t(authTranslations.common.processing)
+                                  : t(authTranslations.studentAuth.modes[mode].submitLabel)}
                               </span>
                             </MagneticButton>
                           </div>
 
                           <div className=" flex flex-col mb-8 gap-2 pt-2">
                             <div className={`text-sm leading-7 ${theme.bodyClass}`}>
-                              <span>Need teacher auth?</span>{" "}
+                              <span>{t(authTranslations.studentAuth.links.needTeacherAuth)}</span>{" "}
                               <Link
                                 className={authInlineLinkClass}
                                 to="/teachers/auth"
                               >
-                                Teacher auth
+                                {t(authTranslations.studentAuth.links.teacherAuthLink)}
                               </Link>
                             </div>
                             {mode === "login" ? (
                               <div className={`text-sm leading-7 ${theme.bodyClass}`}>
-                                <span>Forgot password?</span>{" "}
+                                <span>{t(authTranslations.studentAuth.links.forgotPassword)}</span>{" "}
                                 <Link
                                   className={authInlineLinkClass}
                                   to="/student/forgot-password"
                                 >
-                                  Click here
+                                  {t(authTranslations.studentAuth.links.clickHere)}
                                 </Link>
                               </div>
                             ) : null}

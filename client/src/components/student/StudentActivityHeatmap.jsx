@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getMyHeatmap } from "../../services/studentService";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const TRACKER_STORAGE_KEY = "student:study-heatmap:tracker";
 const CELL_SIZE = 14;
@@ -178,6 +180,8 @@ function formatMinutes(minutesSpent) {
 }
 
 export function StudentActivityHeatmap({ entries: providedEntries = null }) {
+  const { t } = useLanguage();
+  const hmTr = studentTranslations.dashboard.studyActivities.heatmap;
   const [entries, setEntries] = useState([]);
   const [fetchError, setFetchError] = useState("");
   const [tooltip, setTooltip] = useState(null);
@@ -244,7 +248,7 @@ export function StudentActivityHeatmap({ entries: providedEntries = null }) {
   return (
     <div className="w-full text-slate-700">
       <div className="rounded-none border border-slate-200/80 bg-[#fbf7f0]/90 p-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto no-scrollbar">
           <div className="inline-block min-w-full">
             <div className="grid grid-cols-[auto_1fr] items-end gap-3 text-[10px] uppercase tracking-[0.18em] text-slate-400">
               <span className="w-8" aria-hidden="true" />
@@ -302,10 +306,10 @@ export function StudentActivityHeatmap({ entries: providedEntries = null }) {
                       year: "numeric",
                     });
                     const tooltipText = !cell.hasEntry
-                      ? `${formattedDate} - no activity`
+                      ? `${formattedDate} - ${t(hmTr.noActivity)}`
                       : cell.minutesSpent > 0
-                      ? `${formattedDate} - ${formatMinutes(cell.minutesSpent)} min`
-                      : `${formattedDate} - visited`;
+                      ? `${formattedDate} - ${formatMinutes(cell.minutesSpent)} ${t(hmTr.min)}`
+                      : `${formattedDate} - ${t(hmTr.visited)}`;
 
                     return (
                       <button
@@ -344,7 +348,7 @@ export function StudentActivityHeatmap({ entries: providedEntries = null }) {
         <div className="mt-4 flex flex-wrap items-center justify-end gap-3 text-xs text-slate-500">
           {fetchError ? <span className="mr-auto">{fetchError}</span> : null}
           <div className="flex items-center gap-2">
-            <span>Less</span>
+            <span>{t(hmTr.less)}</span>
             <div className="flex items-center gap-1">
               <span className="h-3 w-3 rounded-[2px] border border-slate-200/80 bg-transparent" />
               <span className="h-3 w-3 rounded-[2px] border border-emerald-200/80 bg-emerald-100" />
@@ -352,7 +356,7 @@ export function StudentActivityHeatmap({ entries: providedEntries = null }) {
               <span className="h-3 w-3 rounded-[2px] border border-emerald-600/80 bg-emerald-500" />
               <span className="h-3 w-3 rounded-[2px] border border-emerald-800/80 bg-emerald-700" />
             </div>
-            <span>More</span>
+            <span>{t(hmTr.more)}</span>
           </div>
         </div>
       </div>

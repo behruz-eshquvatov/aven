@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Monitor, X, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import useBodyScrollLock from "../../hooks/useBodyScrollLock";
+import { useLanguage } from "../../context/LanguageContext";
+import { landingTranslations } from "../../data/translations";
 
 const NOTICE_SESSION_KEY = "aven:desktop_notice_seen";
 const NOTICE_PERMANENT_KEY = "aven:desktop_notice_registered";
@@ -20,6 +22,8 @@ export function markRegisteredOnMobile() {
 }
 
 export default function MobileDesktopNoticeModal() {
+  const { language = "en" } = useLanguage();
+  const t = (key) => landingTranslations.desktopNotice?.[key]?.[language] || landingTranslations.desktopNotice?.[key]?.en;
   const [isOpen, setIsOpen] = useState(false);
   useBodyScrollLock(isOpen);
 
@@ -50,7 +54,7 @@ export default function MobileDesktopNoticeModal() {
     <AnimatePresence>
       {isOpen ? (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xl"
           role="dialog"
           aria-modal="true"
         >
@@ -78,19 +82,19 @@ export default function MobileDesktopNoticeModal() {
 
             {/* Content */}
             <h3 className="text-lg font-bold tracking-tight text-slate-950">
-              Designed for Desktop
+              {t("title") || "Designed for Desktop"}
             </h3>
 
             <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
-              Best IELTS Experience
+              {t("subtitle") || "Best IELTS Experience"}
             </p>
 
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              Aven is crafted specifically for desktop screens to mirror the official IELTS exam environment with full reading passages, audio controls, and typing workflows.
+              {t("description") || "Aven is crafted specifically for desktop screens to mirror the official IELTS exam environment with full reading passages, audio controls, and typing workflows."}
             </p>
 
             <p className="mt-2 text-xs leading-relaxed text-slate-500">
-              For full access to practice tests and optimal learning, please open Aven on your computer next time.
+              {t("subtext") || "For full access to practice tests and optimal learning, please open Aven on your computer next time."}
             </p>
 
             {/* Action */}
@@ -100,7 +104,7 @@ export default function MobileDesktopNoticeModal() {
                 onClick={handleDismiss}
                 className="w-full flex items-center justify-center gap-2 rounded-full emerald-gradient-fill px-5 py-3 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-[0_14px_28px_-20px_rgba(16,185,129,0.5)] active:scale-[0.98] transition-transform"
               >
-                <span>Continue to workspace</span>
+                <span>{t("continueToWorkspace") || "Continue to workspace"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>

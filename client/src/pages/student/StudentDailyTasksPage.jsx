@@ -1,9 +1,9 @@
 import { LayoutGroup } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import StudentTodayTasks from "../../components/student/StudentTodayTasks";
 import { getDailyTasks } from "../../services/studentService";
-
-const filters = ["All", "Completed"];
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function RollingLabel({ label, active }) {
   return (
@@ -20,9 +20,19 @@ function RollingLabel({ label, active }) {
   );
 }
 
-
 function StudentDailyTasksPage() {
-  const [activeFilter, setActiveFilter] = useState(filters[0]);
+  const { t } = useLanguage();
+  const filtersDict = studentTranslations.dailyTasksPage.filters;
+
+  const filters = useMemo(
+    () => [
+      { key: "All", label: t(filtersDict.all) },
+      { key: "Completed", label: t(filtersDict.completed) },
+    ],
+    [t, filtersDict]
+  );
+
+  const [activeFilterKey, setActiveFilterKey] = useState("All");
   const [isCompact, setIsCompact] = useState(false);
   const [units, setUnits] = useState([]);
   const [isLoadingUnits, setIsLoadingUnits] = useState(true);
@@ -84,24 +94,24 @@ function StudentDailyTasksPage() {
           }`}
         >
           <div className="mx-auto flex w-full max-w-7xl flex-wrap gap-2">
-          {filters.map((filter) => {
-            const isActive = activeFilter === filter;
-            return (
-              <button
-                className={`group/filter relative rounded-none border border-transparent px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition-colors ${
-                  isActive ? "text-slate-950" : "text-slate-600 hover:text-slate-950"
-                }`}
-                key={filter}
-                type="button"
-                onClick={() => setActiveFilter(filter)}
-              >
-                <RollingLabel active={isActive} label={filter} />
-                {isActive ? (
-                  <span className="absolute inset-x-3 bottom-0 h-px rounded-full bg-slate-950" />
-                ) : null}
-              </button>
-            );
-          })}
+            {filters.map((filter) => {
+              const isActive = activeFilterKey === filter.key;
+              return (
+                <button
+                  className={`group/filter relative rounded-none border border-transparent px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition-colors ${
+                    isActive ? "text-slate-950" : "text-slate-600 hover:text-slate-950"
+                  }`}
+                  key={filter.key}
+                  type="button"
+                  onClick={() => setActiveFilterKey(filter.key)}
+                >
+                  <RollingLabel active={isActive} label={filter.label} />
+                  {isActive ? (
+                    <span className="absolute inset-x-3 bottom-0 h-px rounded-full bg-slate-950" />
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
         </div>
       </LayoutGroup>
@@ -109,7 +119,7 @@ function StudentDailyTasksPage() {
       <StudentTodayTasks
         showHeader={false}
         showAllLink={false}
-        activeFilter={activeFilter}
+        activeFilter={activeFilterKey}
         unitsData={units}
         isLoadingData={isLoadingUnits}
         errorData={unitsError}

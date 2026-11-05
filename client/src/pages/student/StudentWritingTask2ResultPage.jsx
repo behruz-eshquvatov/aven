@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { SkeletonText } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 import { API_BASE_URL, apiRequest } from "../../lib/apiClient";
 
 const TASK_CONFIG = {
@@ -206,9 +208,14 @@ function toIso(value) {
   return parsed.toISOString();
 }
 
-function resolveIssueTheme(category) {
+function resolveIssueTheme(category, t, catTr) {
   const safeCategory = normalizeText(category).toLowerCase();
-  return ISSUE_THEME_BY_TYPE[safeCategory] || ISSUE_THEME_BY_TYPE.style;
+  const base = ISSUE_THEME_BY_TYPE[safeCategory] || ISSUE_THEME_BY_TYPE.style;
+  const localizedLabel = catTr && catTr[safeCategory] ? t(catTr[safeCategory]) : base.label;
+  return {
+    ...base,
+    label: localizedLabel,
+  };
 }
 
 function limitSentences(value, maxSentences = 2, maxLength = 220) {
@@ -740,17 +747,17 @@ function StudentWritingTask2ResultPage() {
   if (!setId && !resolvedAnalysisId && !hasAnalysis && !submissionMeta) {
     return (
       <div className="space-y-6 rounded-none border border-amber-200 bg-amber-50 p-6 text-amber-900">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em]">No Submitted Attempt</p>
-        <h1 className="text-2xl font-semibold text-amber-950">Submit an essay first to see this report</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em]">{t(reportTr.noAttempt.badge)}</p>
+        <h1 className="text-2xl font-semibold text-amber-950">{t(reportTr.noAttempt.title)}</h1>
         <p className="text-sm text-amber-800">
-          This page needs a saved writing attempt or a valid analysis id.
+          {t(reportTr.noAttempt.description)}
         </p>
         <div className="pt-2">
           <Link
             className="inline-flex items-center rounded-full border border-amber-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-amber-900"
             to={config.backTo}
           >
-            Back To Writing
+            {t(reportTr.noAttempt.backToWriting)}
           </Link>
         </div>
       </div>
@@ -779,7 +786,7 @@ function StudentWritingTask2ResultPage() {
 
           <div className="grid gap-4">
             <h1 className="flex flex-wrap items-center gap-3 text-4xl font-semibold leading-tight text-white sm:text-5xl">
-              <span>Estimated Band</span>
+              <span>{t(reportTr.header.estimatedBand)}</span>
               <span className="emerald-gradient-fill inline-flex items-center rounded-[0.45rem] border border-emerald-300/60 px-4 py-1.5 font-orbitron text-4xl text-white shadow-[0_0_0_1px_rgba(16,185,129,0.3)] sm:text-5xl">
                 {formatBand(analysis?.overallBand)}
               </span>
@@ -787,15 +794,15 @@ function StudentWritingTask2ResultPage() {
 
             <div className="grid w-full grid-cols-3 gap-3">
               <article className="flex min-h-[5rem] flex-col justify-between border border-slate-600 bg-slate-900/75 px-4 py-3 text-slate-100">
-                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">Words</p>
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t(reportTr.header.words)}</p>
                 <p className="mt-1 text-2xl font-semibold">{wordsCount}</p>
               </article>
               <article className="flex min-h-[5rem] flex-col justify-between border border-slate-600 bg-slate-900/75 px-4 py-3 text-slate-100">
-                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">Time Spent</p>
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t(reportTr.header.timeSpent)}</p>
                 <p className="mt-1 text-2xl font-semibold">{formatTimeSpent(timeSpentSeconds)}</p>
               </article>
               <article className="flex min-h-[5rem] flex-col justify-between border border-slate-600 bg-slate-900/75 px-4 py-3 text-slate-100">
-                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">Submitted</p>
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t(reportTr.header.submitted)}</p>
                 <p className="mt-1 text-2xl font-semibold">{submittedAtLabel}</p>
               </article>
             </div>
@@ -806,7 +813,7 @@ function StudentWritingTask2ResultPage() {
       <section className="space-y-4 rounded-none border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-            Task Context
+            {t(reportTr.taskContext.title)}
           </p>
           {isLoadingTaskContext ? (
             <SkeletonText className="w-48" lines={1} widths={["100%"]} />
@@ -815,17 +822,17 @@ function StudentWritingTask2ResultPage() {
 
         <article className="space-y-2">
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Question Topic
+            {t(reportTr.taskContext.questionTopic)}
           </p>
           <p className="whitespace-pre-wrap text-base leading-7 text-slate-900">
-            {taskQuestionTopic || "Original question topic is unavailable for this attempt."}
+            {taskQuestionTopic || t(reportTr.taskContext.questionUnavailable)}
           </p>
         </article>
 
         {config.taskType === "writing_task1" ? (
           <article className="space-y-2">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-slate-500">
-              Original Graph / Visual
+              {t(reportTr.taskContext.originalVisual)}
             </p>
             <div className="min-h-[220px] border border-slate-200 bg-slate-50 p-3">
               {taskVisualUrl ? (
@@ -836,7 +843,7 @@ function StudentWritingTask2ResultPage() {
                 />
               ) : (
                 <div className="flex h-full min-h-[180px] items-center justify-center text-sm text-slate-500">
-                  Original graph image is unavailable.
+                  {t(reportTr.taskContext.visualUnavailable)}
                 </div>
               )}
             </div>
@@ -854,11 +861,11 @@ function StudentWritingTask2ResultPage() {
         <section ref={tooltipBoundsRef} className="space-y-4 rounded-none border border-slate-200 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Essay With Inline Feedback
+              {t(reportTr.essayFeedback.title)}
             </p>
             <div className="flex flex-wrap gap-2">
               {LEGEND_ORDER.map((category) => {
-                const theme = resolveIssueTheme(category);
+                const theme = resolveIssueTheme(category, t, reportTr.essayFeedback.categories);
                 return (
                   <span
                     key={`legend-${category}`}
@@ -880,7 +887,7 @@ function StudentWritingTask2ResultPage() {
                   }
 
                   const detection = segment.annotation.detection;
-                  const theme = resolveIssueTheme(detection.category);
+                  const theme = resolveIssueTheme(detection.category, t, reportTr.essayFeedback.categories);
                   const tooltip = buildTooltipPayload(detection);
 
                   return (
@@ -895,7 +902,7 @@ function StudentWritingTask2ResultPage() {
                     </span>
                   );
                 })
-                : "Essay text is unavailable for this attempt."}
+                : t(reportTr.essayFeedback.unavailable)}
             </p>
           </article>
           {activeInlineTooltip ? (
@@ -919,13 +926,13 @@ function StudentWritingTask2ResultPage() {
 
           {essayText && inlineAnnotations.length === 0 && hasCompletedAnalysis ? (
             <p className="text-xs text-slate-500">
-              Inline markers are unavailable for this essay. Detailed feedback is listed in the right panel.
+              {t(reportTr.essayFeedback.markersUnavailable)}
             </p>
           ) : null}
         </section>
 
         <aside className="space-y-4 rounded-none border border-slate-200 bg-white p-5 text-slate-900 sm:p-6 xl:sticky xl:top-24 xl:self-start">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">AI Analysis</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{t(reportTr.aiAnalysis.title)}</p>
 
           {isLoadingAnalysis && !hasCompletedAnalysis ? (
             <SkeletonText lines={5} widths={["90%", "72%", "84%", "64%", "48%"]} />
@@ -945,7 +952,7 @@ function StudentWritingTask2ResultPage() {
 
           {!isLoadingAnalysis && !hasAnalysis ? (
             <p className="text-sm text-slate-600">
-              Analysis is not available yet for this submission.
+              {t(reportTr.aiAnalysis.notAvailable)}
             </p>
           ) : null}
 
@@ -961,7 +968,7 @@ function StudentWritingTask2ResultPage() {
 
               <section>
                 <p className="mt-2 text-justify text-[.9rem] leading-relaxed text-slate-800">
-                  <span className=" font-semibold leading-relaxed text-black">Overall: {formatBand(analysis?.overallBand)}. </span>{overallNarrative}
+                  <span className=" font-semibold leading-relaxed text-black">{t(reportTr.aiAnalysis.criteria.overall)}: {formatBand(analysis?.overallBand)}. </span>{overallNarrative}
                 </p>
               </section>
             </div>

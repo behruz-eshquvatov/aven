@@ -1,5 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const RANGE_OPTIONS = [
   { value: "week", label: "Last week" },
@@ -8,6 +10,8 @@ const RANGE_OPTIONS = [
 ];
 
 export default function StudentAnalyticsRangePicker({ value, onChange }) {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage;
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef(null);
   const activeOption = RANGE_OPTIONS.find((item) => item.value === value) ?? RANGE_OPTIONS[0];
@@ -29,6 +33,10 @@ export default function StudentAnalyticsRangePicker({ value, onChange }) {
     };
   }, []);
 
+  const getPeriodLabel = (val) => {
+    return tr.periods[val] ? t(tr.periods[val]) : val;
+  };
+
   return (
     <div className="relative w-full sm:w-auto" ref={rootRef}>
       <button
@@ -40,10 +48,10 @@ export default function StudentAnalyticsRangePicker({ value, onChange }) {
       >
         <span className="block min-w-0">
           <span className="block truncate text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-slate-500">
-            Analytics period
+            {t(tr.analyticsPeriod)}
           </span>
           <span className="mt-0.5 block truncate text-xs sm:text-sm font-semibold text-slate-900">
-            {activeOption.label}
+            {getPeriodLabel(activeOption.value)}
           </span>
         </span>
         <ChevronDown
@@ -76,7 +84,7 @@ export default function StudentAnalyticsRangePicker({ value, onChange }) {
                   : "text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800"
               }`}
             >
-              {option.label}
+              {getPeriodLabel(option.value)}
             </button>
           );
         })}

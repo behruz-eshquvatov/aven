@@ -7,8 +7,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 export default function StudentAnalyticsBandChart({ data = [], selectedSectionLabel = "Reading" }) {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage.charts;
   const chartData = (Array.isArray(data) ? data : []).map((item) => ({
     ...item,
     band: Number.isFinite(Number(item?.band ?? item?.value)) ? Number(item.band ?? item.value) : null,
@@ -19,7 +23,7 @@ export default function StudentAnalyticsBandChart({ data = [], selectedSectionLa
   return (
     <section className="space-y-3">
       <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
-        Daily unit band - {selectedSectionLabel}
+        {t(tr.dailyUnitBand)} - {selectedSectionLabel}
       </h2>
       <div className="rounded-none border border-slate-200/80 bg-[#fffaf4] p-5">
         <div className="h-[260px] w-full">
@@ -55,14 +59,14 @@ export default function StudentAnalyticsBandChart({ data = [], selectedSectionLa
                     backgroundColor: "#fffaf4",
                     fontSize: "12px",
                   }}
-                  formatter={(value) => [`Band ${value}`, "Score"]}
+                  formatter={(value) => [`Band ${value}`, t(tr.score)]}
                 />
                 <Bar dataKey="band" fill="url(#bandBarFill)" radius={[0, 0, 0, 0]} maxBarSize={58} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center border border-dashed border-slate-200 bg-white/35 text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">
-              Not enough data
+              {t(tr.notEnoughData)}
             </div>
           )}
         </div>

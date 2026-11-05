@@ -5,6 +5,8 @@ import { apiRequest } from "../../lib/apiClient";
 import ReadingPassageWithBlocks from "../../components/student/ReadingPassageWithBlocks";
 import { TestPageSkeleton } from "../../components/ui/Skeleton";
 import { buildResultsAttemptRoute } from "../../components/student/results/resultsUtils";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function decodeValue(value) {
   try {
@@ -15,6 +17,8 @@ function decodeValue(value) {
 }
 
 function StudentReadingPassageTaskPage() {
+  const { t } = useLanguage();
+  const readingTr = studentTranslations.reading;
   const { passageId: passageIdParam = "" } = useParams();
   const passageId = decodeValue(passageIdParam);
 
@@ -149,7 +153,7 @@ function StudentReadingPassageTaskPage() {
           to="/student/tests/reading/by-passage"
         >
           <ChevronLeft className="h-4 w-4" />
-          Passage by passage
+          {t(readingTr.hub.byPassage.title)}
         </Link>
       </header>
 

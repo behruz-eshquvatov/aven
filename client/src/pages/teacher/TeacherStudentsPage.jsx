@@ -1,29 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { PanelShell, StatusBadge } from "../../components/teacher/TeacherPanelPrimitives";
 import { listTeacherStudents } from "../../services/teacherService";
+import { useLanguage } from "../../context/LanguageContext";
+import { teacherTranslations } from "../../data/teacherTranslations";
 
-function formatScore(value) {
+function formatScore(value, noDataText = "No data") {
   const number = Number(value);
-  return Number.isFinite(number) ? number.toFixed(1) : "No data";
+  return Number.isFinite(number) ? number.toFixed(1) : noDataText;
 }
 
-function formatDate(value) {
+function formatDate(value, noActivityText = "No recent activity", locale = "en-US") {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.valueOf())) {
-    return "No recent activity";
+    return noActivityText;
   }
 
-  return date.toLocaleDateString("en-US", {
+  const resolvedLocale = locale === "ru" ? "ru-RU" : locale.startsWith("uz") ? "uz-UZ" : "en-US";
+  return date.toLocaleDateString(resolvedLocale, {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 }
 
-function formatClassNames(classes = []) {
+function formatClassNames(classes = [], unassignedText = "Unassigned") {
   if (!classes.length) {
-    return "Unassigned";
+    return unassignedText;
   }
 
   return classes.map((item) => item.name).filter(Boolean).join(", ");
@@ -33,51 +37,60 @@ function statusTone(status) {
   return status === "active" ? "emerald" : "amber";
 }
 
-function buildIndicators(summary = {}) {
+function buildIndicators(summary = {}, t) {
   const statusCount = summary.statusCount || {};
   const noRecentCount = Number(statusCount.noRecentActivity || statusCount.norecentactivity || 0);
 
+  const getStudentCountText = (count) => {
+    return (t("studentCountHasScore") || "{count} {students} this score")
+      .replace("{count}", count)
+      .replace("{students}", count === 1 ? "student has" : "students have");
+  };
+
   return [
     {
-      label: "All students",
+      label: t("allStudents") || "All students",
       value: String(summary.totalStudents || 0),
-      helper: "Accessible active class members",
+      helper: t("accessibleMembers") || "Accessible active class members",
     },
     {
-      label: "Most common weakness",
-      value: summary.mostCommonWeakness?.label || "Not enough data",
+      label: t("mostCommonWeakness") || "Most common weakness",
+      value: summary.mostCommonWeakness?.label || (t("notEnoughData") || "Not enough data"),
       helper: summary.mostCommonWeakness?.count
         ? `${summary.mostCommonWeakness.count} ${summary.mostCommonWeakness.count === 1 ? "student" : "students"}`
-        : "No weak areas yet",
+        : (t("noWeakAreasYet") || "No weak areas yet"),
     },
     {
-      label: "No recent activity",
+      label: t("noRecentActivity") || "No recent activity",
       value: String(noRecentCount),
-      helper: "No scored activity in the last 14 days",
+      helper: t("noActivity14Days") || "No scored activity in the last 14 days",
     },
     {
-      label: "Lowest score",
-      value: formatScore(summary.lowestScore?.value),
+      label: t("lowestScore") || "Lowest score",
+      value: formatScore(summary.lowestScore?.value, t("noData") || "No data"),
       helper: summary.lowestScore?.studentCount
-        ? `${summary.lowestScore.studentCount} ${summary.lowestScore.studentCount === 1 ? "student has" : "students have"} this score`
-        : "No scores yet",
+        ? getStudentCountText(summary.lowestScore.studentCount)
+        : (t("noScoresYet") || "No scores yet"),
     },
     {
-      label: "Average score",
-      value: formatScore(summary.averageScore),
-      helper: "Average band of scored students",
+      label: t("averageScore") || "Average score",
+      value: formatScore(summary.averageScore, t("noData") || "No data"),
+      helper: t("averageBandScored") || "Average band of scored students",
     },
     {
-      label: "Highest score",
-      value: formatScore(summary.highestScore?.value),
+      label: t("highestScore") || "Highest score",
+      value: formatScore(summary.highestScore?.value, t("noData") || "No data"),
       helper: summary.highestScore?.studentCount
-        ? `${summary.highestScore.studentCount} ${summary.highestScore.studentCount === 1 ? "student has" : "students have"} this score`
-        : "No scores yet",
+        ? getStudentCountText(summary.highestScore.studentCount)
+        : (t("noScoresYet") || "No scores yet"),
     },
   ];
 }
 
 function TeacherStudentsPage() {
+  const navigate = useNavigate();
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.students[key]?.[language] || teacherTranslations.students[key]?.en;
   const [searchValue, setSearchValue] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -141,7 +154,7 @@ function TeacherStudentsPage() {
     };
   }, [debouncedSearch, page]);
 
-  const indicators = useMemo(() => buildIndicators(directory.summary), [directory.summary]);
+  const indicators = useMemo(() => buildIndicators(directory.summary, t), [directory.summary, language]);
   const pagination = directory.pagination || {};
   const canGoPrevious = Number(pagination.page || 1) > 1;
   const canGoNext = Number(pagination.page || 1) < Number(pagination.totalPages || 0);
@@ -157,7 +170,7 @@ function TeacherStudentsPage() {
           <input
             className="w-48 bg-transparent text-slate-700 outline-none placeholder:text-slate-500"
             onChange={(event) => setSearchValue(event.target.value)}
-            placeholder="Search students"
+            placeholder={t("searchPlaceholder") || "Search students"}
             type="text"
             value={searchValue}
           />
@@ -204,11 +217,11 @@ function TeacherStudentsPage() {
             </colgroup>
             <thead className="bg-slate-950">
               <tr className="text-xs font-semibold uppercase tracking-[0.2em] text-white">
-                <th className="px-5 py-4">Student</th>
-                <th className="px-5 py-4">Class</th>
-                <th className="px-5 py-4">Score</th>
-                <th className="px-5 py-4">Weak area</th>
-                <th className="px-5 py-4">Status</th>
+                <th className="px-5 py-4">{t("thStudent") || "Student"}</th>
+                <th className="px-5 py-4">{t("thClass") || "Class"}</th>
+                <th className="px-5 py-4">{t("thScore") || "Score"}</th>
+                <th className="px-5 py-4">{t("thWeakArea") || "Weak area"}</th>
+                <th className="px-5 py-4">{t("thStatus") || "Status"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70 bg-white">
@@ -224,23 +237,46 @@ function TeacherStudentsPage() {
                 ))
               ) : directory.students.length ? (
                 directory.students.map((student) => (
-                  <tr className="transition-colors duration-200 hover:bg-slate-50" key={student.studentId}>
+                  <tr
+                    className="cursor-pointer transition-colors duration-200 hover:bg-slate-50"
+                    key={student.studentId}
+                    onClick={() => {
+                      const id = student.studentId || student.id;
+                      if (id) {
+                        navigate(`/teacher/students/${id}`, {
+                          state: {
+                            studentData: {
+                              id,
+                              name: student.fullName || student.name || "Student",
+                              email: student.email,
+                              className: formatClassNames(student.classes, t("unassigned") || "Unassigned"),
+                              currentBand: student.averageScore,
+                              score: student.averageScore,
+                              weakArea: student.weakestArea,
+                              attemptsCount: student.attemptsCount,
+                              status: student.status,
+                            },
+                          },
+                        });
+                      }
+                    }}
+                  >
                     <td className="px-5 py-4 align-top">
                       <p className="text-sm font-semibold text-slate-950">{student.fullName || "Student"}</p>
                       <p className="mt-1 text-sm text-slate-600">{student.email}</p>
                     </td>
                     <td className="px-5 py-4 align-middle text-sm text-slate-600">
-                      {formatClassNames(student.classes)}
+                      {formatClassNames(student.classes, t("unassigned") || "Unassigned")}
                     </td>
                     <td className="px-5 py-4 align-middle">
                       <p className="text-lg font-semibold tracking-[-0.04em] text-slate-950">
-                        {formatScore(student.averageScore)}
+                        {formatScore(student.averageScore, t("noData") || "No data")}
                       </p>
                     </td>
                     <td className="px-5 py-4 align-middle text-sm text-slate-600">
-                      <p>{student.weakestArea || "Not enough data"}</p>
+                      <p>{student.weakestArea || (t("notEnoughData") || "Not enough data")}</p>
                       <p className="mt-1 text-xs text-slate-400">
-                        {student.attemptsCount || 0} attempts - {formatDate(student.lastActivityAt)}
+                        {(t("attempts") || "{count} attempts").replace("{count}", student.attemptsCount || 0)} - {formatDate(student.lastActivityAt, t("noRecentActivity") || "No recent activity", language)}
                       </p>
                     </td>
                     <td className="px-5 py-4 align-middle">
@@ -253,7 +289,7 @@ function TeacherStudentsPage() {
               ) : (
                 <tr>
                   <td className="px-5 py-8 text-sm text-slate-500" colSpan={5}>
-                    No students match this search.
+                    {t("noStudentsMatch") || "No students match this search."}
                   </td>
                 </tr>
               )}
@@ -263,7 +299,7 @@ function TeacherStudentsPage() {
 
         <div className="flex flex-col gap-3 border-t border-slate-200/70 px-5 py-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            {Number(pagination.total || 0)} students - Page {Number(pagination.page || 1)} of {Number(pagination.totalPages || 0) || 1}
+            {(t("paginationInfo") || "{total} students - Page {page} of {totalPages}").replace("{total}", Number(pagination.total || 0)).replace("{page}", Number(pagination.page || 1)).replace("{totalPages}", Number(pagination.totalPages || 0) || 1)}
           </p>
           <div className="flex items-center gap-2">
             <button

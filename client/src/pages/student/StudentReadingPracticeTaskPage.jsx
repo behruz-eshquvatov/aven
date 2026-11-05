@@ -9,6 +9,8 @@ import {
   getReadingPracticeConfig,
 } from "../../data/readingPractice";
 import { buildResultsAttemptRoute } from "../../components/student/results/resultsUtils";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function decodeValue(value) {
   try {
@@ -19,6 +21,8 @@ function decodeValue(value) {
 }
 
 function StudentReadingPracticeTaskPage() {
+  const { t } = useLanguage();
+  const readingTr = studentTranslations.reading;
   const { practiceKey: practiceKeyParam = "", passageId: passageIdParam = "" } = useParams();
   const practiceKey = decodeValue(practiceKeyParam).toLowerCase();
   const passageId = decodeValue(passageIdParam);
@@ -155,7 +159,7 @@ function StudentReadingPracticeTaskPage() {
           to={`/student/tests/reading/${encodeURIComponent(practiceKey)}`}
         >
           <ChevronLeft className="h-4 w-4" />
-          {practiceConfig?.title || "Reading tasks"}
+          {t(readingTr.fullTestsPage.backToLibrary)}
         </Link>
       </header>
 

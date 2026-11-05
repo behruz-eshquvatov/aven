@@ -5,43 +5,17 @@ import MagneticButton from "../../components/ui/MagneticButton";
 import { LibraryGridSkeleton } from "../../components/ui/Skeleton";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
 import { apiRequest } from "../../lib/apiClient";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
-const ESSAY_SECTIONS = [
-  {
-    key: "opinion",
-    title: "Opinion Essays",
-    description: "Build a clear position and support it with focused reasons and examples.",
-  },
-  {
-    key: "discussion",
-    title: "Discussion Essays",
-    description: "Present both views fairly, then state and justify your own opinion.",
-  },
-  {
-    key: "advantages_disadvantages",
-    title: "Advantages & Disadvantages",
-    description: "Balance benefits and drawbacks with strong comparative structure.",
-  },
-  {
-    key: "problem_solution",
-    title: "Problem & Solution",
-    description: "Explain causes clearly and propose realistic, well-developed solutions.",
-  },
-  {
-    key: "direct_question",
-    title: "Direct Questions",
-    description: "Answer the exact question directly while maintaining strong essay cohesion.",
-  },
-  {
-    key: "two_part_question",
-    title: "Two-Part Questions",
-    description: "Respond to both parts fully with balanced paragraph coverage.",
-  },
-  {
-    key: "unknown",
-    title: "Other Task 2",
-    description: "Practice prompts that need manual type review or mixed structure handling.",
-  },
+const ESSAY_SECTION_KEYS = [
+  "opinion",
+  "discussion",
+  "advantages_disadvantages",
+  "problem_solution",
+  "direct_question",
+  "two_part_question",
+  "unknown",
 ];
 
 function normalizeText(value) {
@@ -138,6 +112,10 @@ function WritingResourceCard({ section, viewMode }) {
 }
 
 function StudentWritingTask2Page() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.writing.hub2;
+  const commonTr = studentTranslations.reading.hub;
+
   const [viewMode, setViewMode] = useLocalStorageState("student:writing-task2:view-mode", "grid");
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -151,8 +129,7 @@ function StudentWritingTask2Page() {
       setError("");
 
       try {
-        const response = await apiRequest("/writing-task2/items?status=published&limit=100", {
-        });
+        const response = await apiRequest("/writing-task2/items?status=published&limit=100", {});
 
         if (!isMounted) {
           return;
@@ -164,7 +141,7 @@ function StudentWritingTask2Page() {
           return;
         }
 
-        setError(nextError.message || "Failed to load Writing Task 2 sections.");
+        setError(nextError.message || t(studentTranslations.writing.typePage.loadError) || "Failed to load Writing Task 2 sections.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -177,7 +154,7 @@ function StudentWritingTask2Page() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t]);
 
   const itemsCountByType = useMemo(() => {
     const counter = new Map();
@@ -195,21 +172,26 @@ function StudentWritingTask2Page() {
 
   const sections = useMemo(
     () =>
-      ESSAY_SECTIONS.map((section) => {
-        const count = Number(itemsCountByType.get(section.key) || 0);
-        const suffix = count === 1 ? "task" : "tasks";
+      ESSAY_SECTION_KEYS.map((key) => {
+        const typeMeta = tr.types[key] || {
+          title: { en: key, uz: key, "uz-latn": key, ru: key },
+          description: { en: "", uz: "", "uz-latn": "", ru: "" },
+        };
+        const title = t(typeMeta.title);
+        const description = t(typeMeta.description);
+        const count = Number(itemsCountByType.get(key) || 0);
 
         return {
-          title: section.title,
+          title,
           description:
             count > 0
-              ? `${section.description} ${count} published ${suffix} available.`
-              : `${section.description} No published tasks yet.`,
-          to: `/student/tests/writingTask2/type/${encodeURIComponent(section.key)}`,
-          cta: "Open resources",
+              ? `${description} (${count})`
+              : description,
+          to: `/student/tests/writingTask2/type/${encodeURIComponent(key)}`,
+          cta: t(commonTr.openResources),
         };
       }),
-    [itemsCountByType],
+    [itemsCountByType, t, tr.types, commonTr.openResources],
   );
 
   const viewButtons = [
@@ -220,7 +202,9 @@ function StudentWritingTask2Page() {
   return (
     <div className="space-y-8">
       <header className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">Writing Task 2</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">
+          {t(tr.libraryTitle)}
+        </p>
         <motion.div
           layout
           className="relative hidden items-center rounded-full border border-slate-200 bg-white p-1 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.25)] lg:flex"
@@ -258,15 +242,17 @@ function StudentWritingTask2Page() {
       {isLoading ? <LibraryGridSkeleton /> : null}
       {error ? <p className="text-sm text-rose-600">{error}</p> : null}
 
-      {!isLoading ? <div
-        className={`grid gap-4 ${
-          viewMode === "grid" ? "md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
-        }`}
-      >
-        {sections.map((section) => (
-          <WritingResourceCard key={section.title} section={section} viewMode={viewMode} />
-        ))}
-      </div> : null}
+      {!isLoading ? (
+        <div
+          className={`grid gap-4 ${
+            viewMode === "grid" ? "md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
+          }`}
+        >
+          {sections.map((section) => (
+            <WritingResourceCard key={section.title} section={section} viewMode={viewMode} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

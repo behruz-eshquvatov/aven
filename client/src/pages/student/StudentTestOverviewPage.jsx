@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Lock, PenLine } from "lucide-react";
 import { LibraryListSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 import {
   getWritingOpinionSets,
   prefetchWritingOpinionSets,
@@ -38,6 +40,9 @@ function buildVisiblePageItems(currentPage, totalPages) {
 }
 
 function StudentTestOverviewPage() {
+  const { t } = useLanguage();
+  const runnerTr = studentTranslations.exam.runner;
+  const statusTr = studentTranslations.exam.status;
   const { testId } = useParams();
   const [opinionSets, setOpinionSets] = useState([]);
   const [isLoadingOpinionSets, setIsLoadingOpinionSets] = useState(false);
@@ -173,7 +178,7 @@ function StudentTestOverviewPage() {
 
           <div className="relative z-10 min-h-[190px]">
             <p className="text-center text-xs font-semibold uppercase tracking-[0.24em] text-slate-300">
-              Before You Start
+              {t(runnerTr.beforeYouStart)}
             </p>
 
             {writingTask2Tips.map((tipText, index) => {
@@ -220,7 +225,7 @@ function StudentTestOverviewPage() {
 
         <section className="space-y-4 pt-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">
-            Writing Sets
+            {t(runnerTr.writingSets)}
           </p>
           {isLoadingOpinionSets ? (
             <LibraryListSkeleton count={4} />
@@ -254,8 +259,8 @@ function StudentTestOverviewPage() {
                     </div>
                     <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
                       <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                        <span>Start</span>
-                        <span>Start</span>
+                        <span>{t(runnerTr.startAction)}</span>
+                        <span>{t(runnerTr.startAction)}</span>
                       </span>
                     </span>
                   </Link>
@@ -278,13 +283,13 @@ function StudentTestOverviewPage() {
                   </div>
                   <span className="inline-flex min-w-[6.5rem] items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
-                    Locked
+                    {t(statusTr.locked)}
                   </span>
                 </div>
               );
             })}
             {!isLoadingOpinionSets && !opinionSetsError && opinionSets.length === 0 ? (
-              <p className="text-sm text-slate-600">No writing sets found.</p>
+              <p className="text-sm text-slate-600">{t(runnerTr.noWritingSets)}</p>
             ) : null}
           </div>
           {!opinionSetsError && totalPages > 1 ? (
@@ -351,11 +356,11 @@ function StudentTestOverviewPage() {
     <div className="space-y-8">
       <header className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">
-          Test Overview
+          {t(runnerTr.testOverviewTitle)}
         </p>
         <h1 className="text-3xl font-semibold">Test {testId}</h1>
         <p className="text-slate-600">
-          Review instructions, timing, and rules before starting.
+          {t(runnerTr.reviewBeforeStarting)}
         </p>
       </header>
 

@@ -1,29 +1,18 @@
 import {
   Bell,
-  BookOpen,
-  ClipboardList,
-  Headphones,
-  LayoutDashboard,
-  LineChart,
-  NotebookPen,
-  PenLine,
-  PencilLine,
-  UserCircle,
-  LogOut,
-  Menu,
-  X,
+  User,
 } from "lucide-react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { memo, useEffect, useRef, useState } from "react";
-import ConfirmLeaveModal from "../components/student/ConfirmLeaveModal";
 import AppBreadcrumbHeader from "../components/layout/AppBreadcrumbHeader";
 import MobileDesktopNoticeModal from "../components/layout/MobileDesktopNoticeModal";
-import useBodyScrollLock from "../hooks/useBodyScrollLock";
-import { authApi } from "../lib/apiClient";
-import { clearAuthSession } from "../lib/authSession";
+import StudentSidebar from "../components/layout/StudentSidebar";
+import LanguageSelector from "../components/ui/LanguageSelector";
 import useStudyHeatmapTracker from "../hooks/useStudyHeatmapTracker";
-import { BrandLogo, BrandMark } from "../components/ui/BrandLogo";
 import AnimatedBurger from "../components/ui/AnimatedBurger";
+import { getStoredUser } from "../lib/authSession";
+import { useLanguage } from "../context/LanguageContext";
+import { studentTranslations } from "../data/studentTranslations";
 import {
   getMyHeatmap,
   getMyNotifications,
@@ -31,33 +20,6 @@ import {
 } from "../services/studentService";
 
 const TRACKER_STORAGE_KEY = "student:study-heatmap:tracker";
-
-const navGroups = [
-  {
-    title: "Workspace",
-    items: [
-      { label: "Dashboard", to: "/student/dashboard", icon: LayoutDashboard },
-      { label: "Daily Tasks", to: "/student/dailytasks", icon: ClipboardList },
-    ],
-  },
-  {
-    title: "Resources",
-    items: [
-      { label: "Listening", to: "/student/tests/listening", icon: Headphones },
-      { label: "Reading", to: "/student/tests/reading", icon: BookOpen },
-      { label: "Writing T1", to: "/student/tests/writingTask1", icon: PencilLine },
-      { label: "Writing T2", to: "/student/tests/writingTask2", icon: PenLine },
-    ],
-  },
-  {
-    title: "Personal Info",
-    items: [
-      { label: "Completed Tasks", to: "/student/results", icon: NotebookPen },
-      { label: "Analytics", to: "/student/analytics", icon: LineChart },
-      { label: "Profile", to: "/student/profile", icon: UserCircle },
-    ],
-  },
-];
 
 function getDateKey(dateInput = new Date()) {
   const date = new Date(dateInput);
@@ -134,6 +96,7 @@ function isStudyTrackingRoute(pathname = "") {
 }
 
 function StudentTodayStudyTime() {
+  const { t } = useLanguage();
   const [minutesSpent, setMinutesSpent] = useState(0);
 
   useEffect(() => {
@@ -152,187 +115,281 @@ function StudentTodayStudyTime() {
         serverMinutes = 0;
       }
 
-      if (isActive) {
-        setMinutesSpent(Math.max(serverMinutes, readTrackerMinutes(todayKey)));
-      }
+      if (!isActive) return;
+
+      const localMinutes = readTrackerMinutes(todayKey);
+      setMinutesSpent(Math.max(serverMinutes, localMinutes));
     }
 
     void loadTodayMinutes();
-    const intervalId = window.setInterval(loadTodayMinutes, 60000);
+
+    function handleTrackerUpdate(event) {
+      const todayKey = getDateKey();
+      const updatedDate = String(event?.detail?.date || "");
+      if (updatedDate && updatedDate !== todayKey) {
+        return;
+      }
+
+      const incomingMinutes = Number(event?.detail?.minutesSpent);
+      if (Number.isFinite(incomingMinutes)) {
+        setMinutesSpent((previous) => Math.max(previous, Math.floor(Math.max(incomingMinutes, 0))));
+      }
+    }
+
+    window.addEventListener("study-heatmap:updated", handleTrackerUpdate);
 
     return () => {
       isActive = false;
-      window.clearInterval(intervalId);
+      window.removeEventListener("study-heatmap:updated", handleTrackerUpdate);
     };
   }, []);
 
   return (
-    <p className="hidden text-sm font-medium text-slate-500 sm:block">
-      Today you studied <span className="text-slate-700">{formatMinutes(minutesSpent)} min</span>
-    </p>
+    <div className="flex items-center gap-2 text-xs text-slate-500">
+      <span>{t(studentTranslations.header.todayStudied)}</span>
+      <span className="font-semibold text-slate-700">
+        {formatMinutes(minutesSpent)} {t(studentTranslations.header.min)}
+      </span>
+    </div>
   );
 }
 
-function getStudentRouteTitle(pathname) {
-  return navGroups
-    .flatMap((group) => group.items)
-    .find((item) => item.to === pathname)?.label
-    ?? (pathname.startsWith("/student/results")
-      ? "Results"
-      : pathname.startsWith("/student/analytics/assistant")
-        ? "AI Analysis"
-        : "Student Portal");
+function getStudentBreadcrumbs(pathname, t) {
+  const routes = studentTranslations.header.routes;
+  const rootItem = {
+    label: t(studentTranslations.header.studentRole) || "Student",
+    to: "/student/dashboard",
+  };
+
+  // Dashboard
+  if (pathname === "/student" || pathname === "/student/dashboard") {
+    return [rootItem, { label: t(routes.dashboard) }];
+  }
+
+  // Daily Tasks
+  if (pathname === "/student/dailytasks") {
+    return [rootItem, { label: t(routes.dailyTasks) }];
+  }
+  if (pathname.startsWith("/student/dailytasks/unit/")) {
+    return [
+      rootItem,
+      { label: t(routes.dailyTasks), to: "/student/dailytasks" },
+      { label: t(routes.dailyTaskAttempt) },
+    ];
+  }
+
+  // Listening
+  if (pathname === "/student/tests/listening") {
+    return [rootItem, { label: t(routes.listening) }];
+  }
+  if (pathname === "/student/tests/listening/full") {
+    return [
+      rootItem,
+      { label: t(routes.listening), to: "/student/tests/listening" },
+      { label: t(routes.listeningFullTests) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/listening/full/")) {
+    return [
+      rootItem,
+      { label: t(routes.listening), to: "/student/tests/listening" },
+      { label: t(routes.listeningFullTests), to: "/student/tests/listening/full" },
+      { label: t(routes.listeningTest) },
+    ];
+  }
+  if (pathname === "/student/tests/listening/by-part") {
+    return [
+      rootItem,
+      { label: t(routes.listening), to: "/student/tests/listening" },
+      { label: t(routes.listeningByPart) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/listening/by-part/")) {
+    return [
+      rootItem,
+      { label: t(routes.listening), to: "/student/tests/listening" },
+      { label: t(routes.listeningByPart), to: "/student/tests/listening/by-part" },
+      { label: t(routes.listeningPractice) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/listening/block/")) {
+    return [
+      rootItem,
+      { label: t(routes.listening), to: "/student/tests/listening" },
+      { label: t(routes.listeningBlock) },
+    ];
+  }
+  // Listening practice types (e.g. /student/tests/listening/multiple_choice, etc.)
+  if (pathname.startsWith("/student/tests/listening/")) {
+    const parts = pathname.split("/").filter(Boolean);
+    // e.g. ["student", "tests", "listening", ":practiceKey", ":blockId"?]
+    const practiceKey = parts[3];
+    const isBlock = parts.length > 4;
+    const readablePractice = practiceKey
+      ? practiceKey.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+      : t(routes.listeningPractice);
+
+    if (isBlock) {
+      return [
+        rootItem,
+        { label: t(routes.listening), to: "/student/tests/listening" },
+        { label: readablePractice, to: `/student/tests/listening/${practiceKey}` },
+        { label: t(routes.listeningBlock) },
+      ];
+    }
+
+    return [
+      rootItem,
+      { label: t(routes.listening), to: "/student/tests/listening" },
+      { label: readablePractice },
+    ];
+  }
+
+  // Reading
+  if (pathname === "/student/tests/reading") {
+    return [rootItem, { label: t(routes.reading) }];
+  }
+  if (pathname === "/student/tests/reading/full") {
+    return [
+      rootItem,
+      { label: t(routes.reading), to: "/student/tests/reading" },
+      { label: t(routes.readingFullTests) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/reading/full/")) {
+    return [
+      rootItem,
+      { label: t(routes.reading), to: "/student/tests/reading" },
+      { label: t(routes.readingFullTests), to: "/student/tests/reading/full" },
+      { label: t(routes.readingTest) },
+    ];
+  }
+  if (pathname === "/student/tests/reading/by-passage") {
+    return [
+      rootItem,
+      { label: t(routes.reading), to: "/student/tests/reading" },
+      { label: t(routes.readingByPassage) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/reading/by-passage/")) {
+    return [
+      rootItem,
+      { label: t(routes.reading), to: "/student/tests/reading" },
+      { label: t(routes.readingByPassage), to: "/student/tests/reading/by-passage" },
+      { label: t(routes.readingPractice) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/reading/")) {
+    const parts = pathname.split("/").filter(Boolean);
+    const practiceKey = parts[3];
+    const isPassage = parts.length > 4;
+    const readablePractice = practiceKey
+      ? practiceKey.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+      : t(routes.readingPractice);
+
+    if (isPassage) {
+      return [
+        rootItem,
+        { label: t(routes.reading), to: "/student/tests/reading" },
+        { label: readablePractice, to: `/student/tests/reading/${practiceKey}` },
+        { label: t(routes.readingPractice) },
+      ];
+    }
+
+    return [
+      rootItem,
+      { label: t(routes.reading), to: "/student/tests/reading" },
+      { label: readablePractice },
+    ];
+  }
+
+  // Writing Task 1
+  if (pathname === "/student/tests/writingTask1") {
+    return [rootItem, { label: t(routes.writingTask1) }];
+  }
+  if (pathname.startsWith("/student/tests/writingTask1/type/")) {
+    return [
+      rootItem,
+      { label: t(routes.writingTask1), to: "/student/tests/writingTask1" },
+      { label: t(routes.writingTask1Types) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/writingTask1/")) {
+    return [
+      rootItem,
+      { label: t(routes.writingTask1), to: "/student/tests/writingTask1" },
+      { label: t(routes.writingTask1Attempt) },
+    ];
+  }
+
+  // Writing Task 2
+  if (pathname === "/student/tests/writingTask2") {
+    return [rootItem, { label: t(routes.writingTask2) }];
+  }
+  if (pathname.startsWith("/student/tests/writingTask2/type/")) {
+    return [
+      rootItem,
+      { label: t(routes.writingTask2), to: "/student/tests/writingTask2" },
+      { label: t(routes.writingTask2Types) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/writingTask2/result/")) {
+    return [
+      rootItem,
+      { label: t(routes.writingTask2), to: "/student/tests/writingTask2" },
+      { label: t(routes.writingTask2Result) },
+    ];
+  }
+  if (pathname.startsWith("/student/tests/writingTask2/")) {
+    return [
+      rootItem,
+      { label: t(routes.writingTask2), to: "/student/tests/writingTask2" },
+      { label: t(routes.writingTask2Attempt) },
+    ];
+  }
+
+  // General Tests fallback (/student/tests/:testId/...)
+  if (pathname.startsWith("/student/tests/")) {
+    return [
+      rootItem,
+      { label: t(routes.overview) || "Tests" },
+    ];
+  }
+
+  // Analytics
+  if (pathname === "/student/analytics") {
+    return [rootItem, { label: t(routes.analytics) }];
+  }
+  if (pathname === "/student/analytics/assistant") {
+    return [
+      rootItem,
+      { label: t(routes.analytics), to: "/student/analytics" },
+      { label: t(routes.studyAssistant) },
+    ];
+  }
+
+  // Results
+  if (pathname === "/student/results") {
+    return [rootItem, { label: t(routes.completedTasks) }];
+  }
+  if (pathname.startsWith("/student/results/")) {
+    return [
+      rootItem,
+      { label: t(routes.completedTasks), to: "/student/results" },
+      { label: t(routes.taskResult) },
+    ];
+  }
+
+  // Profile
+  if (pathname === "/student/profile") {
+    return [rootItem, { label: t(routes.profile) }];
+  }
+
+  return [rootItem, { label: t(routes.overview) }];
 }
 
-function StudentSidebar({ isMobileOpen = false, onCloseMobile = () => {} }) {
-  const [isSidebarHovered, setIsSidebarHovered] = useState(false);
-  const [isLeaveOpen, setIsLeaveOpen] = useState(false);
-  const navigate = useNavigate();
-
-  useBodyScrollLock(isMobileOpen);
-
-  const isSidebarExpanded = isSidebarHovered || isMobileOpen;
-
-  const linkBase =
-    "grid items-center rounded-none px-1 py-2 text-sm font-medium transition-all duration-300 ease-out";
-
-  return (
-    <>
-      {/* Mobile Drawer Backdrop */}
-      <div
-        className={`fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs transition-opacity duration-300 ease-out lg:hidden ${
-          isMobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-        onClick={onCloseMobile}
-        role="presentation"
-      />
-
-      <aside
-        className={`relative shrink-0 lg:w-20`}
-        onMouseEnter={() => setIsSidebarHovered(true)}
-        onMouseLeave={() => setIsSidebarHovered(false)}
-      >
-        <div
-          className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-slate-200 bg-[#fbf8f2] will-change-transform transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isMobileOpen
-              ? "translate-x-0 w-64 shadow-[0_24px_64px_-12px_rgba(15,23,42,0.35)]"
-              : "-translate-x-full lg:translate-x-0 " + (isSidebarExpanded ? "w-64" : "w-20")
-          }`}
-        >
-          <div className="flex items-center justify-between h-16 px-4 border-b border-slate-100">
-            <div className={`flex items-center ${isSidebarExpanded ? "pl-1" : "w-full justify-center"}`}>
-              {isSidebarExpanded ? (
-                <BrandLogo className="h-4 w-auto" />
-              ) : (
-                <BrandMark className="h-5 w-auto" />
-              )}
-            </div>
-
-            {/* Close button for mobile drawer */}
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              className="p-2 text-slate-400 hover:text-slate-700 lg:hidden rounded-lg transition-colors"
-              aria-label="Close menu"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 custom-scrollbar">
-            <nav className="flex flex-col space-y-4 px-2">
-              {navGroups.map((group, groupIndex) => (
-                <div key={group.title} className="flex flex-col">
-                  <div className="flex flex-col gap-1">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <NavLink
-                          key={item.to}
-                          to={item.to}
-                          onClick={() => {
-                            if (isMobileOpen) onCloseMobile();
-                          }}
-                          title={!isSidebarExpanded ? item.label : undefined}
-                          className={({ isActive }) =>
-                            `${linkBase} ${
-                              isSidebarExpanded ? "grid-cols-[56px_1fr]" : "grid-cols-[56px_0px]"
-                            } ${
-                              isActive
-                                ? "emerald-gradient-fill text-white shadow-[0_14px_28px_-26px_rgba(16,185,129,0.24)]"
-                                : "text-slate-600 hover:bg-emerald-100/70 hover:text-emerald-900"
-                            }`
-                          }
-                        >
-                          <span className="flex h-9 w-[56px] items-center justify-center">
-                            {Icon && <Icon className="h-5 w-5 shrink-0" />}
-                          </span>
-                          <span
-                            className={`whitespace-nowrap transition-all duration-300 ease-out ${
-                              isSidebarExpanded
-                                ? "max-w-[180px] opacity-100"
-                                : "max-w-0 opacity-0 overflow-hidden"
-                            }`}
-                          >
-                            {item.label}
-                          </span>
-                        </NavLink>
-                      );
-                    })}
-                  </div>
-                  {groupIndex < navGroups.length - 1 ? (
-                    <div className="mt-3 h-px bg-slate-200/80" />
-                  ) : null}
-                </div>
-              ))}
-            </nav>
-          </div>
-
-          <div className="border-t border-slate-100 p-2">
-            <button
-              className={`${linkBase} ${
-                isSidebarExpanded ? "grid-cols-[56px_1fr]" : "grid-cols-[56px_0px]"
-              } border border-transparent w-full text-left text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700`}
-              onClick={() => setIsLeaveOpen(true)}
-              type="button"
-            >
-              <span className="flex h-9 w-[56px] items-center justify-center">
-                <LogOut className="h-5 w-5 shrink-0" />
-              </span>
-              <span
-                className={`whitespace-nowrap transition-all duration-500 ease-out ${
-                  isSidebarExpanded
-                    ? "max-w-[180px] opacity-100"
-                    : "max-w-0 opacity-0 overflow-hidden"
-                }`}
-              >
-                Leave
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <ConfirmLeaveModal
-          isOpen={isLeaveOpen}
-          onCancel={() => setIsLeaveOpen(false)}
-          onConfirm={async () => {
-            setIsLeaveOpen(false);
-            try {
-              await authApi.logout();
-            } catch {
-              // Even if request fails, local logout should still proceed.
-            } finally {
-              clearAuthSession();
-              navigate("/student/auth");
-            }
-          }}
-        />
-      </aside>
-    </>
-  );
-}
-
-const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu = () => {} }) {
+const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu = () => { } }) {
+  const { t } = useLanguage();
   const location = useLocation();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -386,7 +443,11 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
   }, [location.pathname]);
 
   const classJoinNotifications = notifications.filter((item) => item.type === "class_join_request" && !item.read);
-  const routeTitle = getStudentRouteTitle(location.pathname);
+  const breadcrumbItems = getStudentBreadcrumbs(location.pathname, t);
+  const currentUser = getStoredUser();
+  const userName = currentUser?.name || currentUser?.fullName || t(studentTranslations.header.studentRole);
+  const userInitial = userName.trim().charAt(0).toUpperCase() || "S";
+  const isProfileActive = location.pathname === "/student/profile";
 
   return (
     <main className="flex-1 flex flex-col min-w-0" ref={mainRef}>
@@ -403,7 +464,7 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
             <AnimatedBurger isOpen={false} />
           </button>
           <div className="min-w-0">
-            <AppBreadcrumbHeader segments={["Student", routeTitle]} />
+            <AppBreadcrumbHeader items={breadcrumbItems} />
           </div>
         </div>
         <div className="hidden sm:block absolute left-1/2 -translate-x-1/2">
@@ -438,18 +499,20 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
             <div
               role="dialog"
               aria-label="Notifications"
-              className={`absolute right-0 top-12 w-72 sm:w-80 min-h-[6.5rem] origin-top-right rounded-none border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.45)] transition ${isNotificationsOpen
+              className={`fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-12 sm:w-80 min-h-[6.5rem] origin-top-right rounded-none border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.45)] z-50 transition ${isNotificationsOpen
                 ? "scale-100 opacity-100"
                 : "pointer-events-none scale-95 opacity-0"
                 }`}
             >
               <span className="absolute -top-3 left-0 h-3 w-full" />
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                Notifications
+                {t(studentTranslations.header.notifications.title)}
               </p>
               <div className="mt-2 space-y-2">
                 {classJoinNotifications.length === 0 ? (
-                  <p className="text-sm text-slate-600">No notifications yet.</p>
+                  <p className="text-sm text-slate-600">
+                    {t(studentTranslations.header.notifications.empty)}
+                  </p>
                 ) : classJoinNotifications.map((item) => (
                   <div className="rounded-none border border-slate-100 shadow p-2.5" key={item._id}>
                     <p className="text-sm font-semibold text-slate-800">{item.title}</p>
@@ -473,7 +536,7 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
                         }}
                         type="button"
                       >
-                        Accept
+                        {t(studentTranslations.header.notifications.accept)}
                       </button>
                       <button
                         className="rounded-full bg-white px-2 py-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-rose-600 disabled:opacity-60"
@@ -493,7 +556,7 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
                         }}
                         type="button"
                       >
-                        Reject
+                        {t(studentTranslations.header.notifications.reject)}
                       </button>
                     </div>
                   </div>
@@ -501,6 +564,35 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
               </div>
             </div>
           </div>
+
+          {/* Language Selector */}
+          <LanguageSelector />
+
+          <div className="h-5 w-px bg-slate-200" />
+
+          {/* Profile Header Link */}
+          <NavLink
+            to="/student/profile"
+            className={`group flex items-center sm:gap-2.5 p-0 sm:py-1 sm:px-2 rounded-full border transition-all duration-200 ${
+              isProfileActive
+                ? "border-transparent sm:border-emerald-500/40 sm:bg-emerald-50/70 text-emerald-950 sm:shadow-sm"
+                : "border-transparent sm:hover:border-slate-200 sm:hover:bg-slate-100/70 text-slate-700"
+            }`}
+            title={t(studentTranslations.header.profileTooltip)}
+          >
+            <span
+              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold uppercase transition-transform group-hover:scale-105 ${
+                isProfileActive
+                  ? "emerald-gradient-fill text-white shadow-sm"
+                  : "bg-slate-200/80 text-slate-700 group-hover:bg-emerald-600 group-hover:text-white"
+              }`}
+            >
+              {userInitial}
+            </span>
+            <span className="hidden sm:inline-block max-w-[120px] truncate text-xs font-medium">
+              {userName}
+            </span>
+          </NavLink>
         </div>
       </header>
 

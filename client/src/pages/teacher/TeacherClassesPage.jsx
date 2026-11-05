@@ -7,6 +7,8 @@ import TeacherClassCard from "../../components/teacher/TeacherClassCard";
 import { TimePickerField } from "../../components/ui/StyledFormControls";
 import MagneticButton from "../../components/ui/MagneticButton";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
+import { useLanguage } from "../../context/LanguageContext";
+import { teacherTranslations } from "../../data/teacherTranslations";
 import {
   createTeacherClass,
   inviteStudentToTeacherClass,
@@ -35,6 +37,9 @@ function StudentDirectoryModal({
   invitingStudentId,
   removingStudentId,
 }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classes[key]?.[language] || teacherTranslations.classes[key]?.en;
+
   if (!classroom) {
     return null;
   }
@@ -50,7 +55,7 @@ function StudentDirectoryModal({
           <div className="-mx-px flex items-center justify-between border-b border-slate-950 bg-slate-950 px-6 py-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white">
-                Class students
+                {t("classStudents") || "Class students"}
               </p>
             </div>
             <button
@@ -69,7 +74,7 @@ function StudentDirectoryModal({
                 <input
                   className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
                   onChange={(event) => onSearchChange(event.target.value)}
-                  placeholder="Search by name or email"
+                  placeholder={t("searchPlaceholder") || "Search by name or email"}
                   type="text"
                   value={query}
                 />
@@ -78,11 +83,11 @@ function StudentDirectoryModal({
 
             <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
               <div className="py-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Current class students</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("currentClassStudents") || "Current class students"}</p>
                 <div className={`mt-3 space-y-2 ${rows.inClass.length === 0 ? (query.trim() ? "min-h-28" : "min-h-64") : ""}`}>
                   {rows.inClass.length === 0 ? (
                     <div className={`flex items-center justify-center ${query.trim() ? "min-h-28" : "min-h-64"}`}>
-                      <p className="text-center text-sm text-slate-500">No students yet.</p>
+                      <p className="text-center text-sm text-slate-500">{t("noStudentsYet") || "No students yet."}</p>
                     </div>
                   ) : rows.inClass.map((student) => (
                     <div
@@ -139,12 +144,12 @@ function StudentDirectoryModal({
 
               {query.trim() ? (
                 <div className="py-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Matching students</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("matchingStudents") || "Matching students"}</p>
                   <div className="mt-3 space-y-2">
                     {loading ? (
-                      <p className="text-sm text-slate-500">Searching...</p>
+                      <p className="text-sm text-slate-500">{t("searching") || "Searching..."}</p>
                     ) : rows.others.length === 0 ? (
-                      <p className="py-6 text-center text-sm text-slate-500">No students found.</p>
+                      <p className="py-6 text-center text-sm text-slate-500">{t("noStudentsFound") || "No students found."}</p>
                     ) : rows.others.map((student) => (
                       <div className="flex items-center justify-between gap-3 px-0 py-2 text-sm" key={`other-${student.studentId}`}>
                         <div className="min-w-0">
@@ -152,12 +157,12 @@ function StudentDirectoryModal({
                           <p className="truncate text-slate-500">{student.email}</p>
                         </div>
                         {student.inClass ? (
-                          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">In class</span>
+                          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{t("inClass") || "In class"}</span>
                         ) : student.pendingRequestStatus === "pending" ? (
-                          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-600">Pending</span>
+                          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-600">{t("pending") || "Pending"}</span>
                         ) : student.assignedElsewhere || student.canInvite === false ? (
                           <span className="text-right text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                            {student.assignedClassName ? `In ${student.assignedClassName}` : "In another group"}
+                            {student.assignedClassName ? `In ${student.assignedClassName}` : t("inAnotherGroup") || "In another group"}
                           </span>
                         ) : (
                           <button
@@ -166,7 +171,7 @@ function StudentDirectoryModal({
                             onClick={() => onInvite(student)}
                             type="button"
                           >
-                            {invitingStudentId === student.studentId ? "Sending..." : "Add"}
+                            {invitingStudentId === student.studentId ? (t("sending") || "Sending...") : (t("add") || "Add")}
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         )}
@@ -185,9 +190,11 @@ function StudentDirectoryModal({
             className="w-full max-w-md bg-white p-6 shadow-[0_28px_90px_-42px_rgba(15,23,42,0.38)]"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="text-base font-semibold text-slate-900">Remove student</p>
+            <p className="text-base font-semibold text-slate-900">{t("removeStudentModalTitle") || "Remove student"}</p>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Are you sure you want to remove <span className="font-medium text-slate-900">{pendingRemoval.fullName || "this student"}</span> from <span className="font-medium text-slate-900">{classroom?.name || "this class"}</span> class?
+              {(t("removeStudentModalBody") || "Are you sure you want to remove {studentName} from {classroomName} class?")
+                .replace("{studentName}", pendingRemoval.fullName || "this student")
+                .replace("{classroomName}", classroom?.name || "this class")}
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <button
@@ -195,14 +202,14 @@ function StudentDirectoryModal({
                 onClick={onCancelRemove}
                 type="button"
               >
-                Cancel
+                {t("cancel") || "Cancel"}
               </button>
               <button
                 className="inline-flex items-center bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-red-700"
                 onClick={onConfirmRemove}
                 type="button"
               >
-                Remove
+                {t("remove") || "Remove"}
               </button>
             </div>
           </div>
@@ -214,6 +221,9 @@ function StudentDirectoryModal({
 }
 
 function CreateClassModal({ form, isOpen, onChange, onClose, onSubmit, isSaving }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classes[key]?.[language] || teacherTranslations.classes[key]?.en;
+
   if (!isOpen) {
     return null;
   }
@@ -230,7 +240,7 @@ function CreateClassModal({ form, isOpen, onChange, onClose, onSubmit, isSaving 
           <div className="flex items-center justify-between border-b border-slate-950 bg-slate-950 px-6 py-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white">
-                New classroom
+                {t("newClassroom") || "New classroom"}
               </p>
             </div>
             <button
@@ -245,7 +255,7 @@ function CreateClassModal({ form, isOpen, onChange, onClose, onSubmit, isSaving 
           <div className="space-y-5 p-6">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-2 text-sm text-slate-600">
-                <span className="font-medium text-slate-900">Class name</span>
+                <span className="font-medium text-slate-900">{t("className") || "Class name"}</span>
                 <input
                   autoFocus
                   className="w-full border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-emerald-300"
@@ -257,7 +267,7 @@ function CreateClassModal({ form, isOpen, onChange, onClose, onSubmit, isSaving 
                 />
               </label>
               <label className="space-y-2 text-sm text-slate-600">
-                <span className="font-medium text-slate-900">Class time</span>
+                <span className="font-medium text-slate-900">{t("classTime") || "Class time"}</span>
                 <TimePickerField
                   name="startTime"
                   onChange={onChange}
@@ -279,7 +289,7 @@ function CreateClassModal({ form, isOpen, onChange, onClose, onSubmit, isSaving 
                 disabled={isSubmitDisabled}
                 type="submit"
               >
-                {isSaving ? "Creating..." : "Create class"}
+                {isSaving ? (t("creating") || "Creating...") : (t("createClass") || "Create class")}
                 <Plus className="h-4 w-4" />
               </button>
             </div>
@@ -292,6 +302,8 @@ function CreateClassModal({ form, isOpen, onChange, onClose, onSubmit, isSaving 
 }
 
 function TeacherClassesPage() {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classes[key]?.[language] || teacherTranslations.classes[key]?.en;
   const navigate = useNavigate();
   const {
     isAddClassModalOpen = false,
@@ -493,7 +505,7 @@ function TeacherClassesPage() {
         ]);
       }
       handleCloseCreateClassModal();
-      showNotice("Class created");
+      showNotice(t("classCreated") || "Class created");
     } catch (error) {
       showNotice(error?.message || "Failed to create class.");
     } finally {
@@ -515,7 +527,7 @@ function TeacherClassesPage() {
             ? { ...item, pendingRequestStatus: "pending", canInvite: false }
             : item),
       }));
-      showNotice("Join request sent");
+      showNotice(t("joinRequestSent") || "Join request sent");
     } catch (error) {
       showNotice(error?.message || "Failed to send request.");
     } finally {
@@ -558,7 +570,7 @@ function TeacherClassesPage() {
           : item
       )));
       setPendingRemoval(null);
-      showNotice("Student removed from class");
+      showNotice(t("studentRemoved") || "Student removed from class");
     } catch (error) {
       showNotice(error?.message || "Failed to remove student.");
     } finally {
@@ -629,7 +641,7 @@ function TeacherClassesPage() {
             onClick={onOpenAddClassModal}
             type="button"
           >
-            Add class
+            {t("addClass") || "Add class"}
             <Plus className="h-4 w-4" />
           </MagneticButton>
           <motion.div
@@ -667,15 +679,15 @@ function TeacherClassesPage() {
       ) : null}
 
       {isLoadingClasses ? (
-        <div className="text-sm text-slate-500">Loading classes...</div>
+        <div className="text-sm text-slate-500">{t("loadingClasses") || "Loading classes..."}</div>
       ) : classesState.length === 0 ? (
         <article className="min-h-[calc(100vh-15rem)] bg-transparent flex items-center justify-center">
           <div className="flex max-w-lg flex-col items-center gap-5 text-center">
             <h2 className="text-4xl font-semibold tracking-[-0.04em] text-slate-950">
-              No classes yet
+              {t("noClassesTitle") || "No classes yet"}
             </h2>
             <p className="text-base leading-8 text-slate-600">
-              Start by creating your first class, then invite students and manage their progress from one place.
+              {t("noClassesDesc") || "Start by creating your first class, then invite students and manage their progress from one place."}
             </p>
             <MagneticButton
               className="rounded-full"
@@ -684,7 +696,7 @@ function TeacherClassesPage() {
               onClick={onOpenAddClassModal}
               type="button"
             >
-              Create class
+              {t("createClass") || "Create class"}
               <Plus className="h-4 w-4" />
             </MagneticButton>
           </div>

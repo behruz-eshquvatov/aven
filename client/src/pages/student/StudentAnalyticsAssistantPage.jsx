@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Download } from "lucide-react";
 import MagneticButton from "../../components/ui/MagneticButton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const analysisSegments = [
   { text: "Your accuracy trend is improving, but ", bold: false },
@@ -100,6 +102,8 @@ function useTypedSegments(segments, speed, resetKey, isEnabled = true) {
 }
 
 export default function StudentAnalyticsAssistantPage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage.assistantPage;
   const [chatDraft, setChatDraft] = useState("");
   const analysisReady = useDelayedFlag(700, "analysis");
   const { renderedSegments: analysisText, isComplete: isAnalysisComplete } = useTypedSegments(
@@ -140,10 +144,10 @@ export default function StudentAnalyticsAssistantPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
-            AI Analysis
+            {t(tr.analysis)}
           </p>
           <h2 className="mt-2 text-2xl font-semibold text-slate-900">
-            Weekly performance summary
+            {t(tr.analysis)}
           </h2>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -152,7 +156,7 @@ export default function StudentAnalyticsAssistantPage() {
             innerClassName="emerald-gradient-fill flex items-center gap-2 rounded-full px-5 py-2 shadow-[0_18px_40px_-30px_rgba(16,185,129,0.7)]"
             type="button"
           >
-            <span>Regenerate</span>
+            <span>{t(tr.regenerate)}</span>
             <ArrowUpRight className="h-4 w-4" />
           </MagneticButton>
           <MagneticButton
@@ -160,7 +164,7 @@ export default function StudentAnalyticsAssistantPage() {
             innerClassName="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2"
             type="button"
           >
-            <span>Download PDF</span>
+            <span>{t(tr.downloadPdf)}</span>
             <Download className="h-4 w-4" />
           </MagneticButton>
         </div>
@@ -169,9 +173,9 @@ export default function StudentAnalyticsAssistantPage() {
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-4">
           <div className="rounded-none border border-slate-200 bg-[#fffaf4] p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Analysis</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{t(tr.analysis)}</p>
             <p className="mt-3 text-[1rem] leading-relaxed text-slate-800">
-              {!analysisReady ? <ThinkingText /> : analysisText}
+              {!analysisReady ? <ThinkingText label={t(tr.thinking)} /> : analysisText}
               {analysisReady && !isAnalysisComplete ? (
                 <span className="ml-1 inline-block h-4 w-[2px] animate-pulse bg-emerald-500" />
               ) : null}
@@ -179,12 +183,12 @@ export default function StudentAnalyticsAssistantPage() {
           </div>
 
           <div className="rounded-none border border-slate-200 bg-white p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Suggestions</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{t(tr.suggestions)}</p>
             <p className="mt-3 text-[1rem] leading-relaxed text-slate-800">
               {!isAnalysisComplete ? (
-                <span className="text-slate-400">Waiting for analysis...</span>
+                <span className="text-slate-400">{t(tr.waitingAnalysis)}</span>
               ) : !suggestionsReady ? (
-                <ThinkingText label="Thinking about suggestions" />
+                <ThinkingText label={t(tr.thinkingSuggestions)} />
               ) : (
                 suggestionText
               )}
@@ -194,22 +198,22 @@ export default function StudentAnalyticsAssistantPage() {
             </p>
             {isSuggestionComplete ? (
               <div className="mt-4 flex items-center gap-3">
-                <span className="text-sm text-slate-500">Ask for a deeper breakdown anytime.</span>
+                <span className="text-sm text-slate-500">{t(tr.askDeeper)}</span>
               </div>
             ) : null}
           </div>
         </div>
 
         <div className="flex h-full flex-col rounded-none border border-slate-200 bg-white p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Chat</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{t(tr.chat)}</p>
           <div className="mt-4 flex-1 space-y-3 overflow-auto">
             <div className="rounded-none border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-              Ask there about any section and get a breakdown of mistakes and next steps.
+              {t(tr.chatIntro)}
             </div>
           </div>
           <div className="mt-4 flex items-center gap-3 border-t border-slate-200 pt-4">
             <textarea
-              placeholder="Ask about your week..."
+              placeholder={t(tr.chatPlaceholder)}
               className="max-h-36 min-h-[2.625rem] flex-1 resize-none whitespace-pre-wrap border-0 border-b border-slate-200 bg-transparent px-0 py-2 text-sm leading-6 text-slate-700 outline-none placeholder:text-slate-400 focus:border-emerald-300"
               onChange={(event) => setChatDraft(event.target.value)}
               onKeyDown={handleChatKeyDown}
@@ -222,7 +226,7 @@ export default function StudentAnalyticsAssistantPage() {
               onClick={handleChatSend}
               type="button"
             >
-              <span>Send</span>
+              <span>{t(tr.send)}</span>
               <ArrowUpRight className="h-4 w-4" />
             </MagneticButton>
           </div>

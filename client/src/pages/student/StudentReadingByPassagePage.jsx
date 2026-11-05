@@ -4,8 +4,14 @@ import { ChevronLeft, BookOpenText, Lock } from "lucide-react";
 import { apiRequest } from "../../lib/apiClient";
 import PracticeTipsCarousel from "../../components/student/PracticeTipsCarousel";
 import { LibraryListSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function StudentReadingByPassagePage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.reading.byPassagePage;
+  const examTr = studentTranslations.exam.status;
+
   const [passageGroups, setPassageGroups] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -19,11 +25,7 @@ function StudentReadingByPassagePage() {
     [passageGroups],
   );
 
-  const tips = [
-    "Start each passage by mapping structure before touching questions.",
-    "Track paragraph transitions to avoid losing question context.",
-    "Finish one passage cleanly before moving to the next set.",
-  ];
+  const tips = useMemo(() => tr.tips.map((tip) => t(tip)), [t, tr.tips]);
 
   useEffect(() => {
     let isMounted = true;
@@ -44,7 +46,7 @@ function StudentReadingByPassagePage() {
           return;
         }
 
-        setError(nextError.message || "Failed to load passage tasks.");
+        setError(nextError.message || t(studentTranslations.reading.practicePage.loadError) || "Failed to load passage tasks.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -57,7 +59,7 @@ function StudentReadingByPassagePage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t]);
 
   return (
     <div className="space-y-8 pt-2 sm:pt-4">
@@ -67,7 +69,7 @@ function StudentReadingByPassagePage() {
           to="/student/tests/reading"
         >
           <ChevronLeft className="h-4 w-4" />
-          Reading library
+          {t(studentTranslations.reading.fullTestsPage.backToLibrary)}
         </Link>
       </header>
 
@@ -84,14 +86,17 @@ function StudentReadingByPassagePage() {
               return null;
             }
 
-            const passageLabel = Number.isFinite(Number(group?.passageNumber))
-              ? `Passage ${Number(group.passageNumber)}`
-              : `Passage ${index + 1}`;
+            const passageNumber = Number.isFinite(Number(group?.passageNumber))
+              ? Number(group.passageNumber)
+              : index + 1;
+            const passageLabel = `Passage ${passageNumber}`;
             const blocks = Array.isArray(group?.blocks) ? group.blocks : [];
             const progressStatus = String(group?.progressStatus || group?.progression?.status || "available")
               .trim()
               .toLowerCase();
             const isLocked = progressStatus === "locked";
+
+            const blocksCountText = `${blocks.length} ${t(studentTranslations.listening.byPartPage.blockUnit || { en: "block(s) linked to this passage", uz: "blok matnga biriktirilgan", "uz-latn": "blok matnga biriktirilgan", ru: "блоков привязано к тексту" })}`;
 
             if (isLocked) {
               return (
@@ -107,12 +112,12 @@ function StudentReadingByPassagePage() {
                       {passageLabel} - {String(passage?.title || passage?._id || "Passage").trim()}
                     </p>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      {blocks.length} block(s) linked to this passage
+                      {blocksCountText}
                     </p>
                   </div>
                   <span className="inline-flex min-w-[6.5rem] items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
-                    Locked
+                    {t(examTr.locked)}
                   </span>
                 </div>
               );
@@ -132,13 +137,13 @@ function StudentReadingByPassagePage() {
                     {passageLabel} - {String(passage?.title || passage?._id || "Passage").trim()}
                   </p>
                   <p className="mt-1 truncate text-xs text-slate-500">
-                    {blocks.length} block(s) linked to this passage
+                    {blocksCountText}
                   </p>
                 </div>
                 <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
                   <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                    <span>Open</span>
-                    <span>Open</span>
+                    <span>{t(examTr.open)}</span>
+                    <span>{t(examTr.open)}</span>
                   </span>
                 </span>
               </Link>
@@ -146,7 +151,7 @@ function StudentReadingByPassagePage() {
           })}
 
           {visiblePassageGroups.length === 0 ? (
-            <p className="text-sm text-slate-600">No passage tasks found.</p>
+            <p className="text-sm text-slate-600">{t(tr.empty)}</p>
           ) : null}
         </section>
       ) : null}

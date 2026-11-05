@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
+import { landingTranslations } from "../../data/translations";
 
 const problemSolutionCards = [
   {
@@ -35,6 +37,7 @@ const problemSolutionCards = [
 const SOLUTION_HANDLE_HEIGHT = "4.75rem";
 
 function ProblemCard({ card, isOpen, onToggle }) {
+  const { t } = useLanguage();
   const [isHovered, setIsHovered] = useState(false);
   const cardRef = useRef(null);
 
@@ -92,10 +95,10 @@ function ProblemCard({ card, isOpen, onToggle }) {
             }`}
         >
           <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
-            Problem is:
+            {t(landingTranslations.problems.problemLabel)}
           </span>
           <h3 className="mt-4 sm:mt-5 text-[1.15rem] sm:text-[1.3rem] lg:text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
-            {card.problem}
+            {t(card.problem)}
           </h3>
         </div>
 
@@ -115,7 +118,7 @@ function ProblemCard({ card, isOpen, onToggle }) {
               onMouseEnter={() => isDesktop && setIsHovered(true)}
               className="group/solution inline-flex w-fit p-3 sm:p-4 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-950 transition duration-300 group-hover/problem-card:text-emerald-700 group-hover/solution:scale-[1.03] group-hover/solution:text-emerald-700"
             >
-              <span>Solution</span>
+              <span>{t(landingTranslations.problems.solutionLabel)}</span>
               <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover/solution:translate-x-0.5 group-hover/solution:-translate-y-0.5 group-hover/solution:scale-110" />
             </span>
           </button>
@@ -124,9 +127,11 @@ function ProblemCard({ card, isOpen, onToggle }) {
             className={`px-5 sm:px-7 h-[24rem] sm:h-[26rem] lg:h-[29rem] pb-7 pt-4 sm:pt-6 transition-colors duration-400 ${isSolutionVisible ? "bg-[#f7f4ef]" : "bg-transparent"}`}
           >
             <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
-              Solution is:
+              {t(landingTranslations.problems.solutionIsLabel)}
             </span>
-            <p className="mt-4 sm:mt-5 text-[1.15rem] sm:text-[1.3rem] lg:text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">{card.solution}</p>
+            <p className="mt-4 sm:mt-5 text-[1.15rem] sm:text-[1.3rem] lg:text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
+              {t(card.solution)}
+            </p>
           </div>
         </div>
       </div>
@@ -135,6 +140,7 @@ function ProblemCard({ card, isOpen, onToggle }) {
 }
 
 function ProblemSection() {
+  const { t } = useLanguage();
   const [openCardId, setOpenCardId] = useState(null);
 
   const handleToggle = (id) => {
@@ -149,27 +155,32 @@ function ProblemSection() {
             <div className="w-fit space-y-3 lg:absolute lg:left-0 lg:top-6">
               <span className="block h-px w-20 sm:w-28 lg:w-full bg-slate-900" />
               <p className="text-sm font-semibold tracking-[-0.03em] text-slate-950">
-                Problems & Solutions
+                {t(landingTranslations.problems.sectionTag)}
               </p>
             </div>
 
             <h2 className="text-3xl font-semibold leading-[1.05] tracking-[-0.06em] text-slate-950 sm:text-5xl lg:text-7xl lg:leading-[0.96] lg:tracking-[-0.08em] lg:[text-indent:15rem]">
-              IELTS progress stays <span className="font-light italic">unclear</span> without
-              structure. AI reveals the <span className="font-light italic">weak</span> points.
+              {t(landingTranslations.problems.heading.part1)}
+              <span className="font-light italic">
+                {t(landingTranslations.problems.heading.unclear)}
+              </span>
+              {t(landingTranslations.problems.heading.part2)}
+              <span className="font-light italic">
+                {t(landingTranslations.problems.heading.weak)}
+              </span>
+              {t(landingTranslations.problems.heading.part3)}
             </h2>
 
             <div className="mt-6 sm:mt-8 grid gap-3 md:grid-cols-2">
               <div className="hidden md:block" />
               <p className="mb-2 max-w-2xl text-base font-medium leading-relaxed text-slate-800 sm:mb-4 sm:text-lg md:text-xl">
-                These four cases show where IELTS preparation usually breaks down:
-                accountability, individual diagnosis, feedback timing, and realistic planning.
-                The platform turns each one into a more measurable and structured process.
+                {t(landingTranslations.problems.intro)}
               </p>
             </div>
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
-            {problemSolutionCards.map((card) => (
+            {landingTranslations.problems.cards.map((card) => (
               <ProblemCard
                 card={card}
                 isOpen={openCardId === card.id}

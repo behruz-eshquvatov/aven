@@ -1,4 +1,6 @@
 import useBodyScrollLock from "../../hooks/useBodyScrollLock";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function formatAttemptDate(value) {
   const parsed = value ? new Date(value) : null;
@@ -10,10 +12,12 @@ function formatAttemptDate(value) {
 }
 
 function UnitAttemptsModal({ isOpen, onClose, unit }) {
+  const { t } = useLanguage();
   useBodyScrollLock(isOpen && Boolean(unit));
 
   if (!isOpen || !unit) return null;
 
+  const modalDict = studentTranslations.dashboard.todayTasks.attemptsModal;
   const attempts = Array.isArray(unit?.attempts) ? unit.attempts : [];
 
   return (
@@ -29,7 +33,7 @@ function UnitAttemptsModal({ isOpen, onClose, unit }) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
-              Attempts History
+              {t(modalDict.history)}
             </p>
             <h3 className="mt-2 text-xl font-semibold text-slate-900">{unit.unit || unit.title}</h3>
           </div>
@@ -38,7 +42,7 @@ function UnitAttemptsModal({ isOpen, onClose, unit }) {
             onClick={onClose}
             type="button"
           >
-            Close
+            {t(modalDict.close)}
           </button>
         </div>
 
@@ -46,23 +50,23 @@ function UnitAttemptsModal({ isOpen, onClose, unit }) {
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
               <tr>
-                <th className="px-4 py-3">Attempt</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Band</th>
-                <th className="px-4 py-3">Time</th>
-                <th className="px-4 py-3">Breakdown</th>
+                <th className="px-4 py-3">{t(modalDict.attempt)}</th>
+                <th className="px-4 py-3">{t(modalDict.date)}</th>
+                <th className="px-4 py-3">{t(modalDict.band)}</th>
+                <th className="px-4 py-3">{t(modalDict.time)}</th>
+                <th className="px-4 py-3">{t(modalDict.breakdown)}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/80">
               {attempts.map((attempt) => (
                 <tr key={attempt.id} className="text-slate-700">
                   <td className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                    Attempt {attempt.attemptNumber}
+                    {t(modalDict.attempt)} {attempt.attemptNumber}
                   </td>
                   <td className="px-4 py-3">{formatAttemptDate(attempt.date)}</td>
                   <td className="px-4 py-3 font-semibold text-slate-900">
                     {Number.isFinite(Number(attempt.band))
-                      ? `Band ${Number(attempt.band).toFixed(1)}`
+                      ? `${t(modalDict.band)} ${Number(attempt.band).toFixed(1)}`
                       : Number.isFinite(Number(attempt.scorePercent))
                         ? `${Math.round(Number(attempt.scorePercent))}%`
                         : "-"}
@@ -76,7 +80,7 @@ function UnitAttemptsModal({ isOpen, onClose, unit }) {
               {attempts.length === 0 ? (
                 <tr>
                   <td className="px-4 py-4 text-sm text-slate-500" colSpan={5}>
-                    No attempts yet.
+                    {t(modalDict.noAttempts)}
                   </td>
                 </tr>
               ) : null}

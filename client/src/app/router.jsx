@@ -10,6 +10,12 @@ export const router = createBrowserRouter([
     element: <AppFrame />,
     children: [
       {
+        path: "/exam/phone-lock/:sessionId?",
+        lazy: async () => ({
+          Component: (await import("../pages/ExamPhoneLockPage")).default,
+        }),
+      },
+      {
         path: "/student/auth",
         lazy: async () => ({
           Component: (await import("../pages/AuthPage")).default,

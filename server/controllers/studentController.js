@@ -1,3 +1,4 @@
+const { validateEmailAddress } = require("../utils/emailValidator");
 const mongoose = require("mongoose");
 const StudentProfile = require("../models/studentProfileModel");
 const StudentDailyTasks = require("../models/studentDailyTasksModel");
@@ -1085,6 +1086,11 @@ function buildMyStudentProfileResponse(userDoc, profileDoc) {
       passwordMasked: "************",
       lastUpdatedLabel: formatSecurityUpdatedLabel(),
     },
+    phoneExemption: profileDoc?.phoneExemption || {
+      isExempt: false,
+      exemptUntil: null,
+      exemptionType: "none",
+    },
   };
 }
 
@@ -1200,7 +1206,15 @@ async function updateMyAccountProfile(req, res) {
 
   const previousEmail = normalizeStudentId(user.email);
   const nextEmail = hasEmail ? normalizeStudentId(body.email) : previousEmail;
-  if (hasEmail && !EMAIL_REGEX.test(nextEmail)) {
+  if (hasEmail && nextEmail !== previousEmail) {
+    const emailValidation = await validateEmailAddress(nextEmail);
+    if (!emailValidation.isValid) {
+      return res.status(400).json({
+        message: emailValidation.error,
+        errors: [emailValidation.error],
+      });
+    }
+  } else if (hasEmail && !EMAIL_REGEX.test(nextEmail)) {
     return res.status(400).json({
       message: "Please provide a valid email address.",
     });

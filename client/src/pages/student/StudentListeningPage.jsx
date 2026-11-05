@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import MagneticButton from "../../components/ui/MagneticButton";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
 import { getListeningLibraryStats } from "../../services/studentService";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function ListeningCard({ section, viewMode }) {
   const cardRef = useRef(null);
@@ -92,6 +94,8 @@ function ListeningCard({ section, viewMode }) {
 }
 
 function StudentListeningPage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.listening.hub;
   const [viewMode, setViewMode] = useLocalStorageState("student:listening:view-mode", "grid");
   const [testsCount, setTestsCount] = useState(null);
   const [partGroupsCount, setPartGroupsCount] = useState(null);
@@ -131,53 +135,49 @@ function StudentListeningPage() {
   const sections = useMemo(
     () => [
       {
-        title: "Full Listening Tests",
+        title: t(tr.fullTests.title),
         description:
           testsCount === null
-            ? "Run complete IELTS listening tests with all parts in one continuous flow."
-            : `${testsCount} published full test(s) ready for complete exam-style practice.`,
+            ? t(tr.fullTests.descriptionDefault)
+            : `${testsCount} ${t(tr.fullTests.descriptionWithCount)}`,
         to: "/student/tests/listening/full",
-        cta: "Open resources",
+        cta: t(tr.openResources),
       },
       {
-        title: "Part-by-Part Listening",
+        title: t(tr.byPart.title),
         description:
           partGroupsCount === null
-            ? "Practice listening by Part 1, Part 2, Part 3, and Part 4 with linked block order."
-            : `${partGroupsCount} published part task(s) grouped by test part and ordered blocks.`,
+            ? t(tr.byPart.descriptionDefault)
+            : `${partGroupsCount} ${t(tr.byPart.descriptionWithCount)}`,
         to: "/student/tests/listening/by-part",
-        cta: "Open resources",
+        cta: t(tr.openResources),
       },
       {
-        title: "Multiple Choice",
-        description:
-          "Practice single-answer and multi-answer listening multiple-choice tasks as one family.",
+        title: t(tr.multipleChoice.title),
+        description: t(tr.multipleChoice.description),
         to: "/student/tests/listening/multiple_choice",
-        cta: "Open resources",
+        cta: t(tr.openResources),
       },
       {
-        title: "Matching",
-        description:
-          "Practice listening matching tasks with option-to-detail alignment and evidence tracking.",
+        title: t(tr.matching.title),
+        description: t(tr.matching.description),
         to: "/student/tests/listening/matching",
-        cta: "Open resources",
+        cta: t(tr.openResources),
       },
       {
-        title: "Gap Fill",
-        description:
-          "Practice form, note, table, and sentence completion under one gap-fill category.",
+        title: t(tr.gapFill.title),
+        description: t(tr.gapFill.description),
         to: "/student/tests/listening/gap_fill",
-        cta: "Open resources",
+        cta: t(tr.openResources),
       },
       {
-        title: "Map / Diagram Labeling",
-        description:
-          "Practice map labeling and diagram labeling together as one visual listening family.",
+        title: t(tr.mapDiagram.title),
+        description: t(tr.mapDiagram.description),
         to: "/student/tests/listening/map_diagram_labeling",
-        cta: "Open resources",
+        cta: t(tr.openResources),
       },
     ],
-    [partGroupsCount, testsCount],
+    [partGroupsCount, testsCount, t, tr],
   );
 
   const viewButtons = [
@@ -189,7 +189,7 @@ function StudentListeningPage() {
     <div className="space-y-8">
       <header className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">
-          Listening Library
+          {t(tr.libraryTitle)}
         </p>
         <motion.div
           layout

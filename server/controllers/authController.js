@@ -1,3 +1,4 @@
+const { validateEmailAddress } = require("../utils/emailValidator");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const mongoose = require("mongoose");
@@ -169,6 +170,15 @@ async function register(req, res) {
   }
 
   const email = String(body.email).toLowerCase().trim();
+  const emailValidation = await validateEmailAddress(email);
+  if (!emailValidation.isValid) {
+    return res.status(400).json({
+      message: emailValidation.error,
+      errors: [emailValidation.error],
+      suggestion: emailValidation.suggestion || null,
+    });
+  }
+
   const existingUser = await User.findOne({ email }).lean();
   if (existingUser) {
     return res.status(409).json({
@@ -505,6 +515,38 @@ async function getMe(req, res) {
   });
 }
 
+
+async function checkEmail(req, res) {
+  const email = String(req.body?.email || req.query?.email || '').trim().toLowerCase();
+  if (!email) {
+    return res.status(400).json({
+      isValid: false,
+      message: 'Email address is required.',
+      exists: false,
+    });
+  }
+
+  const validation = await validateEmailAddress(email);
+  if (!validation.isValid) {
+    return res.status(200).json({
+      isValid: false,
+      error: validation.error,
+      suggestion: validation.suggestion || null,
+      exists: false,
+    });
+  }
+
+  const existingUser = await User.findOne({ email }).select('role fullName').lean();
+
+  return res.status(200).json({
+    isValid: true,
+    exists: Boolean(existingUser),
+    suggestion: validation.suggestion || null,
+    role: existingUser?.role || null,
+    message: existingUser ? 'An account with this email already exists.' : 'Email is valid and available.',
+  });
+}
+
 module.exports = {
   register,
   login,
@@ -514,4 +556,5 @@ module.exports = {
   refreshSession,
   logout,
   getMe,
+  checkEmail,
 };

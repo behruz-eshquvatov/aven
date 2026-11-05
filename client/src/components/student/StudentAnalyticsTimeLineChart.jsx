@@ -8,13 +8,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function formatScore(value) {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric.toFixed(1) : "-";
 }
 
-function ScoreTooltip({ active, payload, label }) {
+function ScoreTooltip({ active, payload, label, t, tr }) {
   if (!active || !payload?.length) {
     return null;
   }
@@ -23,9 +25,9 @@ function ScoreTooltip({ active, payload, label }) {
   return (
     <div className="rounded-none border border-slate-200/90 bg-[#fffaf4] px-3 py-2 text-xs shadow-[0_12px_36px_-28px_rgba(15,23,42,0.45)]">
       <p className="font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-slate-900">Score: {formatScore(row.score)}</p>
+      <p className="mt-1 text-sm font-semibold text-slate-900">{t(tr.score)}: {formatScore(row.score)}</p>
       <p className="mt-1 text-slate-600">
-        Correct answers:{" "}
+        {t(tr.correctAnswers)}{" "}
         <span className="font-semibold text-slate-900">
           {Number.isFinite(Number(row.correctCount)) ? Number(row.correctCount) : "-"}
           {Number.isFinite(Number(row.totalQuestions)) ? ` / ${Number(row.totalQuestions)}` : ""}
@@ -36,6 +38,8 @@ function ScoreTooltip({ active, payload, label }) {
 }
 
 export default function StudentAnalyticsTimeLineChart({ data = [], selectedSectionLabel = "Reading" }) {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage.charts;
   const chartData = Array.isArray(data) ? data : [];
   const validDataCount = chartData.filter((item) => Number.isFinite(Number(item?.score))).length;
   const hasEnoughData = validDataCount >= 2;
@@ -43,7 +47,7 @@ export default function StudentAnalyticsTimeLineChart({ data = [], selectedSecti
   return (
     <section className="space-y-3">
       <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
-        Daily unit score - {selectedSectionLabel}
+        {t(tr.dailyUnitScore)} - {selectedSectionLabel}
       </h2>
       <div className="rounded-none border border-slate-200/80 bg-[#fffaf4] p-5">
         <div className="h-[260px] w-full">
@@ -73,7 +77,7 @@ export default function StudentAnalyticsTimeLineChart({ data = [], selectedSecti
                 />
                 <Tooltip
                   cursor={{ stroke: "rgba(16,185,129,0.35)", strokeWidth: 1 }}
-                  content={<ScoreTooltip />}
+                  content={<ScoreTooltip t={t} tr={tr} />}
                 />
                 <Line
                   type="monotone"
@@ -94,7 +98,7 @@ export default function StudentAnalyticsTimeLineChart({ data = [], selectedSecti
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center border border-dashed border-slate-200 bg-white/35 text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">
-              Not enough data
+              {t(tr.notEnoughData)}
             </div>
           )}
         </div>

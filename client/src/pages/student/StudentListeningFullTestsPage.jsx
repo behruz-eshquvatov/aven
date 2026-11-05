@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Headphones, Lock } from "lucide-react";
 import PracticeTipsCarousel from "../../components/student/PracticeTipsCarousel";
@@ -7,6 +7,8 @@ import {
   getListeningFullTests,
   prefetchListeningFullTest,
 } from "../../services/studentService";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function toReadableLabel(value) {
   const safe = String(value || "").trim();
@@ -22,15 +24,17 @@ function toReadableLabel(value) {
 }
 
 function StudentListeningFullTestsPage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.listening.fullTestsPage;
+  const trStatus = studentTranslations.exam.status;
   const [tests, setTests] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const fullTestTips = [
-    "Treat each full test like exam day: avoid pausing and keep strict timing across all parts.",
-    "Write answers immediately while listening, then use transfer checks to catch spelling and number errors.",
-    "If you miss one answer, move on fast. Recovering rhythm is more important than chasing a single gap.",
-  ];
+  const fullTestTips = useMemo(
+    () => tr.tips.map((tip) => t(tip)),
+    [t, tr.tips],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -61,7 +65,7 @@ function StudentListeningFullTestsPage() {
           return;
         }
 
-        setError(nextError.message || "Failed to load full listening tests.");
+        setError(nextError.message || t(tr.loadError));
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -74,7 +78,7 @@ function StudentListeningFullTestsPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t, tr.loadError]);
 
   return (
     <div className="space-y-8 pt-2 sm:pt-4">
@@ -84,7 +88,7 @@ function StudentListeningFullTestsPage() {
           to="/student/tests/listening"
         >
           <ChevronLeft className="h-4 w-4" />
-          Listening library
+          {t(tr.backToLibrary)}
         </Link>
       </header>
 
@@ -113,15 +117,15 @@ function StudentListeningFullTestsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-slate-900">{test.title || test._id}</p>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      {toReadableLabel(test.module)} | {test.totalQuestions || 0} questions | {test.partsCount || 0} parts
+                      {toReadableLabel(test.module)} | {test.totalQuestions || 0} {t(trStatus.questions)} | {test.partsCount || 0} {t(trStatus.parts)}
                     </p>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      Status: {toReadableLabel(test.status)} | Blocks: {test.totalBlocks || 0}
+                      {t(trStatus.statusLabel)}: {toReadableLabel(test.status)} | {t(trStatus.blocks)}: {test.totalBlocks || 0}
                     </p>
                   </div>
                   <span className="inline-flex min-w-[6.5rem] items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
-                    Locked
+                    {t(trStatus.locked)}
                   </span>
                 </div>
               );
@@ -139,22 +143,22 @@ function StudentListeningFullTestsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-base font-semibold text-slate-900">{test.title || test._id}</p>
                   <p className="mt-1 truncate text-xs text-slate-500">
-                    {toReadableLabel(test.module)} | {test.totalQuestions || 0} questions | {test.partsCount || 0} parts
+                    {toReadableLabel(test.module)} | {test.totalQuestions || 0} {t(trStatus.questions)} | {test.partsCount || 0} {t(trStatus.parts)}
                   </p>
                   <p className="mt-1 truncate text-xs text-slate-500">
-                    Status: {toReadableLabel(test.status)} | Blocks: {test.totalBlocks || 0}
+                    {t(trStatus.statusLabel)}: {toReadableLabel(test.status)} | {t(trStatus.blocks)}: {test.totalBlocks || 0}
                   </p>
                 </div>
                 <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
                   <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                    <span>Open</span>
-                    <span>Open</span>
+                    <span>{t(trStatus.open)}</span>
+                    <span>{t(trStatus.open)}</span>
                   </span>
                 </span>
               </Link>
             );
           })}
-          {tests.length === 0 ? <p className="text-sm text-slate-600">No published full tests found.</p> : null}
+          {tests.length === 0 ? <p className="text-sm text-slate-600">{t(tr.empty)}</p> : null}
         </section>
       ) : null}
     </div>

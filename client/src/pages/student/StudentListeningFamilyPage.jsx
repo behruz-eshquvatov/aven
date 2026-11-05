@@ -8,6 +8,8 @@ import {
 } from "../../data/listeningPractice";
 import PracticeTipsCarousel from "../../components/student/PracticeTipsCarousel";
 import { LibraryListSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function decodeValue(value) {
   try {
@@ -55,6 +57,11 @@ function buildVisiblePageItems(currentPage, totalPages) {
 }
 
 function StudentListeningFamilyPage() {
+  const { t } = useLanguage();
+  const trFamily = studentTranslations.listening.familyPage;
+  const trLib = studentTranslations.listening.fullTestsPage;
+  const trHub = studentTranslations.listening.hub;
+  const trStatus = studentTranslations.exam.status;
   const { practiceKey: practiceKeyParam = "" } = useParams();
   const practiceKey = decodeValue(practiceKeyParam).toLowerCase();
   const practiceConfig = useMemo(
@@ -111,7 +118,7 @@ function StudentListeningFamilyPage() {
           return;
         }
 
-        setError(nextError.message || "Failed to load listening resources.");
+        setError(nextError.message || t(trFamily.loadError));
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -124,10 +131,17 @@ function StudentListeningFamilyPage() {
     return () => {
       isMounted = false;
     };
-  }, [currentPage, practiceConfig]);
+  }, [currentPage, practiceConfig, t, trFamily.loadError]);
 
-  const pageTitle = practiceConfig?.title || "Listening Practice";
-  const familyTaskTitlePrefix = `${pageTitle} Task`;
+  const rawPageTitle = practiceConfig?.title || "Listening Practice";
+  const localizedTitleMap = {
+    multiple_choice: trHub.multipleChoice.title,
+    matching: trHub.matching.title,
+    gap_fill: trHub.gapFill.title,
+    map_diagram_labeling: trHub.mapDiagram.title,
+  };
+  const pageTitle = localizedTitleMap[practiceKey] ? t(localizedTitleMap[practiceKey]) : rawPageTitle;
+  const familyTaskTitlePrefix = `${pageTitle}`;
   const listeningTips = useMemo(() => {
     if (Array.isArray(practiceConfig?.tips) && practiceConfig.tips.length > 0) {
       return practiceConfig.tips;
@@ -148,7 +162,7 @@ function StudentListeningFamilyPage() {
           to="/student/tests/listening"
         >
           <ChevronLeft className="h-4 w-4" />
-          Listening library
+          {t(trLib.backToLibrary)}
         </Link>
       </header>
 
@@ -165,7 +179,7 @@ function StudentListeningFamilyPage() {
         <section className="space-y-3">
           {blocks.map((block, index) => {
             const taskNumber = (currentPage - 1) * pageSize + index + 1;
-            const taskTitle = `${familyTaskTitlePrefix} ${taskNumber}`;
+            const taskTitle = `${familyTaskTitlePrefix} #${taskNumber}`;
             const progressStatus = String(block?.progressStatus || block?.progression?.status || "available")
               .trim()
               .toLowerCase();
@@ -183,12 +197,12 @@ function StudentListeningFamilyPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-slate-900">{taskTitle}</p>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      {toReadableLabel(block.blockType)} | {block.questionsCount} questions
+                      {toReadableLabel(block.blockType)} | {block.questionsCount} {t(trStatus.questions)}
                     </p>
                   </div>
                   <span className="inline-flex min-w-[6.5rem] items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
-                    Locked
+                    {t(trStatus.locked)}
                   </span>
                 </div>
               );
@@ -206,26 +220,26 @@ function StudentListeningFamilyPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-base font-semibold text-slate-900">{taskTitle}</p>
                   <p className="mt-1 truncate text-xs text-slate-500">
-                    {toReadableLabel(block.blockType)} | {block.questionsCount} questions
+                    {toReadableLabel(block.blockType)} | {block.questionsCount} {t(trStatus.questions)}
                   </p>
                 </div>
                 <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
                   <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                    <span>Open</span>
-                    <span>Open</span>
+                    <span>{t(trStatus.open)}</span>
+                    <span>{t(trStatus.open)}</span>
                   </span>
                 </span>
               </Link>
             );
           })}
-          {blocks.length === 0 ? <p className="text-sm text-slate-600">No listening tasks found.</p> : null}
+          {blocks.length === 0 ? <p className="text-sm text-slate-600">{t(trFamily.empty)}</p> : null}
         </section>
       ) : null}
 
       {!error && totalPages > 1 ? (
         <div className="mt-4 flex items-center justify-center gap-3">
           <button
-            aria-label="Previous page"
+            aria-label={t(trStatus.previous)}
             className="inline-flex h-9 w-9 items-center justify-center border border-emerald-500 bg-gradient-to-r from-emerald-500 to-emerald-400 text-white transition hover:from-emerald-600 hover:to-emerald-500 disabled:cursor-not-allowed disabled:border-emerald-300 disabled:from-emerald-300 disabled:to-emerald-200 disabled:opacity-70"
             disabled={isLoading || currentPage <= 1}
             onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
@@ -264,7 +278,7 @@ function StudentListeningFamilyPage() {
           </div>
 
           <button
-            aria-label="Next page"
+            aria-label={t(trStatus.next)}
             className="inline-flex h-9 w-9 items-center justify-center border border-emerald-500 bg-gradient-to-r from-emerald-500 to-emerald-400 text-white transition hover:from-emerald-600 hover:to-emerald-500 disabled:cursor-not-allowed disabled:border-emerald-300 disabled:from-emerald-300 disabled:to-emerald-200 disabled:opacity-70"
             disabled={isLoading || currentPage >= totalPages}
             onClick={() => setCurrentPage((page) => Math.min(page + 1, totalPages))}

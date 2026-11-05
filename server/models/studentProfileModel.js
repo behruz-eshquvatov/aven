@@ -56,6 +56,13 @@ const studentProfileSchema = new mongoose.Schema(
       passwordMasked: { type: String, required: true, default: "************" },
       lastUpdatedLabel: { type: String, default: "" },
     },
+    phoneExemption: {
+      isExempt: { type: Boolean, default: false },
+      exemptUntil: { type: Date, default: null },
+      exemptionType: { type: String, enum: ['none', 'temporary', 'permanent'], default: 'none' },
+      grantedByTeacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      grantedAt: { type: Date, default: null },
+    },
     billingHistory: {
       type: [invoiceSchema],
       default: [],

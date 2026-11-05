@@ -4,6 +4,9 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import InteractiveGridBackground from "../components/layout/InteractiveGridBackground";
 import MagneticButton from "../components/ui/MagneticButton";
+import { LanguageSelector } from "../components/ui/LanguageSelector";
+import { useLanguage } from "../context/LanguageContext";
+import { authTranslations } from "../data/authTranslations";
 import { authApi } from "../lib/apiClient";
 import {
   FORGOT_AUTH_IMAGE_URL,
@@ -33,6 +36,7 @@ function AuthField({ label, value, onChange, placeholder, type = "text", autoCom
 }
 
 function ForgotPasswordPage() {
+  const { t } = useLanguage();
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState(null);
@@ -40,7 +44,9 @@ function ForgotPasswordPage() {
   const isTeacherRoute = location.pathname.startsWith("/teachers/");
   const backAuthRoute = isTeacherRoute ? "/teachers/auth" : "/student/auth";
   const alternateAuthRoute = isTeacherRoute ? "/student/auth" : "/teachers/auth";
-  const alternateAuthLabel = isTeacherRoute ? "Student auth" : "Teacher auth";
+  const alternateAuthLabel = isTeacherRoute
+    ? t(authTranslations.forgotPassword.links.studentAuthLabel)
+    : t(authTranslations.forgotPassword.links.teacherAuthLabel);
   const role = isTeacherRoute ? "teacher" : "student";
 
   const handleSubmit = async (event) => {
@@ -49,7 +55,7 @@ function ForgotPasswordPage() {
     if (!email.trim()) {
       setStatus({
         type: "error",
-        message: "Email is required.",
+        message: t(authTranslations.forgotPassword.emailField.requiredError),
       });
       return;
     }
@@ -120,26 +126,29 @@ function ForgotPasswordPage() {
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(247,244,239,0.08),rgba(15,23,42,0.08)_38%,rgba(15,23,42,0.72)_100%)]" />
 
               <div className="relative flex h-full flex-col justify-between p-6 text-white sm:p-8 lg:p-10">
-                <MagneticButton
-                  disableMagnetic
-                  disableGlow
-                  innerClassName={authBackButtonInnerClass}
-                  to={backAuthRoute}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Back to auth</span>
-                </MagneticButton>
+                <div className="flex items-center justify-between gap-4">
+                  <MagneticButton
+                    disableMagnetic
+                    disableGlow
+                    innerClassName={authBackButtonInnerClass}
+                    to={backAuthRoute}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>{t(authTranslations.common.backToAuth)}</span>
+                  </MagneticButton>
+                  <LanguageSelector tone="overlay" />
+                </div>
 
                 <div className="max-w-xl space-y-4">
                   <div>
                     <div className="mb-4 inline-flex flex-col items-start">
                       <span className="block h-px w-full bg-white/76" />
                       <p className="mt-1 text-[1rem] leading-8 text-white/76 sm:text-[1.08rem]">
-                        Password reset
+                        {t(authTranslations.forgotPassword.badge)}
                       </p>
                     </div>
                     <h1 className="max-w-xl text-4xl font-semibold leading-[0.96] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
-                      Reset your access.
+                      {t(authTranslations.forgotPassword.title)}
                     </h1>
                   </div>
                 </div>
@@ -149,7 +158,7 @@ function ForgotPasswordPage() {
             <div className="flex flex-col p-6 sm:p-8 lg:p-10">
               <div className="mt-8 border-current/10 pb-6">
                 <h2 className="mt-4 max-w-lg text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-[2.65rem]">
-                  We&apos;ll send a reset link.
+                  {t(authTranslations.forgotPassword.heading)}
                 </h2>
               </div>
 
@@ -157,9 +166,9 @@ function ForgotPasswordPage() {
                 <form className="space-y-6" onSubmit={handleSubmit}>
                   <AuthField
                     autoComplete="email"
-                    label="Email"
+                    label={t(authTranslations.forgotPassword.emailField.label)}
                     onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={t(authTranslations.forgotPassword.emailField.placeholder)}
                     type="email"
                     value={email}
                   />
@@ -167,7 +176,7 @@ function ForgotPasswordPage() {
                   <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3 text-sm leading-7 text-slate-600">
                       <Mail className="mt-1 h-4 w-4 text-slate-500" />
-                      <p>Use the email tied to your account.</p>
+                      <p>{t(authTranslations.forgotPassword.emailField.helper)}</p>
                     </div>
 
                     <MagneticButton
@@ -179,12 +188,20 @@ function ForgotPasswordPage() {
                       <span className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-150%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(150%)]">
                         <span className="h-full w-8 bg-white/30 blur-sm" />
                       </span>
-                      <span className="relative">{isSubmitting ? "Sending..." : "Send reset link"}</span>
+                      <span className="relative">
+                        {isSubmitting
+                          ? t(authTranslations.common.sending)
+                          : t(authTranslations.forgotPassword.submitButton)}
+                      </span>
                     </MagneticButton>
                   </div>
                   <div className=" flex flex-col gap-2 pt-2">
                     <div className="text-sm leading-7 text-slate-600">
-                      <span>{isTeacherRoute ? "Need student access instead?" : "Need teacher access instead?"}</span>{" "}
+                      <span>
+                        {isTeacherRoute
+                          ? t(authTranslations.forgotPassword.links.needStudentAccess)
+                          : t(authTranslations.forgotPassword.links.needTeacherAccess)}
+                      </span>{" "}
                       <Link
                         className={authInlineLinkClass}
                         to={alternateAuthRoute}
@@ -194,12 +211,12 @@ function ForgotPasswordPage() {
                     </div>
 
                     <div className="text-sm leading-7 text-slate-600">
-                      <span>Remembered your password?</span>{" "}
+                      <span>{t(authTranslations.forgotPassword.links.rememberedPassword)}</span>{" "}
                       <Link
                         className={authInlineLinkClass}
                         to={backAuthRoute}
                       >
-                        Back to login
+                        {t(authTranslations.forgotPassword.links.backToLogin)}
                       </Link>
                     </div>
                   </div>

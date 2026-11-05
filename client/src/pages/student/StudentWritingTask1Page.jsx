@@ -5,43 +5,17 @@ import MagneticButton from "../../components/ui/MagneticButton";
 import { LibraryGridSkeleton } from "../../components/ui/Skeleton";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
 import { apiRequest } from "../../lib/apiClient";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
-const VISUAL_SECTIONS = [
-  {
-    key: "line_chart",
-    title: "Line Charts",
-    description: "Track trends over time and report key rises, falls, and comparisons clearly.",
-  },
-  {
-    key: "bar_chart",
-    title: "Bar Charts",
-    description: "Compare grouped figures and highlight the most important differences.",
-  },
-  {
-    key: "pie_chart",
-    title: "Pie Charts",
-    description: "Describe proportions and major shares with concise comparative language.",
-  },
-  {
-    key: "table",
-    title: "Tables",
-    description: "Organize numerical details into patterns and summarize significant contrasts.",
-  },
-  {
-    key: "process_diagram",
-    title: "Process Diagrams",
-    description: "Explain each stage step-by-step in a logical sequence from start to finish.",
-  },
-  {
-    key: "map",
-    title: "Maps",
-    description: "Describe spatial layouts and changes over time with accurate location language.",
-  },
-  {
-    key: "mixed_visual",
-    title: "Mixed Visuals",
-    description: "Combine insights from multiple visuals while keeping one clear overview.",
-  },
+const VISUAL_SECTION_KEYS = [
+  "line_chart",
+  "bar_chart",
+  "pie_chart",
+  "table",
+  "process_diagram",
+  "map",
+  "mixed_visual",
 ];
 
 function normalizeText(value) {
@@ -138,6 +112,10 @@ function WritingResourceCard({ section, viewMode }) {
 }
 
 function StudentWritingTask1Page() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.writing.hub1;
+  const commonTr = studentTranslations.reading.hub;
+
   const [viewMode, setViewMode] = useLocalStorageState("student:writing-task1:view-mode", "grid");
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -151,8 +129,7 @@ function StudentWritingTask1Page() {
       setError("");
 
       try {
-        const response = await apiRequest("/writing-task1/items?status=published&limit=100", {
-        });
+        const response = await apiRequest("/writing-task1/items?status=published&limit=100", {});
 
         if (!isMounted) {
           return;
@@ -164,7 +141,7 @@ function StudentWritingTask1Page() {
           return;
         }
 
-        setError(nextError.message || "Failed to load Writing Task 1 sections.");
+        setError(nextError.message || t(studentTranslations.writing.typePage.loadError) || "Failed to load Writing Task 1 sections.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -177,7 +154,7 @@ function StudentWritingTask1Page() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t]);
 
   const itemsCountByType = useMemo(() => {
     const counter = new Map();
@@ -195,21 +172,26 @@ function StudentWritingTask1Page() {
 
   const sections = useMemo(
     () =>
-      VISUAL_SECTIONS.map((section) => {
-        const count = Number(itemsCountByType.get(section.key) || 0);
-        const suffix = count === 1 ? "task" : "tasks";
+      VISUAL_SECTION_KEYS.map((key) => {
+        const typeMeta = tr.types[key] || {
+          title: { en: key, uz: key, "uz-latn": key, ru: key },
+          description: { en: "", uz: "", "uz-latn": "", ru: "" },
+        };
+        const title = t(typeMeta.title);
+        const description = t(typeMeta.description);
+        const count = Number(itemsCountByType.get(key) || 0);
 
         return {
-          title: section.title,
+          title,
           description:
             count > 0
-              ? `${section.description} ${count} published ${suffix} available.`
-              : `${section.description} No published tasks yet.`,
-          to: `/student/tests/writingTask1/type/${encodeURIComponent(section.key)}`,
-          cta: "Open resources",
+              ? `${description} (${count})`
+              : description,
+          to: `/student/tests/writingTask1/type/${encodeURIComponent(key)}`,
+          cta: t(commonTr.openResources),
         };
       }),
-    [itemsCountByType],
+    [itemsCountByType, t, tr.types, commonTr.openResources],
   );
 
   const viewButtons = [
@@ -220,7 +202,9 @@ function StudentWritingTask1Page() {
   return (
     <div className="space-y-8">
       <header className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">Writing Task 1</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">
+          {t(tr.libraryTitle)}
+        </p>
         <motion.div
           layout
           className="relative hidden items-center rounded-full border border-slate-200 bg-white p-1 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.25)] lg:flex"
@@ -258,15 +242,17 @@ function StudentWritingTask1Page() {
       {isLoading ? <LibraryGridSkeleton /> : null}
       {error ? <p className="text-sm text-rose-600">{error}</p> : null}
 
-      {!isLoading ? <div
-        className={`grid gap-4 ${
-          viewMode === "grid" ? "md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
-        }`}
-      >
-        {sections.map((section) => (
-          <WritingResourceCard key={section.title} section={section} viewMode={viewMode} />
-        ))}
-      </div> : null}
+      {!isLoading ? (
+        <div
+          className={`grid gap-4 ${
+            viewMode === "grid" ? "md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
+          }`}
+        >
+          {sections.map((section) => (
+            <WritingResourceCard key={section.title} section={section} viewMode={viewMode} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

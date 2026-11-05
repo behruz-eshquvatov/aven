@@ -1,3 +1,4 @@
+import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "../../components/student/exam/ExamResolutionBlocker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ChevronLeft, ShieldBan, X } from "lucide-react";
@@ -10,6 +11,9 @@ import useBodyScrollLock from "../../hooks/useBodyScrollLock";
 import useExamLeaveProtection from "../../hooks/useExamLeaveProtection";
 import useTextHighlighting from "../../hooks/useTextHighlighting";
 import { TestPageSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
+import { enterExamFullscreen, exitExamFullscreen, isExamFullscreen } from "../../utils/fullscreen";
 
 const DEFAULT_DURATION_SECONDS = 20 * 60;
 const MIN_WORD_TARGET = 150;
@@ -32,20 +36,17 @@ function normalizeInstructionDisplayText(value, wordTarget = MIN_WORD_TARGET) {
   return safe;
 }
 
-function getSubmissionReasonLabel(source) {
+function getSubmissionReasonLabel(source, t, trReasons) {
   const safeSource = normalizeText(source).toLowerCase();
-  const labels = {
-    auto: "Timer finished. Task auto-submitted.",
-    "focus-lost": "You switched tabs or browser/window. Task auto-submitted.",
-    "tab-hidden": "You switched tabs. Task auto-submitted.",
-    "browser-blur": "You switched browser/window. Task auto-submitted.",
-    "page-hide": "You refreshed or left the page. Task auto-submitted.",
-    "before-unload": "You refreshed or left the page. Task auto-submitted.",
-    "leave-page": "You chose to leave the page. Task auto-submitted.",
-    manual: "Submitted manually.",
-  };
-
-  return labels[safeSource] || "Task submitted.";
+  if (safeSource === "auto") return t(trReasons.auto);
+  if (safeSource === "focus-lost") return t(trReasons.focusLost);
+  if (safeSource === "tab-hidden") return t(trReasons.tabHidden);
+  if (safeSource === "browser-blur") return t(trReasons.browserBlur);
+  if (safeSource === "page-hide") return t(trReasons.pageHide);
+  if (safeSource === "before-unload") return t(trReasons.beforeUnload);
+  if (safeSource === "leave-page") return t(trReasons.leavePage);
+  if (safeSource === "manual") return t(trReasons.manual);
+  return t(trReasons.default);
 }
 
 function resolveVisualUrl(url) {
@@ -125,6 +126,9 @@ function parseDurationSecondsFromItem(item) {
 }
 
 function StudentWritingTask1TaskPage() {
+  const { t } = useLanguage();
+  const isResolutionInvalid = useExamScreenResolutionCheck();
+  const runnerTr = studentTranslations.exam.runner;
   const navigate = useNavigate();
   const { itemId = "" } = useParams();
   const [searchParams] = useSearchParams();
@@ -337,8 +341,8 @@ function StudentWritingTask1TaskPage() {
   const wordsCount = useMemo(() => countWords(essayText), [essayText]);
   const wordsGuideText =
     wordsCount >= MIN_WORD_TARGET
-      ? "Target reached. Focus on overview and comparisons."
-      : `Write around ${MIN_WORD_TARGET} words.`;
+      ? t(runnerTr.targetReachedT1)
+      : `${t(runnerTr.writeAroundWords)} ${MIN_WORD_TARGET} ${t(runnerTr.wordsSuffix)}`;
   const isStartGateModalOpen = !isSubmitted && !isAttemptStarted && !isLoading && !error && item;
 
   useBodyScrollLock(isStartGateModalOpen);
@@ -485,6 +489,7 @@ function StudentWritingTask1TaskPage() {
         analysis,
         analysisError: analysisError || "",
       });
+      void exitExamFullscreen();
       setIsResultModalOpen(true);
       persistDailyTaskAttempt(submissionWithAnalysisId, analysis, analysisError);
     },
@@ -520,6 +525,8 @@ function StudentWritingTask1TaskPage() {
     if (isCountdownRunning || !item || isSubmitted || isAttemptStarted) {
       return;
     }
+
+    void enterExamFullscreen();
 
     setIsCountdownRunning(true);
     setCountdownValue(START_COUNTDOWN_SECONDS);
@@ -601,11 +608,25 @@ function StudentWritingTask1TaskPage() {
       handleSubmitAttempt("browser-blur");
     };
 
+    const handleFullscreenChange = () => {
+      if (!isExamFullscreen()) {
+        handleSubmitAttempt("fullscreen-exit");
+      }
+    };
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
     window.addEventListener("blur", handleWindowBlur);
     window.addEventListener("pagehide", handlePageHide);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
       window.removeEventListener("blur", handleWindowBlur);
       window.removeEventListener("pagehide", handlePageHide);
     };
@@ -693,7 +714,7 @@ function StudentWritingTask1TaskPage() {
           to="/student/tests/writingTask1"
         >
           <ChevronLeft className="h-4 w-4" />
-          Writing Task 1 list
+          {t(runnerTr.t1BackToList)}
         </Link>
       </header>
 
@@ -710,16 +731,16 @@ function StudentWritingTask1TaskPage() {
               ref={questionPromptRef}
             >
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">
-                Question Topic
+                {t(runnerTr.questionTopic)}
               </p>
               <p className="mt-4 text-base leading-8 text-slate-100">
-                {normalizeText(item?.questionTopic) || "Question topic is unavailable."}
+                {normalizeText(item?.questionTopic) || t(runnerTr.questionUnavailable)}
               </p>
             </article>
 
             <article className="rounded-none border border-slate-200/80 bg-white p-6">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-600">
-                Visual
+                {t(runnerTr.visual)}
               </p>
               <div className="mt-4 min-h-[340px] border border-slate-200 bg-slate-50 p-4 sm:min-h-[420px]">
                 {visualUrl ? (
@@ -730,7 +751,7 @@ function StudentWritingTask1TaskPage() {
                   />
                 ) : (
                   <div className="flex h-full min-h-[280px] items-center justify-center text-sm text-slate-500">
-                    Visual is unavailable.
+                    {t(runnerTr.visualUnavailable)}
                   </div>
                 )}
               </div>
@@ -745,7 +766,7 @@ function StudentWritingTask1TaskPage() {
 
             <section className="rounded-none border border-slate-200/80 bg-white/95 p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Word Count
+                {t(runnerTr.wordCount)}
               </p>
               <p className="mt-2 text-2xl font-semibold text-slate-900">{wordsCount}</p>
               <p className="mt-1 text-sm text-slate-600">{wordsGuideText}</p>
@@ -760,10 +781,10 @@ function StudentWritingTask1TaskPage() {
             <section className="rounded-none border border-slate-200/80 bg-white/95 p-5">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">
-                  Your Response
+                  {t(runnerTr.yourResponse)}
                 </p>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  {wordsCount} words
+                  {wordsCount} {t(runnerTr.words).toLowerCase()}
                 </p>
               </div>
               <textarea
@@ -777,19 +798,19 @@ function StudentWritingTask1TaskPage() {
             </section>
 
             <section className="rounded-none border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">Rules</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">{t(runnerTr.rules)}</p>
               <div className="mt-3 space-y-2">
                 <p className="flex items-start gap-2">
                   <ShieldBan className="mt-0.5 h-4 w-4 shrink-0" />
-                  Copy actions are blocked during the active attempt.
+                  {t(runnerTr.ruleCopyBlocked)}
                 </p>
                 <p className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  If you refresh or leave this page, your response is submitted automatically and the timer stops.
+                  {t(runnerTr.ruleRefreshLeave)}
                 </p>
                 <p className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  Submit when ready. If the timer reaches 00:00, your response is submitted automatically.
+                  {t(runnerTr.ruleTimerZero)}
                 </p>
               </div>
             </section>
@@ -802,7 +823,7 @@ function StudentWritingTask1TaskPage() {
               onClick={() => handleSubmitAttempt("manual")}
               type="button"
             >
-              {isCheckingEssay ? "Submitting..." : isSubmitted ? "Submitted" : "Submit Task"}
+              {isCheckingEssay ? t(runnerTr.submitting) : isSubmitted ? t(runnerTr.submitted) : t(runnerTr.submitTask)}
             </button>
           </aside>
         </div>
@@ -813,16 +834,16 @@ function StudentWritingTask1TaskPage() {
         maxWidthClass="max-w-xl"
         onClose={() => setIsResultModalOpen(false)}
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Task Submitted</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t(runnerTr.taskSubmitted)}</p>
         <p className="mt-4 text-xl font-semibold text-slate-900">
-          Your Writing Task 1 attempt has been submitted.
+          {t(runnerTr.taskSubmittedDescT1)}
         </p>
         <p className="mt-2 text-sm text-slate-600">
-          Words: {resultPayload?.submission?.wordsCount || submissionMeta?.wordsCount || 0}
+          {t(runnerTr.words)}: {resultPayload?.submission?.wordsCount || submissionMeta?.wordsCount || 0}
         </p>
         {resultPayload?.submission?.source || submissionMeta?.source ? (
           <p className="text-sm text-slate-600">
-            Reason: {getSubmissionReasonLabel(resultPayload?.submission?.source || submissionMeta?.source)}
+            {t(runnerTr.reason)}: {getSubmissionReasonLabel(resultPayload?.submission?.source || submissionMeta?.source, t, runnerTr.submissionReasons)}
           </p>
         ) : null}
         {resultPayload?.analysisError ? (
@@ -837,7 +858,7 @@ function StudentWritingTask1TaskPage() {
               onClick={handleWriteAgain}
               type="button"
             >
-              Write Again
+              {t(runnerTr.writeAgain)}
             </button>
           )}
           <button
@@ -845,14 +866,14 @@ function StudentWritingTask1TaskPage() {
             onClick={handleResultPrimaryAction}
             type="button"
           >
-            {shouldProceedAfterResult ? "Leave Page" : "View Feedback"}
+            {shouldProceedAfterResult ? t(runnerTr.leavePage) : t(runnerTr.viewFeedback)}
           </button>
         </div>
       </ExamPopup>
 
       {isStartGateModalOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4"
           onClick={handleStartOverlayClose}
         >
         <div
@@ -871,13 +892,13 @@ function StudentWritingTask1TaskPage() {
             <AlertTriangle className="h-5 w-5" />
           </div>
             <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Before You Start
+              {t(runnerTr.beforeYouStart)}
             </p>
-            <h2 className="mt-3 text-2xl font-semibold text-slate-900"><b>PAY ATTENTION !!!</b></h2>
+            <h2 className="mt-3 text-2xl font-semibold text-slate-900"><b>{t(runnerTr.payAttention)}</b></h2>
             <div className="mx-auto mt-4 max-w-2xl space-y-2 text-base font-medium leading-8 text-slate-700">
               <p>
-                You have <span className="text-yellow-500">{Math.max(1, Math.round(durationSeconds / 60))} minutes</span> for this writing task.
-                If you <span className="text-yellow-500">switch</span> tabs, <span className="text-yellow-500">change</span> browser, or <span className="text-yellow-500">refresh it</span>, this task is <span className="text-yellow-500">auto-submitted</span>.
+                {t(runnerTr.timeNoticePrefix)} <span className="text-yellow-500 font-semibold">{Math.max(1, Math.round(durationSeconds / 60))}</span> {t(runnerTr.timeNoticeSuffix)}{" "}
+                {t(runnerTr.startGateWarning)}
               </p>
             </div>
             <button
@@ -887,13 +908,14 @@ function StudentWritingTask1TaskPage() {
               type="button"
             >
               {isCountdownRunning && Number.isFinite(countdownValue)
-                ? `Starting in ${countdownValue}`
-                : "I Understand"}
+                ? `${t(runnerTr.startingIn)} ${countdownValue}`
+                : t(runnerTr.iUnderstand)}
             </button>
           </div>
         </div>
       ) : null}
 
+      {isResolutionInvalid ? <ExamResolutionBlocker /> : null}
       <ExamLeaveWarningModal
         isOpen={leaveProtection.isWarningOpen}
         isSubmitting={isRouteLeaveSubmitting}

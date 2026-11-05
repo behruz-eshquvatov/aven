@@ -12,7 +12,7 @@ function ExamPopup({ children, isOpen, maxWidthClass = "max-w-xl", onClose }) {
   return createPortal(
     <Motion.div
       animate={{ opacity: 1 }}
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 px-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4"
       initial={{ opacity: 0 }}
       onClick={() => {
         if (typeof onClose === "function") {

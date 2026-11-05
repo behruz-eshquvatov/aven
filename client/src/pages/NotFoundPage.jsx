@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import MagneticButton from "../components/ui/MagneticButton";
+import { useLanguage } from "../context/LanguageContext";
+import { landingTranslations } from "../data/translations";
 
 const pattern = [
   "000000000000000000",
@@ -55,6 +57,9 @@ function Square({ isTarget }) {
 }
 
 function NotFoundPage() {
+  const { language = "en" } = useLanguage();
+  const t = (key) => landingTranslations.notFound?.[key]?.[language] || landingTranslations.notFound?.[key]?.en;
+
   return (
     <section className="min-h-screen bg-[#f5f1ea] px-4 pb-20 pt-26 sm:px-8">
       <div className="mx-auto max-w-6xl">
@@ -71,11 +76,10 @@ function NotFoundPage() {
 
         <div className="mx-auto mt-14 max-w-xl text-center">
           <h2 className="text-2xl font-semibold tracking-[-0.04em] text-slate-900 sm:text-3xl">
-            Oops. This page is missing from the flow.
+            {t("title") || "Oops. This page is missing from the flow."}
           </h2>
           <p className="mt-3 text-[1rem] leading-8 text-slate-600">
-            Let&apos;s get you back to the homepage so you can continue through the product
-            normally.
+            {t("description") || "Let's get you back to the homepage so you can continue through the product normally."}
           </p>
 
           <div className="mt-8 flex justify-center">
@@ -86,7 +90,7 @@ function NotFoundPage() {
               <span className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-150%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(150%)]">
                 <span className="h-full w-8 bg-white/35 blur-sm" />
               </span>
-              <span className="relative">Take me home</span>
+              <span className="relative">{t("takeMeHome") || "Take me home"}</span>
             </MagneticButton>
           </div>
         </div>

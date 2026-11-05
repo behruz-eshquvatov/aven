@@ -1,17 +1,97 @@
 import { useState, useTransition } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import clsx from "clsx";
-import { askAiSuggestions, generateAiResponse } from "../../data/siteContent";
+import { askAiSuggestions } from "../../data/siteContent";
+import { useLanguage } from "../../context/LanguageContext";
+import { landingTranslations } from "../../data/translations";
 import MagneticButton from "./MagneticButton";
 
+function getLocalizedAiResponse(question, t, askDict) {
+  const normalizedQuestion = (question || "").trim().toLowerCase();
+
+  if (!normalizedQuestion) {
+    return t(askDict.defaultResponse);
+  }
+
+  if (
+    normalizedQuestion.includes("teacher") ||
+    normalizedQuestion.includes("monitor") ||
+    normalizedQuestion.includes("homework") ||
+    normalizedQuestion.includes("o'qituvchi") ||
+    normalizedQuestion.includes("öqituvçi") ||
+    normalizedQuestion.includes("учител") ||
+    normalizedQuestion.includes("преподавател")
+  ) {
+    return t(askDict.teacherResponse);
+  }
+
+  if (
+    normalizedQuestion.includes("reading") ||
+    normalizedQuestion.includes("listening") ||
+    normalizedQuestion.includes("writing") ||
+    normalizedQuestion.includes("o'qish") ||
+    normalizedQuestion.includes("eshitish") ||
+    normalizedQuestion.includes("yozish") ||
+    normalizedQuestion.includes("çteti") ||
+    normalizedQuestion.includes("чтени") ||
+    normalizedQuestion.includes("аудио") ||
+    normalizedQuestion.includes("письм")
+  ) {
+    return t(askDict.skillResponse);
+  }
+
+  if (
+    normalizedQuestion.includes("6.5") ||
+    normalizedQuestion.includes("score") ||
+    normalizedQuestion.includes("ball") ||
+    normalizedQuestion.includes("improve") ||
+    normalizedQuestion.includes("oshir") ||
+    normalizedQuestion.includes("oşir") ||
+    normalizedQuestion.includes("балл")
+  ) {
+    return t(askDict.scoreResponse);
+  }
+
+  if (
+    normalizedQuestion.includes("desktop") ||
+    normalizedQuestion.includes("mobile") ||
+    normalizedQuestion.includes("phone") ||
+    normalizedQuestion.includes("kompyuter") ||
+    normalizedQuestion.includes("telefon") ||
+    normalizedQuestion.includes("мобил") ||
+    normalizedQuestion.includes("компьютер")
+  ) {
+    return t(askDict.desktopResponse);
+  }
+
+  if (
+    normalizedQuestion.includes("trial") ||
+    normalizedQuestion.includes("pricing") ||
+    normalizedQuestion.includes("cost") ||
+    normalizedQuestion.includes("narx") ||
+    normalizedQuestion.includes("bepul") ||
+    normalizedQuestion.includes("цен") ||
+    normalizedQuestion.includes("стоимост")
+  ) {
+    return t(askDict.trialResponse);
+  }
+
+  return t(askDict.generalResponse);
+}
+
 function AskAIBox({ className, compact = false }) {
+  const { t } = useLanguage();
+  const askDict = landingTranslations.askAi;
+
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState(generateAiResponse(""));
+  const [selectedKey, setSelectedKey] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  const currentAnswer = getLocalizedAiResponse(selectedKey, t, askDict);
 
   const updateAnswer = (nextQuestion) => {
     startTransition(() => {
-      setAnswer(generateAiResponse(nextQuestion));
+      setSelectedKey(nextQuestion);
     });
   };
 
@@ -42,12 +122,12 @@ function AskAIBox({ className, compact = false }) {
         <label className="block">
           <span className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600">
             <Sparkles className="h-4 w-4 text-emerald-500" />
-            Ask about the platform, progress tracking, or teacher support
+            {t(askDict.instruction)}
           </span>
           <textarea
             className="input-shell min-h-[120px] resize-none rounded-none border-slate-300 bg-transparent shadow-none focus:border-emerald-300 focus:shadow-none"
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Type your question here..."
+            placeholder={t(askDict.placeholder)}
             rows={compact ? 3 : 5}
             value={question}
           />
@@ -61,7 +141,7 @@ function AskAIBox({ className, compact = false }) {
             <span className="h-full w-8 bg-white/35 blur-sm" />
           </span>
           <span className="relative inline-flex items-center gap-2">
-            <span>{isPending ? "Thinking..." : "Ask AI"}</span>
+            <span>{isPending ? t(askDict.thinking) : t(askDict.button)}</span>
             <ArrowRight className="h-4 w-4" />
           </span>
         </MagneticButton>
@@ -69,9 +149,9 @@ function AskAIBox({ className, compact = false }) {
 
       <div className="border border-slate-200/90 bg-transparent p-5">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">
-          Response
+          {t(askDict.responseLabel)}
         </p>
-        <p className="text-[0.98rem] leading-8 text-slate-600">{answer}</p>
+        <p className="text-[0.98rem] leading-8 text-slate-600">{currentAnswer}</p>
       </div>
     </div>
   );

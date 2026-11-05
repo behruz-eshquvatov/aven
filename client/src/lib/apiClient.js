@@ -116,6 +116,13 @@ export async function apiRequest(path, options = {}, retried = false) {
 }
 
 export const authApi = {
+  checkEmail(payload) {
+    return apiRequest("/auth/check-email", {
+      method: "POST",
+      body: payload,
+      auth: false,
+    });
+  },
   register(payload) {
     return apiRequest("/auth/register", {
       method: "POST",

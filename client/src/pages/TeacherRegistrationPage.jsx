@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, Eye, EyeOff } from "lucide-react";
+import { ChevronLeft, Eye, EyeOff, Building2, Check, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import InteractiveGridBackground from "../components/layout/InteractiveGridBackground";
 import MagneticButton from "../components/ui/MagneticButton";
+import { LanguageSelector } from "../components/ui/LanguageSelector";
+import { useLanguage } from "../context/LanguageContext";
+import { authTranslations } from "../data/authTranslations";
 import { authApi, organizationsApi } from "../lib/apiClient";
 import {
   clearAuthSession,
@@ -124,6 +127,7 @@ function TeacherField({
 }
 
 function TeacherRegistrationPage() {
+  const { t } = useLanguage();
   const [mode, setMode] = useState("login");
   const [formData, setFormData] = useState({
     fullName: "",
@@ -301,7 +305,7 @@ function TeacherRegistrationPage() {
     if (!trimmedEmail || !formData.password) {
       setStatus({
         type: "error",
-        message: "Work email and password are required.",
+        message: t(authTranslations.common.errors.allFieldsRequired),
       });
       return;
     }
@@ -310,7 +314,7 @@ function TeacherRegistrationPage() {
       if (!formData.fullName.trim()) {
         setStatus({
           type: "error",
-          message: "Full name is required.",
+          message: t(authTranslations.common.errors.nameMinLength),
         });
         return;
       }
@@ -318,7 +322,7 @@ function TeacherRegistrationPage() {
       if (!formData.organization.trim()) {
         setStatus({
           type: "error",
-          message: "Organization is required.",
+          message: t(authTranslations.teacherAuth.fields.organization.requiredError),
         });
         return;
       }
@@ -326,7 +330,7 @@ function TeacherRegistrationPage() {
       if (formData.password !== formData.confirmPassword) {
         setStatus({
           type: "error",
-          message: "Passwords do not match.",
+          message: t(authTranslations.common.errors.passwordMismatch),
         });
         return;
       }
@@ -354,7 +358,7 @@ function TeacherRegistrationPage() {
       if (!resolvedOrganizationId) {
         setStatus({
           type: "error",
-          message: "Please select a valid organization from the list.",
+          message: t(authTranslations.teacherAuth.fields.organization.requiredError),
         });
         setIsOrganizationDropdownOpen(true);
         return;
@@ -400,8 +404,8 @@ function TeacherRegistrationPage() {
         type: "success",
         message:
           mode === "signup"
-            ? "Teacher account created successfully."
-            : "Teacher login successful.",
+            ? t(authTranslations.teacherAuth.modes.signup.success)
+            : t(authTranslations.teacherAuth.modes.login.success),
       });
       navigate("/teacher/classes");
     } catch (error) {
@@ -505,13 +509,10 @@ function TeacherRegistrationPage() {
     }
 
     const query = String(formData.organization || "").trim();
-    if (query.length < 1) {
-      setOrganizationOptions([]);
-      setIsOrganizationLoading(false);
-      return undefined;
-    }
-
     let isCancelled = false;
+
+    // Fast responsive search (150ms debounce) or instant load for empty focus
+    const delay = query.length === 0 ? 0 : 150;
     const timeoutId = window.setTimeout(async () => {
       setIsOrganizationLoading(true);
       try {
@@ -530,7 +531,7 @@ function TeacherRegistrationPage() {
           setIsOrganizationLoading(false);
         }
       }
-    }, 280);
+    }, delay);
 
     return () => {
       isCancelled = true;
@@ -565,7 +566,7 @@ function TeacherRegistrationPage() {
   if (isCheckingSession) {
     return (
       <section className="flex min-h-screen items-center justify-center bg-[#f7f4ef] text-sm font-semibold text-slate-600">
-        Checking your session...
+        {t(authTranslations.common.checkingSession)}
       </section>
     );
   }
@@ -608,15 +609,18 @@ function TeacherRegistrationPage() {
               <div className={`absolute inset-0 ${theme.imageOverlayClass}`} />
 
               <div className="relative flex h-full flex-col justify-between p-6 sm:p-8 lg:p-10">
-                <MagneticButton
-                  disableMagnetic
-                  disableGlow
-                  innerClassName={authBackButtonInnerClass}
-                  to="/"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  <span>Back home</span>
-                </MagneticButton>
+                <div className="flex items-center justify-between gap-4">
+                  <MagneticButton
+                    disableMagnetic
+                    disableGlow
+                    innerClassName={authBackButtonInnerClass}
+                    to="/"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    <span>{t(authTranslations.common.backHome)}</span>
+                  </MagneticButton>
+                  <LanguageSelector tone="overlay" />
+                </div>
 
                 <div className="max-w-xl space-y-4 text-white">
                   <AnimatePresence mode="wait">
@@ -631,11 +635,11 @@ function TeacherRegistrationPage() {
                       <div className="mb-4 inline-flex flex-col items-start">
                         <span className="block h-px w-full bg-white/76" />
                         <p className={`mt-1 text-[1rem] leading-8 sm:text-[1.08rem] ${theme.imageMetaClass}`}>
-                          {theme.label}
+                          {t(authTranslations.teacherAuth.modes[mode].label)}
                         </p>
                       </div>
                       <h1 className="max-w-xl text-4xl font-semibold leading-[0.96] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
-                        {theme.title}
+                        {t(authTranslations.teacherAuth.modes[mode].title)}
                       </h1>
                     </MotionDiv>
                   </AnimatePresence>
@@ -656,7 +660,7 @@ function TeacherRegistrationPage() {
                   <div className={`grid w-full grid-cols-2 border-b ${theme.dividerClass}`}>
                     {["login", "signup"].map((item) => {
                       const isActive = mode === item;
-                      const label = item === "login" ? "Log in" : "Sign up";
+                      const label = t(authTranslations.teacherAuth.modes[item].label);
 
                       return (
                         <button
@@ -692,9 +696,9 @@ function TeacherRegistrationPage() {
                           <TeacherField
                             autoComplete="name"
                             inputClassName={theme.inputClass}
-                            label="Full name"
+                            label={t(authTranslations.teacherAuth.fields.fullName.label)}
                             onChange={handleInputChange("fullName")}
-                            placeholder="Amina Jurayeva"
+                            placeholder={t(authTranslations.teacherAuth.fields.fullName.placeholder)}
                             value={formData.fullName}
                           />
                         ) : null}
@@ -702,9 +706,9 @@ function TeacherRegistrationPage() {
                         <TeacherField
                           autoComplete="email"
                           inputClassName={theme.inputClass}
-                          label="Work email"
+                          label={t(authTranslations.teacherAuth.fields.workEmail.label)}
                           onChange={handleInputChange("workEmail")}
-                          placeholder="teacher@school.edu"
+                          placeholder={t(authTranslations.teacherAuth.fields.workEmail.placeholder)}
                           type="email"
                           value={formData.workEmail}
                         />
@@ -712,7 +716,7 @@ function TeacherRegistrationPage() {
                         {mode === "signup" ? (
                           <label className="block space-y-2.5" ref={organizationDropdownRef}>
                             <span className="text-[0.68rem] font-semibold uppercase tracking-[0.22em]">
-                              Organization
+                              {t(authTranslations.teacherAuth.fields.organization.label)}
                             </span>
                             <div className="relative">
                               <input
@@ -720,29 +724,68 @@ function TeacherRegistrationPage() {
                                 className={`auth-input ${authInputBaseClass} ${theme.inputClass}`}
                                 onChange={handleInputChange("organization")}
                                 onFocus={() => setIsOrganizationDropdownOpen(true)}
-                                placeholder="Search organization"
+                                placeholder={t(authTranslations.teacherAuth.fields.organization.placeholder)}
                                 type="text"
                                 value={formData.organization}
                               />
                               {isOrganizationDropdownOpen ? (
-                                <div className="absolute z-30 mt-2 max-h-52 w-full overflow-y-auto border border-slate-200 bg-white shadow-[0_22px_48px_-38px_rgba(15,23,42,0.5)]">
-                                  {isOrganizationLoading ? (
-                                    <p className="px-3 py-2 text-sm text-slate-500">Searching...</p>
-                                  ) : organizationOptions.length === 0 ? (
-                                    <p className="px-3 py-2 text-sm text-slate-500">No organization found</p>
+                                <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto border border-slate-200 bg-white shadow-xl text-left">
+                                  {/* LinkedIn-style section header */}
+                                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    <span>
+                                      {formData.organization.trim()
+                                        ? (t(authTranslations.teacherAuth.fields.organization.existingOrgs) || "Matching Organizations")
+                                        : (t(authTranslations.teacherAuth.fields.organization.allOrgs) || "Existing Organizations")}
+                                    </span>
+                                    {isOrganizationLoading ? (
+                                      <span className="text-emerald-600 font-semibold lowercase tracking-normal">
+                                        {t(authTranslations.teacherAuth.fields.organization.searching)}
+                                      </span>
+                                    ) : null}
+                                  </div>
+
+                                  {!isOrganizationLoading && organizationOptions.length === 0 ? (
+                                    <div className="p-4 text-center">
+                                      <p className="text-xs text-slate-500">
+                                        {t(authTranslations.teacherAuth.fields.organization.notFound)}
+                                      </p>
+                                      <p className="mt-1 text-[11px] text-slate-400">
+                                        Contact administrator to register your school or learning center.
+                                      </p>
+                                    </div>
                                   ) : (
-                                    <ul className="py-1">
-                                      {organizationOptions.map((organization) => (
-                                        <li key={organization._id}>
-                                          <button
-                                            className="w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-emerald-50"
-                                            onClick={() => handleOrganizationSelect(organization)}
-                                            type="button"
-                                          >
-                                            {organization.name}
-                                          </button>
-                                        </li>
-                                      ))}
+                                    <ul className="divide-y divide-slate-100">
+                                      {organizationOptions.map((organization) => {
+                                        const isSelected = formData.organizationId === organization._id || formData.organization === organization.name;
+                                        return (
+                                          <li key={organization._id}>
+                                            <button
+                                              className={`group flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors ${
+                                                isSelected ? "bg-emerald-50/70" : "hover:bg-slate-50"
+                                              }`}
+                                              onClick={() => handleOrganizationSelect(organization)}
+                                              type="button"
+                                            >
+                                              <div className="flex items-center gap-3">
+                                                <div className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white text-slate-600 shadow-xs group-hover:border-emerald-500 group-hover:text-emerald-600 transition-colors">
+                                                  <Building2 className="h-4 w-4" />
+                                                </div>
+                                                <div>
+                                                  <p className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                                                    {organization.name}
+                                                  </p>
+                                                  <p className="text-[10px] text-slate-400">
+                                                    {t(authTranslations.teacherAuth.fields.organization.verifiedBadge) || "Educational Partner"}
+                                                  </p>
+                                                </div>
+                                              </div>
+                                              {isSelected ? (
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                              ) : null}
+                                            </button>
+                                          </li>
+                                        );
+                                      })}
                                     </ul>
                                   )}
                                 </div>
@@ -756,7 +799,9 @@ function TeacherRegistrationPage() {
 
                         <TeacherField
                           action={{
-                            "aria-label": showPassword ? "Hide password" : "Show password",
+                            "aria-label": showPassword
+                              ? t(authTranslations.common.hidePassword)
+                              : t(authTranslations.common.showPassword),
                             children: showPassword ? (
                               <EyeOff className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
                             ) : (
@@ -766,9 +811,9 @@ function TeacherRegistrationPage() {
                           }}
                           autoComplete={mode === "login" ? "current-password" : "new-password"}
                           inputClassName={theme.inputClass}
-                          label="Password"
+                          label={t(authTranslations.teacherAuth.fields.password.label)}
                           onChange={handleInputChange("password")}
-                          placeholder="Enter password"
+                          placeholder={t(authTranslations.teacherAuth.fields.password.placeholder)}
                           type={showPassword ? "text" : "password"}
                           value={formData.password}
                         />
@@ -777,8 +822,8 @@ function TeacherRegistrationPage() {
                           <TeacherField
                             action={{
                               "aria-label": showConfirmPassword
-                                ? "Hide confirmation password"
-                                : "Show confirmation password",
+                                ? t(authTranslations.common.hideConfirmPassword)
+                                : t(authTranslations.common.showConfirmPassword),
                               children: showConfirmPassword ? (
                                 <EyeOff className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
                               ) : (
@@ -788,9 +833,9 @@ function TeacherRegistrationPage() {
                             }}
                             autoComplete="new-password"
                             inputClassName={theme.inputClass}
-                            label="Confirm password"
+                            label={t(authTranslations.teacherAuth.fields.confirmPassword.label)}
                             onChange={handleInputChange("confirmPassword")}
-                            placeholder="Repeat password"
+                            placeholder={t(authTranslations.teacherAuth.fields.confirmPassword.placeholder)}
                             type={showConfirmPassword ? "text" : "password"}
                             value={formData.confirmPassword}
                           />
@@ -810,7 +855,9 @@ function TeacherRegistrationPage() {
                               }}
                               type="checkbox"
                             />
-                            {mode === "login" ? "Keep me signed in" : "Send onboarding updates"}
+                            {mode === "login"
+                              ? t(authTranslations.teacherAuth.fields.keepSignedIn)
+                              : t(authTranslations.teacherAuth.fields.sendOnboardingUpdates)}
                           </label>
 
                           <MagneticButton
@@ -823,24 +870,26 @@ function TeacherRegistrationPage() {
                               <span className="h-full w-8 bg-white/30 blur-sm" />
                             </span>
                             <span className="relative">
-                              {isSubmitting ? "Processing..." : theme.submitLabel}
+                              {isSubmitting
+                                ? t(authTranslations.common.processing)
+                                : t(authTranslations.teacherAuth.modes[mode].submitLabel)}
                             </span>
                           </MagneticButton>
                         </div>
 
                         <div className="flex flex-col gap-2 pt-2">
                           <div className={`text-sm leading-7 ${theme.bodyClass}`}>
-                            <span>Looking for student login?</span>{" "}
+                            <span>{t(authTranslations.teacherAuth.links.lookingForStudent)}</span>{" "}
                             <Link className={authInlineLinkClass} to="/student/auth">
-                              Student auth
+                              {t(authTranslations.teacherAuth.links.studentAuthLink)}
                             </Link>
                           </div>
 
                           {mode === "login" ? (
                             <div className={`text-sm leading-7 ${theme.bodyClass}`}>
-                              <span>Forgot password?</span>{" "}
+                              <span>{t(authTranslations.teacherAuth.links.forgotPassword)}</span>{" "}
                               <Link className={authInlineLinkClass} to="/teachers/forgot-password">
-                                Click here
+                                {t(authTranslations.teacherAuth.links.clickHere)}
                               </Link>
                             </div>
                           ) : null}

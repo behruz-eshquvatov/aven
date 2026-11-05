@@ -184,7 +184,7 @@ async function getTeacherStudentDirectory({ teacherId, query = {} }) {
   const start = (safePage - 1) * limit;
 
   return {
-    summary: buildSummary(filteredRows),
+    summary: buildSummary(rows),
     students: sortedRows.slice(start, start + limit),
     pagination: {
       page: safePage,

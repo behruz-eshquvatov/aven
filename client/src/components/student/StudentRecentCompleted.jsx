@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import { getRecentCompletedTasks } from "../../services/studentService";
 import { Skeleton, SkeletonGrid } from "../ui/Skeleton";
 import useCanHover from "../../hooks/useCanHover";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const ICON_BY_TASK_TYPE = {
   reading: BookOpen,
@@ -14,6 +16,7 @@ const ICON_BY_TASK_TYPE = {
 };
 
 function RecentActivityCard({ task }) {
+  const { t } = useLanguage();
   const cardRef = useRef(null);
   const leaveTimeoutRef = useRef(null);
   const [isActive, setIsActive] = useState(false);
@@ -71,7 +74,7 @@ function RecentActivityCard({ task }) {
       <div className="relative flex min-h-[88px] flex-1 flex-col gap-3 bg-[#fffaf4]/95 p-5">
         <div className="absolute right-3 top-3 z-10 inline-flex items-center rounded-sm bg-[#fffaf4]/95 px-2 py-1 text-xs font-semibold uppercase tracking-[0.18em]">
           <span className="max-w-0 -translate-x-1 overflow-hidden whitespace-nowrap text-emerald-700/85 opacity-0 transition-[max-width,opacity,transform,margin-right,color] duration-300 ease-out group-hover:mr-2 group-hover:max-w-20 group-hover:translate-x-0 group-hover:opacity-100 group-hover:text-emerald-700">
-            Review
+            {t(studentTranslations.dashboard.recentlyCompleted.review)}
           </span>
           <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-500 transition-colors duration-300 group-hover:text-emerald-700" />
         </div>
@@ -92,6 +95,7 @@ function RecentActivityCard({ task }) {
 }
 
 function ResultsCenterCard({ className = "" }) {
+  const { t } = useLanguage();
   const cardRef = useRef(null);
   const leaveTimeoutRef = useRef(null);
   const [isActive, setIsActive] = useState(false);
@@ -116,6 +120,8 @@ function ResultsCenterCard({ className = "" }) {
     window.addEventListener("pointermove", handleWindowMove, { passive: true });
     return () => window.removeEventListener("pointermove", handleWindowMove);
   }, [handlePointerMove, isActive, canHover]);
+
+  const viewAllText = t(studentTranslations.dashboard.recentlyCompleted.resultsCenter.viewAll);
 
   return (
     <Link
@@ -147,8 +153,8 @@ function ResultsCenterCard({ className = "" }) {
         <span className="text-sm font-semibold text-slate-900">
           <span className="relative block h-[1.15rem] overflow-hidden">
             <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-              <span className="h-[1.15rem]">See all completed</span>
-              <span className="h-[1.15rem] text-slate-950">See all completed</span>
+              <span className="h-[1.15rem]">{viewAllText}</span>
+              <span className="h-[1.15rem] text-slate-950">{viewAllText}</span>
             </span>
           </span>
         </span>
@@ -161,6 +167,7 @@ const StudentRecentCompleted = memo(function StudentRecentCompleted({
   itemsData = null,
   isLoadingData = null,
 }) {
+  const { t } = useLanguage();
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -184,7 +191,7 @@ const StudentRecentCompleted = memo(function StudentRecentCompleted({
       setIsLoading(true);
 
       try {
-        const response = await getRecentCompletedTasks(11, { swr: true });
+        const response = await getRecentCompletedTasks({ swr: true });
         if (!isActive) {
           return;
         }
@@ -241,7 +248,7 @@ const StudentRecentCompleted = memo(function StudentRecentCompleted({
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
-          Recently completed
+          {t(studentTranslations.dashboard.recentlyCompleted.heading)}
         </h2>
       </div>
 

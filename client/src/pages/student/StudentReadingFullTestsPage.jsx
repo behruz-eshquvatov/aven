@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, BookOpenText, Lock } from "lucide-react";
 import PracticeTipsCarousel from "../../components/student/PracticeTipsCarousel";
@@ -7,6 +7,8 @@ import {
   getReadingFullTests,
   prefetchReadingFullTest,
 } from "../../services/studentService";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function toReadableLabel(value) {
   const safe = String(value || "").trim();
@@ -22,15 +24,15 @@ function toReadableLabel(value) {
 }
 
 function StudentReadingFullTestsPage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.reading.fullTestsPage;
+  const examTr = studentTranslations.exam.status;
+
   const [tests, setTests] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const tips = [
-    "Treat full reading sets as timed simulation and keep passage pacing consistent.",
-    "Mark difficult items quickly and return after completing easier questions.",
-    "Use final minutes to verify transferred answers and question-number alignment.",
-  ];
+  const tips = useMemo(() => tr.tips.map((tip) => t(tip)), [t, tr.tips]);
 
   useEffect(() => {
     let isMounted = true;
@@ -61,7 +63,7 @@ function StudentReadingFullTestsPage() {
           return;
         }
 
-        setError(nextError.message || "Failed to load full reading tests.");
+        setError(nextError.message || t(tr.loadError) || "Failed to load full reading tests.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -74,7 +76,7 @@ function StudentReadingFullTestsPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t, tr.loadError]);
 
   return (
     <div className="space-y-8 pt-2 sm:pt-4">
@@ -84,7 +86,7 @@ function StudentReadingFullTestsPage() {
           to="/student/tests/reading"
         >
           <ChevronLeft className="h-4 w-4" />
-          Reading library
+          {t(tr.backToLibrary)}
         </Link>
       </header>
 
@@ -101,6 +103,9 @@ function StudentReadingFullTestsPage() {
               .trim()
               .toLowerCase();
             const isLocked = progressStatus === "locked";
+
+            const questionCountText = `${Number(test?.totalQuestions) || 0} ${t(studentTranslations.reading.byPassagePage.questionUnit || { en: "questions", uz: "savollar", "uz-latn": "savollar", ru: "вопросов" })}`;
+            const passageCountText = `${passages.length} ${t(studentTranslations.reading.byPassagePage.passageUnit || { en: "passages", uz: "matnlar", "uz-latn": "matnlar", ru: "текстов" })}`;
 
             if (isLocked) {
               return (
@@ -119,12 +124,12 @@ function StudentReadingFullTestsPage() {
                       {toReadableLabel(test?.module || "academic")} | {toReadableLabel(test?.status || "published")}
                     </p>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      {Number(test?.totalQuestions) || 0} questions | {passages.length} passage(s)
+                      {questionCountText} | {passageCountText}
                     </p>
                   </div>
                   <span className="inline-flex min-w-[6.5rem] items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
-                    Locked
+                    {t(examTr.locked)}
                   </span>
                 </div>
               );
@@ -147,13 +152,13 @@ function StudentReadingFullTestsPage() {
                     {toReadableLabel(test?.module || "academic")} | {toReadableLabel(test?.status || "published")}
                   </p>
                   <p className="mt-1 truncate text-xs text-slate-500">
-                    {Number(test?.totalQuestions) || 0} questions | {passages.length} passage(s)
+                    {questionCountText} | {passageCountText}
                   </p>
                 </div>
                 <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
                   <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                    <span>Open</span>
-                    <span>Open</span>
+                    <span>{t(examTr.open)}</span>
+                    <span>{t(examTr.open)}</span>
                   </span>
                 </span>
               </Link>
@@ -161,7 +166,7 @@ function StudentReadingFullTestsPage() {
           })}
 
           {tests.length === 0 ? (
-            <p className="text-sm text-slate-600">No published full reading tests found.</p>
+            <p className="text-sm text-slate-600">{t(tr.empty)}</p>
           ) : null}
         </section>
       ) : null}

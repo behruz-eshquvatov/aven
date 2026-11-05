@@ -8,6 +8,8 @@ import {
 } from "../../data/readingPractice";
 import PracticeTipsCarousel from "../../components/student/PracticeTipsCarousel";
 import { LibraryListSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function decodeValue(value) {
   try {
@@ -48,6 +50,10 @@ function summarizeBlockTypes(blocks = []) {
 }
 
 function StudentReadingPracticePage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.reading.practicePage;
+  const examTr = studentTranslations.exam.status;
+
   const { practiceKey: practiceKeyParam = "" } = useParams();
   const practiceKey = decodeValue(practiceKeyParam).toLowerCase();
   const practiceConfig = useMemo(() => getReadingPracticeConfig(practiceKey), [practiceKey]);
@@ -74,7 +80,7 @@ function StudentReadingPracticePage() {
     async function loadPracticeGroups() {
       if (!practiceConfig) {
         setGroups([]);
-        setError("Unknown reading practice category.");
+        setError(t(tr.loadError) || "Unknown reading practice category.");
         return;
       }
 
@@ -94,7 +100,7 @@ function StudentReadingPracticePage() {
           return;
         }
 
-        setError(nextError.message || "Failed to load reading practice tasks.");
+        setError(nextError.message || t(tr.loadError) || "Failed to load reading practice tasks.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -107,7 +113,7 @@ function StudentReadingPracticePage() {
     return () => {
       isMounted = false;
     };
-  }, [practiceConfig]);
+  }, [practiceConfig, t, tr.loadError]);
 
   return (
     <div className="space-y-8 pt-2 sm:pt-4">
@@ -117,7 +123,7 @@ function StudentReadingPracticePage() {
           to="/student/tests/reading"
         >
           <ChevronLeft className="h-4 w-4" />
-          Reading library
+          {t(studentTranslations.reading.fullTestsPage.backToLibrary)}
         </Link>
       </header>
 
@@ -166,7 +172,7 @@ function StudentReadingPracticePage() {
                   </div>
                   <span className="inline-flex min-w-[6.5rem] items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
-                    Locked
+                    {t(examTr.locked)}
                   </span>
                 </div>
               );
@@ -190,8 +196,8 @@ function StudentReadingPracticePage() {
                 </div>
                 <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
                   <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                    <span>Open</span>
-                    <span>Open</span>
+                    <span>{t(examTr.open)}</span>
+                    <span>{t(examTr.open)}</span>
                   </span>
                 </span>
               </Link>
@@ -199,9 +205,7 @@ function StudentReadingPracticePage() {
           })}
 
           {groups.length === 0 ? (
-            <p className="text-sm text-slate-600">
-              No published tasks were found for this reading category.
-            </p>
+            <p className="text-sm text-slate-600">{t(tr.empty)}</p>
           ) : null}
         </section>
       ) : null}

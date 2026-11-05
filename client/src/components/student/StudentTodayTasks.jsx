@@ -4,6 +4,8 @@ import { ArrowUpRight, BookOpen, ChevronDown, FileText, Headphones, Lock, Notebo
 import { getDailyTasks } from "../../services/studentService";
 import { LibraryListSkeleton } from "../ui/Skeleton";
 import UnitAttemptsModal from "./UnitAttemptsModal";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 const STATUS_FILTER_BY_LABEL = {
   All: "",
@@ -48,6 +50,8 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
   isLoadingData = null,
   errorData = "",
 }) {
+  const { t } = useLanguage();
+  const tasksDict = studentTranslations.dashboard.todayTasks;
   const [units, setUnits] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -80,13 +84,13 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
         const defaultOpenUnitId = nextUnits.find((unit) => unit?.status === "today")?.id
           || nextUnits.find((unit) => unit?.status === "completed")?.id
           || null;
+
         setExpandedUnit(defaultOpenUnitId);
       } catch (error) {
         if (!isActive) {
           return;
         }
 
-        setUnits([]);
         setErrorMessage(error?.message || "Failed to load daily tasks.");
       } finally {
         if (isActive) {
@@ -96,6 +100,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
     }
 
     void loadUnits();
+
     return () => {
       isActive = false;
     };
@@ -130,7 +135,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
       {showHeader ? (
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
-            Daily tasks
+            {t(tasksDict.heading)}
           </h2>
           {showAllLink ? (
             <Link
@@ -139,8 +144,8 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
             >
               <span className="relative block h-[1.1rem] overflow-hidden">
                 <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                  <span>Show all tasks</span>
-                  <span className="text-emerald-700">Show all tasks</span>
+                  <span>{t(tasksDict.allTasksLink)}</span>
+                  <span className="text-emerald-700">{t(tasksDict.allTasksLink)}</span>
                 </span>
               </span>
               <ArrowUpRight className="h-4 w-4 text-slate-400 transition group-hover:text-emerald-600" />
@@ -161,7 +166,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
 
       {!isLoading && !errorMessage && visibleUnits.length === 0 ? (
         <div className="rounded-none border border-slate-200/80 bg-white p-6 text-sm text-slate-600">
-          No daily units found.
+          {t(tasksDict.badges.empty)}
         </div>
       ) : null}
 
@@ -178,15 +183,9 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
               <div
                 key={unit.id}
                 onClick={() => (isExpandable ? setExpandedUnit(isExpanded ? null : unit.id) : null)}
-                className={`relative rounded-none border p-3.5 sm:p-6 transition ${
-                  isLocked ? "cursor-not-allowed" : isExpandable ? "cursor-pointer" : ""
-                } ${
-                  isToday
-                    ? "border-emerald-200/80 bg-emerald-50/60"
-                    : isCompleted
-                      ? "border-slate-200/80 bg-[#fffaf4]/95"
-                      : "border-slate-200/70 bg-[#fbf7f0]/70"
-                }`}
+                className={`border bg-[#fffaf4]/95 p-4 sm:p-5 transition ${
+                  isExpanded ? "border-slate-300/90 shadow-sm" : "border-slate-200/80 hover:border-slate-300"
+                } ${isExpandable ? "cursor-pointer" : ""}`}
               >
                 <div className="flex items-center justify-between gap-2 sm:gap-4">
                   <div className="flex flex-1 flex-col gap-1.5 sm:gap-3 min-w-0">
@@ -209,7 +208,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                     {isCompleted ? (
                       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <span className="rounded-none border border-emerald-300/30 bg-transparent px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-emerald-700">
-                          Completed
+                          {t(tasksDict.badges.completed)}
                         </span>
 
                         {formatBand(unit?.latestBand) ? (
@@ -221,7 +220,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                             }}
                             className="rounded-none border border-slate-300/70 bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.16em] text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700"
                           >
-                            Band {formatBand(unit.latestBand)}
+                            {t(tasksDict.badges.band)} {formatBand(unit.latestBand)}
                           </button>
                         ) : null}
 
@@ -234,7 +233,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                             }}
                             className="rounded-none border border-slate-300/70 bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.16em] text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700"
                           >
-                            {Number(unit.attemptsCount)} Attempts
+                            {Number(unit.attemptsCount)} {t(tasksDict.badges.attempts)}
                           </button>
                         ) : null}
                       </div>
@@ -243,7 +242,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                     {isLocked ? (
                       <div>
                         <span className="rounded-none border border-slate-300/70 bg-transparent px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-slate-500">
-                          Locked
+                          {t(tasksDict.badges.locked)}
                         </span>
                       </div>
                     ) : null}
@@ -251,7 +250,7 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                     {isToday ? (
                       <div>
                         <span className="rounded-none border border-emerald-300/30 bg-transparent px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-emerald-700">
-                          {Number(unit.tasksCount || 0)} Tasks
+                          {Number(unit.tasksCount || 0)} {t(tasksDict.badges.tasksCount)}
                         </span>
                       </div>
                     ) : null}
@@ -316,15 +315,15 @@ const StudentTodayTasks = memo(function StudentTodayTasks({
                             </div>
                             {isTaskLocked ? (
                               <span className="shrink-0 text-right text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                Locked
+                                {t(tasksDict.badges.locked)}
                               </span>
                             ) : !isTaskDone ? (
                               <span className="shrink-0 text-right text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600">
-                                Start
+                                {t(tasksDict.actions.start)}
                               </span>
                             ) : (
                               <span className="shrink-0 text-right text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                Done
+                                {t(tasksDict.actions.done)}
                               </span>
                             )}
                           </Link>

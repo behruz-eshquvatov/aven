@@ -1,7 +1,11 @@
 import { ArrowUpRight } from "lucide-react";
 import MagneticButton from "../ui/MagneticButton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 export default function StudentAnalyticsAdvisor({ insight }) {
+  const { t } = useLanguage();
+  const tr = studentTranslations.analyticsPage.advisor;
   const recommendations = Array.isArray(insight?.recommendations) ? insight.recommendations : [];
 
   return (
@@ -19,10 +23,10 @@ export default function StudentAnalyticsAdvisor({ insight }) {
         <div className="pointer-events-none absolute -right-28 top-10 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl" />
         <div className="relative z-10 space-y-4">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-300">
-            {insight?.title || "Analytics insight"}
+            {insight?.title || t(tr.defaultTitle)}
           </p>
           <p className="mx-auto max-w-3xl text-[1rem] font-medium leading-relaxed text-slate-200">
-            {insight?.text || "Complete more tasks to generate reliable insights."}
+            {insight?.text || t(tr.defaultText)}
           </p>
         </div>
 
@@ -37,7 +41,7 @@ export default function StudentAnalyticsAdvisor({ insight }) {
             className="mt-6 inline-flex rounded-full shadow-[0_18px_40px_-30px_rgba(16,185,129,0.7)] cursor-pointer"
             innerClassName="emerald-gradient-fill flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
           >
-            <span>Open AI analysis</span>
+            <span>{t(tr.openAiAnalysis)}</span>
             <ArrowUpRight className="h-4 w-4" />
           </MagneticButton>
         </div>

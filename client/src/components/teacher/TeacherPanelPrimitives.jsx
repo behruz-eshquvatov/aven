@@ -1,5 +1,7 @@
 import clsx from "clsx";
 import { createPortal } from "react-dom";
+import { useLanguage } from "../../context/LanguageContext";
+import { teacherTranslations } from "../../data/teacherTranslations";
 
 export function PanelShell({ children, className = "" }) {
   return (
@@ -94,9 +96,17 @@ export function ConfirmStudentRemovalModal({
   onConfirm,
   studentName,
 }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.primitives[key]?.[language] || teacherTranslations.primitives[key]?.en;
+
   if (!isOpen || typeof document === "undefined") {
     return null;
   }
+
+  const titleTemplate = t("removeStudentConfirmTitle") || "Remove {studentName} from class?";
+  const formattedTitle = titleTemplate.replace("{studentName}", studentName || "");
+  const bodyTemplate = t("removeStudentConfirmBody") || "This student will be removed from {classroomName} and will no longer appear in this teacher's students list.";
+  const formattedBody = bodyTemplate.replace("{classroomName}", classroomName || "this class");
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] min-h-screen bg-slate-950/42 backdrop-blur-[3px]">
@@ -104,7 +114,7 @@ export function ConfirmStudentRemovalModal({
         <div className="w-full max-w-lg overflow-hidden bg-[#f8fafc] shadow-[0_28px_90px_-42px_rgba(15,23,42,0.38)]">
           <div className="flex items-center justify-between border-b border-slate-950 bg-slate-950 px-6 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white">
-              Remove student
+              {t("removeStudent") || "Remove student"}
             </p>
             <button
               aria-label="Close remove student confirmation"
@@ -119,10 +129,10 @@ export function ConfirmStudentRemovalModal({
           <div className="space-y-5 p-6">
             <div className="space-y-2">
               <h2 className="text-xl font-semibold tracking-[-0.04em] text-slate-950">
-                Remove {studentName} from class?
+                {formattedTitle}
               </h2>
               <p className="text-sm leading-6 text-slate-600">
-                This student will be removed from {classroomName || "this class"} and will no longer appear in this teacher&apos;s students list.
+                {formattedBody}
               </p>
             </div>
 
@@ -132,14 +142,14 @@ export function ConfirmStudentRemovalModal({
                 onClick={onClose}
                 type="button"
               >
-                Cancel
+                {t("cancel") || "Cancel"}
               </button>
               <button
                 className="inline-flex items-center justify-center border border-rose-200 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-700 transition-colors duration-200 hover:border-rose-300 hover:bg-rose-100"
                 onClick={onConfirm}
                 type="button"
               >
-                Remove student
+                {t("removeStudent") || "Remove student"}
               </button>
             </div>
           </div>
@@ -149,4 +159,3 @@ export function ConfirmStudentRemovalModal({
     document.body,
   );
 }
-

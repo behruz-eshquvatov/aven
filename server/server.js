@@ -1,3 +1,5 @@
+const http = require("node:http");
+const { setupExamPhoneLockWs } = require("./services/examPhoneLockWs");
 const dns = require("node:dns");
 const path = require("node:path");
 dns.setServers(["8.8.8.8", "1.1.1.1"]); // Prefer public DNS resolvers for upstream lookups.
@@ -89,8 +91,11 @@ async function startServer() {
   try {
     await connectDB();
 
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
+    const server = http.createServer(app);
+    setupExamPhoneLockWs(server);
+
+    server.listen(PORT, () => {
+      console.log(`Server running on port ${PORT} (with Exam Phone Lock WebSocket)`);
     });
   } catch (error) {
     console.error("Server failed to start", error);

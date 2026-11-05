@@ -1,67 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ChevronRight, LayoutGrid, List } from "lucide-react";
 import MagneticButton from "../../components/ui/MagneticButton";
 import { motion } from "framer-motion";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
-
-const sections = [
-  {
-    title: "Full Reading Passages",
-    description:
-      "Read all three passages in one continuous run with mixed question types and full timing practice.",
-    to: "/student/tests/reading/full",
-    cta: "Open resources",
-  },
-  {
-    title: "Passage-by-Passage Reading",
-    description:
-      "Work through Passage 1, Passage 2, and Passage 3 separately with focused pacing and review.",
-    to: "/student/tests/reading/by-passage",
-    cta: "Open resources",
-  },
-  {
-    title: "Multiple Choice",
-    description:
-      "Practice single- and multiple-answer tasks under one question-family flow.",
-    to: "/student/tests/reading/multiple_choice",
-    cta: "Open resources",
-  },
-  {
-    title: "Binary Judgement",
-    description:
-      "Train True/False/Not Given and Yes/No/Not Given together as one family.",
-    to: "/student/tests/reading/binary_judgement",
-    cta: "Open resources",
-  },
-  {
-    title: "Matching",
-    description:
-      "Cover headings, information, features, sentence endings, and multiple matching in one family.",
-    to: "/student/tests/reading/matching",
-    cta: "Open resources",
-  },
-  {
-    title: "Gap Fill",
-    description:
-      "Practice summary, note, table, flow-chart, and sentence completion as one family.",
-    to: "/student/tests/reading/gap_fill",
-    cta: "Open resources",
-  },
-  {
-    title: "Short Answer Questions",
-    description:
-      "Provide concise answers with correct spelling, numbers, and limits.",
-    to: "/student/tests/reading/short_answer",
-    cta: "Open resources",
-  },
-  {
-    title: "Diagram Label Completion",
-    description:
-      "Label diagrams and visuals using exact terms from the passage within word limits.",
-    to: "/student/tests/reading/diagram_labeling",
-    cta: "Open resources",
-  },
-];
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function ResourceCard({ section, viewMode }) {
   const cardRef = useRef(null);
@@ -150,17 +93,73 @@ function ResourceCard({ section, viewMode }) {
 }
 
 function Page() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.reading.hub;
   const [viewMode, setViewMode] = useLocalStorageState("student:reading:view-mode", "grid");
   const viewButtons = [
     { key: "list", icon: List },
     { key: "grid", icon: LayoutGrid },
   ];
 
+  const sections = useMemo(
+    () => [
+      {
+        title: t(tr.fullPassages.title),
+        description: t(tr.fullPassages.description),
+        to: "/student/tests/reading/full",
+        cta: t(tr.openResources),
+      },
+      {
+        title: t(tr.byPassage.title),
+        description: t(tr.byPassage.description),
+        to: "/student/tests/reading/by-passage",
+        cta: t(tr.openResources),
+      },
+      {
+        title: t(tr.multipleChoice.title),
+        description: t(tr.multipleChoice.description),
+        to: "/student/tests/reading/multiple_choice",
+        cta: t(tr.openResources),
+      },
+      {
+        title: t(tr.binaryJudgement.title),
+        description: t(tr.binaryJudgement.description),
+        to: "/student/tests/reading/binary_judgement",
+        cta: t(tr.openResources),
+      },
+      {
+        title: t(tr.matching.title),
+        description: t(tr.matching.description),
+        to: "/student/tests/reading/matching",
+        cta: t(tr.openResources),
+      },
+      {
+        title: t(tr.gapFill.title),
+        description: t(tr.gapFill.description),
+        to: "/student/tests/reading/gap_fill",
+        cta: t(tr.openResources),
+      },
+      {
+        title: t(tr.shortAnswer.title),
+        description: t(tr.shortAnswer.description),
+        to: "/student/tests/reading/short_answer",
+        cta: t(tr.openResources),
+      },
+      {
+        title: t(tr.diagramLabeling.title),
+        description: t(tr.diagramLabeling.description),
+        to: "/student/tests/reading/diagram_labeling",
+        cta: t(tr.openResources),
+      },
+    ],
+    [t, tr]
+  );
+
   return (
     <div className="space-y-8">
       <header className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">
-          Reading Library
+          {t(tr.libraryTitle)}
         </p>
         <motion.div
           layout

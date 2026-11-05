@@ -7,6 +7,9 @@ import { useHeaderVisibility } from "../../hooks/useHeaderVisibility";
 import { scrollToSection } from "../../lib/scroll";
 import MagneticButton from "../ui/MagneticButton";
 import BrandLogo from "../ui/BrandLogo";
+import LanguageSelector from "../ui/LanguageSelector";
+import { useLanguage } from "../../context/LanguageContext";
+import { landingTranslations } from "../../data/translations";
 
 const headerVariants = {
   initial: {
@@ -131,12 +134,30 @@ function resolveActiveTarget(location) {
 
 function Header() {
   const { isCompact } = useHeaderVisibility();
+  const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isLandingPage = location.pathname === "/";
-  const navItems = buildNavItems();
   const activeTarget = resolveActiveTarget(location);
+
+  const navKeyMap = {
+    Home: "home",
+    "How It Works": "howItWorks",
+    "For Students": "forStudents",
+    "For Teachers": "forTeachers",
+    Pricing: "pricing",
+    FAQ: "faq",
+  };
+
+  const navItems = buildNavItems().map((item) => {
+    const key = navKeyMap[item.label];
+    const localizedLabel = key ? t(landingTranslations.header.nav[key]) : item.label;
+    return {
+      ...item,
+      label: localizedLabel,
+    };
+  });
 
   // Close menu on route or anchor hash change
   useEffect(() => {
@@ -259,7 +280,8 @@ function Header() {
             </nav>
           </LayoutGroup>
 
-          <div className="hidden lg:block">
+          <div className="hidden lg:flex items-center gap-3">
+            <LanguageSelector tone="glass" />
             <MagneticButton
               className="rounded-full"
               innerClassName="emerald-gradient-fill group relative inline-flex items-center justify-center overflow-hidden rounded-full border border-emerald-300/30 px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)]"
@@ -269,14 +291,15 @@ function Header() {
                 <div className="h-full w-8 bg-white/40 blur-sm" />
               </div>
               <span className="relative inline-flex items-center gap-3">
-                <RollingLabel label="Get Started" />
+                <RollingLabel label={t(landingTranslations.header.getStarted)} />
                 <ChevronRight className="h-4 w-4 text-white" />
               </span>
             </MagneticButton>
           </div>
 
           {/* Minimalist animated burger toggle */}
-          <div className="flex items-center lg:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
+            <LanguageSelector tone="glass" />
             <button
               aria-expanded={isMobileMenuOpen}
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
@@ -351,7 +374,7 @@ function Header() {
                 onClick={() => setIsMobileMenuOpen(false)}
                 to="/student/auth"
               >
-                <span>Get Started</span>
+                <span>{t(landingTranslations.header.getStarted)}</span>
                 <ChevronRight className="h-4 w-4 text-white" />
               </Link>
             </motion.div>

@@ -3,6 +3,8 @@ import { motion, AnimatePresence, useInView } from "framer-motion";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import InteractiveGridBackground from "../layout/InteractiveGridBackground";
 import MagneticButton from "../ui/MagneticButton";
+import { useLanguage } from "../../context/LanguageContext";
+import { landingTranslations } from "../../data/translations";
 
 const MotionSpan = motion.span;
 
@@ -63,8 +65,12 @@ function ScoreBox({ score }) {
 }
 
 function HeroSection() {
+  const { t, language } = useLanguage();
   const [fromIndex, setFromIndex] = useState(0);
   const [toIndex, setToIndex] = useState(0);
+
+  const isUzbekStructure =
+    language === "uz" || language === "uz-latn";
 
   const sectionRef = useRef(null);
   const isInView = useInView(sectionRef, { amount: 0.35 });
@@ -127,33 +133,53 @@ function HeroSection() {
       <div className="relative z-10 space-y-8 sm:space-y-12">
         <div className="mx-auto max-w-5xl space-y-6 text-center sm:space-y-8">
           <h1 className="mb-4 flex flex-col items-center justify-center text-3xl font-black uppercase leading-[1.1] tracking-tight text-slate-900 sm:mb-8 sm:text-5xl md:text-7xl">
-            <span>Enhance your IELTS</span>
+            <span>{t(landingTranslations.hero.titlePrefix)}</span>
 
-            <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-3 sm:gap-x-4 md:mt-8 md:gap-x-6">
-              <span>from</span>
-              <ScoreBox score={fromScores[fromIndex]} />
-              <span>to</span>
-              <ScoreBox score={toScores[toIndex]} />
-              <span className="hidden md:inline-flex items-baseline whitespace-nowrap">
-                <span>with</span>
-                <span className="relative ml-2 inline-flex items-center">
-                  <span className="italic font-bold tracking-[-0.04em]">AI</span>
-                  <sup className="absolute md:-top-7 md:-right-7 md:text-4xl leading-none">
-                    ✦
-                  </sup>
+            {isUzbekStructure ? (
+              // Uzbek grammar structure: [5.0] dan [6.0] gacha AI✦ bilan oshiring
+              <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-4 sm:gap-x-5 md:mt-8 md:gap-x-7">
+                <ScoreBox score={fromScores[fromIndex]} />
+                <span>{t(landingTranslations.hero.from)}</span>
+                <ScoreBox score={toScores[toIndex]} />
+                <span>{t(landingTranslations.hero.to)}</span>
+                <span className="inline-flex items-baseline whitespace-nowrap">
+                  <span className="relative inline-flex items-center mr-1">
+                    <span className="italic font-bold tracking-[-0.04em]">AI</span>
+                    <sup className="absolute -top-1 -right-3 text-sm sm:-top-2 sm:-right-4 sm:text-base md:-top-3 md:-right-5 md:text-xl leading-none">
+                      ✦
+                    </sup>
+                  </span>
+                  <span className="ml-3">{t(landingTranslations.hero.withAi)}</span>
                 </span>
-              </span>
-            </div>
+                <span>{t(landingTranslations.hero.verbPostfix)}</span>
+              </div>
+            ) : (
+              // English / Russian structure: from [5.0] to [6.0] with AI
+              <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-4 sm:gap-x-5 md:mt-8 md:gap-x-7">
+                <span>{t(landingTranslations.hero.from)}</span>
+                <ScoreBox score={fromScores[fromIndex]} />
+                <span>{t(landingTranslations.hero.to)}</span>
+                <ScoreBox score={toScores[toIndex]} />
+                <span className="inline-flex items-baseline whitespace-nowrap">
+                  <span>{t(landingTranslations.hero.withAi)}</span>
+                  <span className="relative ml-3 inline-flex items-center">
+                    <span className="italic font-bold tracking-[-0.04em]">AI</span>
+                    <sup className="absolute -top-1 -right-3 text-sm sm:-top-2 sm:-right-4 sm:text-base md:-top-3 md:-right-5 md:text-xl leading-none">
+                      ✦
+                    </sup>
+                  </span>
+                </span>
+              </div>
+            )}
           </h1>
 
           <p className="mx-auto mb-4 max-w-3xl text-sm font-medium leading-relaxed text-slate-800 sm:mb-8 sm:text-lg md:text-xl">
-            We are building a more structured IELTS preparation experience with clearer
-            accountability, and less wasted effort between tasks.
+            {t(landingTranslations.hero.subtitle)}
           </p>
 
           <div className="mt-4 flex flex-col items-center gap-4 sm:gap-5">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-black/50">
-              Interested?
+              {t(landingTranslations.hero.interested)}
             </span>
             <MagneticButton
               to="/student/auth"
@@ -162,7 +188,9 @@ function HeroSection() {
               <div className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-150%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(150%)]">
                 <div className="h-full w-8 bg-white/40 blur-sm" />
               </div>
-              <span className="relative text-xs sm:text-sm uppercase tracking-[0.15em] text-white">Start Now</span>
+              <span className="relative text-xs sm:text-sm uppercase tracking-[0.15em] text-white">
+                {t(landingTranslations.hero.startNow)}
+              </span>
               <ChevronRight className="relative ml-2 sm:ml-3 h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </MagneticButton>
           </div>

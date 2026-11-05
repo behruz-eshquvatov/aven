@@ -1564,6 +1564,8 @@ module.exports = {
   RESULTS_CENTER_FILTER_LABELS,
   normalizeResultsCenterFilter,
   buildTaskGroupId,
+  resolveAttemptTaskCategory,
+  resolveGroupSourceType,
   parseTaskGroupId,
   listResultsCenterGroups,
   listResultGroupAttempts,

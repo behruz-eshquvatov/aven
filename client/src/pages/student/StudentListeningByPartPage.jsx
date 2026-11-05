@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Headphones, Lock } from "lucide-react";
 import { apiRequest } from "../../lib/apiClient";
 import PracticeTipsCarousel from "../../components/student/PracticeTipsCarousel";
 import { LibraryListSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 
 function toFiniteNumber(value) {
   const numeric = Number(value);
@@ -41,15 +43,18 @@ function getGroupSortStart(group) {
 }
 
 function StudentListeningByPartPage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.listening.byPartPage;
+  const trLib = studentTranslations.listening.fullTestsPage;
+  const trStatus = studentTranslations.exam.status;
   const [groups, setGroups] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const partTips = [
-    "Treat each part as a focused mini-test and keep rhythm across all blocks.",
-    "Scan instructions first so you know the answer format before audio starts.",
-    "If one answer is missed, recover immediately and continue with the next cue.",
-  ];
+  const partTips = useMemo(
+    () => tr.tips.map((tip) => t(tip)),
+    [t, tr.tips],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -99,7 +104,7 @@ function StudentListeningByPartPage() {
           return;
         }
 
-        setError(nextError.message || "Failed to load part-by-part listening tasks.");
+        setError(nextError.message || t(trLib.loadError));
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -112,7 +117,7 @@ function StudentListeningByPartPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t, trLib.loadError]);
 
   return (
     <div className="space-y-8 pt-2 sm:pt-4">
@@ -122,7 +127,7 @@ function StudentListeningByPartPage() {
           to="/student/tests/listening"
         >
           <ChevronLeft className="h-4 w-4" />
-          Listening library
+          {t(trLib.backToLibrary)}
         </Link>
       </header>
 
@@ -161,15 +166,15 @@ function StudentListeningByPartPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-slate-900">
-                      {String(group?.testTitle || testId).trim()} - Part {partNumber}
+                      {String(group?.testTitle || testId).trim()} - {t(tr.partLabel)} {partNumber}
                     </p>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      {rangeText} | {blocksCount} block(s)
+                      {rangeText} | {blocksCount} {t(trStatus.blocks)}
                     </p>
                   </div>
                   <span className="inline-flex min-w-[6.5rem] items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
-                    Locked
+                    {t(trStatus.locked)}
                   </span>
                 </div>
               );
@@ -186,23 +191,23 @@ function StudentListeningByPartPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-base font-semibold text-slate-900">
-                    {String(group?.testTitle || testId).trim()} - Part {partNumber}
+                    {String(group?.testTitle || testId).trim()} - {t(tr.partLabel)} {partNumber}
                   </p>
                   <p className="mt-1 truncate text-xs text-slate-500">
-                    {rangeText} | {blocksCount} block(s)
+                    {rangeText} | {blocksCount} {t(trStatus.blocks)}
                   </p>
                 </div>
                 <span className="relative h-[1.1rem] min-w-[6.5rem] overflow-hidden text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
                   <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
-                    <span>Open</span>
-                    <span>Open</span>
+                    <span>{t(trStatus.open)}</span>
+                    <span>{t(trStatus.open)}</span>
                   </span>
                 </span>
               </Link>
             );
           })}
           {groups.length === 0 ? (
-            <p className="text-sm text-slate-600">No published part-by-part tasks found.</p>
+            <p className="text-sm text-slate-600">{t(tr.empty)}</p>
           ) : null}
         </section>
       ) : null}

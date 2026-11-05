@@ -1,7 +1,9 @@
 import { ArrowUpRight, Instagram, Linkedin, Youtube } from "lucide-react";
 import { Link } from "react-router-dom";
-import { brand, footerGroups, footerSocials } from "../../data/siteContent";
+import { brand, footerSocials } from "../../data/siteContent";
 import BrandLogo from "../ui/BrandLogo";
+import { useLanguage } from "../../context/LanguageContext";
+import { landingTranslations } from "../../data/translations";
 
 const socialIcons = {
   Instagram,
@@ -10,6 +12,8 @@ const socialIcons = {
 };
 
 function Footer() {
+  const { t } = useLanguage();
+
   return (
     <footer className="relative z-10 overflow-hidden border-t border-white/10 bg-[#050505] text-white">
       <div className="pointer-events-none absolute inset-0">
@@ -24,24 +28,23 @@ function Footer() {
               <BrandLogo className="h-8 w-auto" variant="white" />
             </div>
             <p className="max-w-md text-[0.98rem] leading-8 text-white/66">
-              {brand.tagline} Calm dashboards, measurable progress, and teacher support for
-              adults preparing with purpose.
+              {t(landingTranslations.footer.tagline)}
             </p>
           </div>
 
-          {footerGroups.map((group) => (
-            <div key={group.title}>
+          {landingTranslations.footer.groups.map((group, idx) => (
+            <div key={idx}>
               <p className="mb-4 text-sm font-semibold uppercase tracking-[0.22em] text-white/42">
-                {group.title}
+                {t(group.title)}
               </p>
               <div className="space-y-3">
-                {group.links.map((link) => (
+                {group.links.map((link, lIdx) => (
                   <Link
                     className="flex items-center gap-2 text-[0.98rem] text-white/66 transition hover:text-emerald-300"
-                    key={link.label}
+                    key={lIdx}
                     to={link.to}
                   >
-                    <span>{link.label}</span>
+                    <span>{t(link.label)}</span>
                     <ArrowUpRight className="h-4 w-4 opacity-50" />
                   </Link>
                 ))}
@@ -51,7 +54,7 @@ function Footer() {
 
           <div>
             <p className="mb-4 text-sm font-semibold uppercase tracking-[0.22em] text-white/42">
-              Social
+              {t(landingTranslations.footer.social)}
             </p>
             <div className="flex flex-wrap gap-3">
               {footerSocials.map((social) => {
@@ -75,8 +78,8 @@ function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/42 lg:flex-row lg:items-center lg:justify-between">
-          <p>Copyright 2026 AVEN.</p>
-          <p>Premium desktop-first IELTS preparation for serious goals.</p>
+          <p>{t(landingTranslations.footer.copyright)}</p>
+          <p>{t(landingTranslations.footer.subline)}</p>
         </div>
       </div>
     </footer>

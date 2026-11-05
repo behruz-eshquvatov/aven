@@ -104,6 +104,16 @@ export function listTeacherStudents(params = {}) {
   return apiRequest(`/teacher/students${query ? `?${query}` : ""}`);
 }
 
+export function getTeacherStudentDirectoryAttempts(studentId) {
+  return apiRequest(`/teacher/students/${encodeURIComponent(String(studentId || ""))}/attempts`);
+}
+
+export function getTeacherStudentAttemptDetail(studentId, attemptId) {
+  return apiRequest(
+    `/teacher/students/${encodeURIComponent(String(studentId || ""))}/attempts/${encodeURIComponent(String(attemptId || ""))}`,
+  );
+}
+
 export function getTeacherProfile() {
   return apiRequest("/teacher/me/profile");
 }
@@ -119,5 +129,12 @@ export function updateTeacherPassword(payload) {
   return apiRequest("/teacher/me/profile/password", {
     method: "PATCH",
     body: payload,
+  });
+}
+
+export function setStudentPhoneExemption(studentId, mode) {
+  return apiRequest(`/teacher/students/${encodeURIComponent(String(studentId || ""))}/phone-exemption`, {
+    method: "PATCH",
+    body: { mode },
   });
 }

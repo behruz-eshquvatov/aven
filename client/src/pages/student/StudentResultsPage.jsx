@@ -4,6 +4,8 @@ import { apiRequest } from "../../lib/apiClient";
 import ResultsFilterTabs from "../../components/student/results/ResultsFilterTabs";
 import ResultGroupCard from "../../components/student/results/ResultGroupCard";
 import { ResultsSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 import {
   formatCompletionDateGroup,
   getCompletionDateKey,
@@ -25,6 +27,8 @@ const HIDDEN_FILTER_KEYS = new Set([
 ]);
 
 function StudentResultsPage() {
+  const { t, language } = useLanguage();
+  const tr = studentTranslations.resultsPage;
   const [activeFilter, setActiveFilter] = useState("all");
   const [filters, setFilters] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -52,7 +56,7 @@ function StudentResultsPage() {
         if (!isMounted) {
           return;
         }
-        setErrorMessage(error?.message || "Could not load task history.");
+        setErrorMessage(error?.message || t(tr.empty.errorDefault));
         setGroups([]);
       } finally {
         if (isMounted) {
@@ -66,7 +70,7 @@ function StudentResultsPage() {
     return () => {
       isMounted = false;
     };
-  }, [activeFilter]);
+  }, [activeFilter, t, tr.empty.errorDefault]);
 
   const orderedFilters = useMemo(() => {
     const visibleFilters = (Array.isArray(filters) ? filters : []).filter(
@@ -77,14 +81,23 @@ function StudentResultsPage() {
       visibleFilters.map((item) => [String(item?.key || ""), item]),
     );
 
-    const prioritized = FILTER_ORDER.map((key) => (
-      mapByKey.get(key) || { key, label: key.toUpperCase(), count: 0 }
-    ));
-    const extras = visibleFilters.filter(
-      (item) => !FILTER_ORDER.includes(String(item?.key || "")),
-    );
+    const prioritized = FILTER_ORDER.map((key) => {
+      const existing = mapByKey.get(key);
+      const translatedLabel = tr.filterLabels[key] ? t(tr.filterLabels[key]) : undefined;
+      return (
+        existing
+          ? { ...existing, label: translatedLabel || existing.label }
+          : { key, label: translatedLabel || key.toUpperCase(), count: 0 }
+      );
+    });
+    const extras = visibleFilters
+      .filter((item) => !FILTER_ORDER.includes(String(item?.key || "")))
+      .map((item) => {
+        const translatedLabel = tr.filterLabels[item?.key] ? t(tr.filterLabels[item.key]) : undefined;
+        return translatedLabel ? { ...item, label: translatedLabel } : item;
+      });
     return [...prioritized, ...extras];
-  }, [filters]);
+  }, [filters, t, tr.filterLabels]);
 
   const groupedResults = useMemo(() => {
     const sortedGroups = [...groups].sort((first, second) => {
@@ -104,18 +117,18 @@ function StudentResultsPage() {
 
       collection.push({
         dateKey,
-        label: formatCompletionDateGroup(group?.latestSubmittedAt),
+        label: formatCompletionDateGroup(group?.latestSubmittedAt, { t, trDates: tr.dates, language }),
         groups: [group],
       });
       return collection;
     }, []);
-  }, [groups]);
+  }, [groups, t, tr.dates, language]);
 
   return (
     <div className="space-y-5">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-          Completed Tasks
+          {t(tr.header)}
         </p>
       </header>
 
@@ -138,9 +151,9 @@ function StudentResultsPage() {
       {!isLoading && !errorMessage && groups.length === 0 ? (
         <div className="space-y-3 border border-slate-200 bg-white px-5 py-8 text-center">
           <History className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="text-base font-semibold text-slate-900">No completed tasks yet</p>
+          <p className="text-base font-semibold text-slate-900">{t(tr.empty.title)}</p>
           <p className="text-sm text-slate-600">
-            Complete a task to see scores, timing, and attempt history here.
+            {t(tr.empty.description)}
           </p>
         </div>
       ) : null}

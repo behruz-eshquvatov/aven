@@ -1,3 +1,4 @@
+const { validateEmailAddress } = require("../utils/emailValidator");
 const mongoose = require("mongoose");
 const User = require("../models/userModel");
 const StudentProfile = require("../models/studentProfileModel");
@@ -918,7 +919,15 @@ async function updateMyTeacherProfile(req, res) {
 
   const previousEmail = String(user.email || "").trim().toLowerCase();
   const nextEmail = hasEmail ? String(body.email || "").trim().toLowerCase() : undefined;
-  if (hasEmail && !EMAIL_REGEX.test(nextEmail)) {
+  if (hasEmail && nextEmail !== previousEmail) {
+    const emailValidation = await validateEmailAddress(nextEmail);
+    if (!emailValidation.isValid) {
+      return res.status(400).json({
+        message: emailValidation.error,
+        errors: [emailValidation.error],
+      });
+    }
+  } else if (hasEmail && !EMAIL_REGEX.test(nextEmail)) {
     return res.status(400).json({
       message: "Please provide a valid email address.",
     });

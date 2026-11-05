@@ -39,20 +39,24 @@ function mapOrganizationForClient(organizationDoc) {
 
 async function searchOrganizations(req, res) {
   const rawQuery = normalizeOrganizationName(req.query?.q || "");
-  if (!rawQuery) {
-    return res.json({ organizations: [] });
-  }
-
   const escapedQuery = escapeRegex(rawQuery.toLowerCase());
 
-  const organizations = await Organization.aggregate([
-    {
-      $match: {
+  // Match active organizations. If rawQuery is empty, return top recent/active organizations
+  const matchStage = rawQuery
+    ? {
         status: "active",
         normalizedName: { $regex: escapedQuery },
-      },
-    },
-    {
+      }
+    : {
+        status: "active",
+      };
+
+  const pipeline = [
+    { $match: matchStage },
+  ];
+
+  if (rawQuery) {
+    pipeline.push({
       $addFields: {
         startsWithRank: {
           $cond: [
@@ -67,16 +71,22 @@ async function searchOrganizations(req, res) {
           ],
         },
       },
-    },
-    { $sort: { startsWithRank: 1, normalizedName: 1, createdAt: -1 } },
-    { $limit: ORGANIZATION_SEARCH_LIMIT },
-    { $project: { _id: 1, name: 1 } },
-  ]);
+    });
+    pipeline.push({ $sort: { startsWithRank: 1, normalizedName: 1, createdAt: -1 } });
+  } else {
+    pipeline.push({ $sort: { createdAt: -1, normalizedName: 1 } });
+  }
+
+  pipeline.push({ $limit: ORGANIZATION_SEARCH_LIMIT });
+  pipeline.push({ $project: { _id: 1, name: 1, createdAt: 1 } });
+
+  const organizations = await Organization.aggregate(pipeline);
 
   return res.json({
     organizations: organizations.map((item) => ({
       _id: String(item?._id || ""),
       name: String(item?.name || ""),
+      createdAt: item?.createdAt || null,
     })),
   });
 }

@@ -1,3 +1,6 @@
+import ExamPhoneLockPairing from "../../components/student/exam/ExamPhoneLockPairing";
+import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "../../components/student/exam/ExamResolutionBlocker";
+import { useExamDevToolsProtection } from "../../components/student/exam/useExamDevToolsProtection";
 ﻿
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -10,6 +13,9 @@ import useExamLeaveProtection from "../../hooks/useExamLeaveProtection";
 import useTextHighlighting from "../../hooks/useTextHighlighting";
 import ExamLeaveWarningModal from "../../components/student/exam/ExamLeaveWarningModal";
 import { TestPageSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
+import { enterExamFullscreen, exitExamFullscreen, isExamFullscreen } from "../../utils/fullscreen";
 
 const START_COUNTDOWN_SECONDS = 3;
 const GOOD_SCORE_THRESHOLD_PERCENT = 70;
@@ -917,6 +923,9 @@ function renderTaskContent(display, context) {
 }
 
 function StudentListeningFullTestDetailPage() {
+  const { t } = useLanguage();
+  const isResolutionInvalid = useExamScreenResolutionCheck();
+  const runnerTr = studentTranslations.exam.runner;
   const navigate = useNavigate();
   const { testId: testIdParam = "", partNumber: partNumberParam = "" } = useParams();
   const [searchParams] = useSearchParams();
@@ -947,6 +956,7 @@ function StudentListeningFullTestDetailPage() {
   const [answersByBlockId, setAnswersByBlockId] = useState({});
 
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
+  const [examSessionId] = useState(() => "listening-" + Math.random().toString(36).substring(2, 10));
   const [isCountdownRunning, setIsCountdownRunning] = useState(false);
   const [countdownValue, setCountdownValue] = useState(null);
   const [hasExamStarted, setHasExamStarted] = useState(false);
@@ -1639,7 +1649,8 @@ function StudentListeningFullTestDetailPage() {
         incorrectItems,
         forceReason: finalForceReason,
       });
-      setIsFinalModalOpen(true);
+      void exitExamFullscreen();
+    setIsFinalModalOpen(true);
     },
     [activePartNumber, finalAttemptCategory, finalSourceType, isPartMode, orderedBlocks, test?.title, testId],
   );
@@ -1749,6 +1760,13 @@ function StudentListeningFullTestDetailPage() {
 
   const isExamSessionActive = hasExamStarted && !isFinalModalOpen && !isFinalizingRef.current;
   useBodyScrollLock(isFinalModalOpen || isStartModalOpen);
+
+  useExamDevToolsProtection({
+    isActive: isExamSessionActive,
+    onDisqualify: (reason) => {
+      autoCompleteAttempt(reason || "Developer tools opened. Exam auto-completed.", "devtools-opened");
+    },
+  });
   const leaveProtection = useExamLeaveProtection({
     isEnabled: isExamSessionActive,
   });
@@ -1837,11 +1855,25 @@ function StudentListeningFullTestDetailPage() {
       forceCompleteExam("You left or refreshed the page. Test auto-completed.", "page-hide");
     };
 
+    const handleFullscreenChange = () => {
+      if (!isExamFullscreen()) {
+        forceCompleteExam("You exited full screen (F11). Test auto-completed.", "fullscreen-exit");
+      }
+    };
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
     window.addEventListener("pagehide", handlePageHide);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
       window.removeEventListener("pagehide", handlePageHide);
     };
   }, [forceCompleteExam, hasExamStarted, isFinalModalOpen]);
@@ -1859,6 +1891,8 @@ function StudentListeningFullTestDetailPage() {
     if (isCountdownRunning || !orderedBlocks.length || isFinalModalOpen) {
       return;
     }
+
+    void enterExamFullscreen();
 
     setIsCountdownRunning(true);
     setCountdownValue(START_COUNTDOWN_SECONDS);
@@ -2080,7 +2114,7 @@ function StudentListeningFullTestDetailPage() {
         {showAudioPlayingEffect ? (
           <div className="inline-flex items-end gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700">
-              Playing
+              {t(runnerTr.playing)}
             </span>
             <div className="flex h-4 items-end gap-1">
               <Motion.span
@@ -2126,7 +2160,9 @@ function StudentListeningFullTestDetailPage() {
 
       {!isLoadingTest && !isLoadingBlocks && !error && currentBlock ? (
         <>
-          {currentAudio?.exists ? (
+          {hasAttemptStarted ? (
+            <>
+              {currentAudio?.exists ? (
             <audio
               className="hidden"
               key={currentAudioRef}
@@ -2191,7 +2227,7 @@ function StudentListeningFullTestDetailPage() {
             onTouchEnd={() => handleTextSelectionToggle(instructionRef)}
             ref={instructionRef}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-300">Instruction</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-300">{t(runnerTr.instructionLabel)}</p>
             <p className="mt-3 text-base leading-8">
               {currentBlock?.instruction?.text || "No instruction."}
             </p>
@@ -2203,7 +2239,7 @@ function StudentListeningFullTestDetailPage() {
             onTouchEnd={() => handleTextSelectionToggle(taskContentRef)}
             ref={taskContentRef}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-600">Task Content</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-600">{t(runnerTr.taskContentLabel)}</p>
             <div className="mt-4">{renderTaskContent(currentBlock?.display, renderContext)}</div>
           </section>
 
@@ -2240,12 +2276,24 @@ function StudentListeningFullTestDetailPage() {
               </div>
             </section>
           ) : null}
+            </>
+          ) : (
+            <div className="min-h-[50vh] border border-dashed border-slate-200 bg-slate-50/50 flex flex-col items-center justify-center p-8 text-center">
+              <div className="h-10 w-10 border-2 border-slate-300 border-t-emerald-600 animate-spin mb-4" />
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                Full Test content is securely locked
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Scan the QR code with your phone or start the exam to unlock questions.
+              </p>
+            </div>
+          )}
         </>
       ) : null}
       {isFinalModalOpen && finalResult ? (
         <Motion.div
           animate={{ opacity: 1 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4"
           initial={{ opacity: 0 }}
           onClick={() => setIsFinalModalOpen(false)}
           role="presentation"
@@ -2258,7 +2306,7 @@ function StudentListeningFullTestDetailPage() {
             onClick={(event) => event.stopPropagation()}
             transition={{ duration: 0.32, ease: "easeOut", delay: 0.04 }}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Task Submitted</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t(runnerTr.taskSubmitted)}</p>
 
             <p
               className="my-4 text-7xl font-black tracking-tight"
@@ -2268,14 +2316,14 @@ function StudentListeningFullTestDetailPage() {
             </p>
 
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-600">
-              Score: {finalBandLabel}
+              {t(runnerTr.scoreLabel)}: {finalBandLabel}
             </p>
 
             <p className="mt-4 text-sm text-slate-600">
-              Submit a second attempt to unlock answer keys.
+              {t(runnerTr.secondAttemptNotice1)}
             </p>
             <p className="text-sm text-slate-600">
-              After your second submission, you can review the correct answers.
+              {t(runnerTr.secondAttemptNotice2)}
             </p>
 
             {finalResult.forceReason ? (
@@ -2319,7 +2367,7 @@ function StudentListeningFullTestDetailPage() {
                   onClick={handleTryAgain}
                   type="button"
                 >
-                  Try Again
+                  {t(runnerTr.tryAgain)}
                 </button>
               )}
               {shouldProceedAfterResult ? (
@@ -2328,14 +2376,14 @@ function StudentListeningFullTestDetailPage() {
                   onClick={handleFinalModalPrimaryAction}
                   type="button"
                 >
-                  Review
+                  {t(runnerTr.review)}
                 </button>
               ) : (
                 <Link
                   className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white transition hover:brightness-105"
                   to={backLink}
                 >
-                  Leave
+                  {t(studentTranslations.sidebar.nav.leave)}
                 </Link>
               )}
             </div>
@@ -2346,7 +2394,7 @@ function StudentListeningFullTestDetailPage() {
       {isStartModalOpen ? (
         <Motion.div
           animate={{ opacity: 1 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4"
           initial={{ opacity: 0 }}
           onClick={handleStartOverlayClose}
           role="presentation"
@@ -2367,35 +2415,32 @@ function StudentListeningFullTestDetailPage() {
             >
               <X className="h-4 w-4" />
             </button>
-            <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-700">
-              <AlertTriangle className="h-5 w-5" />
-            </div>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Before You Start</p>
-            <h2 className="mt-3 text-2xl font-semibold text-slate-900"><b>PAY ATTENTION !!!</b></h2>
+            <div className="pt-2"></div>
 
-            <div className="mx-auto mt-4 max-w-2xl space-y-2 text-base font-medium leading-8 text-slate-700">
-              <p>
-                As soon as you start, audio begins and cannot be paused.
-                If you switch tabs, change browser, or refresh, the test auto-submits.
-                Select text to highlight it. Select the same highlighted text again to remove highlight.
-                Press Enter to move to the next answer field.
-              </p>
-            </div>
+            <ExamPhoneLockPairing
+              sessionId={examSessionId}
+              examType="Full Listening Exam"
+              durationLabel="4 Parts"
+              onPhoneConfirmed={handleUnderstandStart}
+              onBreach={(reason) => {
+                if (hasAttemptStarted && !isResultModalOpen) {
+                  handleAutoCompleteOnTabLeave(reason || "Phone switched or left lock screen.");
+                }
+              }}
+            />
 
-            <button
-              className="mx-auto mt-6 inline-flex w-full max-w-[330px] items-center justify-center rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 px-8 py-4 text-sm font-black uppercase tracking-[0.22em] text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={isCountdownRunning || !orderedBlocks.length}
-              onClick={handleUnderstandStart}
-              type="button"
-            >
-              {isCountdownRunning && Number.isFinite(countdownValue)
-                ? `Starting in ${countdownValue}`
-                : "I Understand"}
-            </button>
+            {isCountdownRunning && Number.isFinite(countdownValue) ? (
+              <div className="mt-4 text-center">
+                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white animate-pulse">
+                  {t(studentTranslations.exam.runner.startingIn)} {countdownValue}
+                </span>
+              </div>
+            ) : null}
           </Motion.div>
         </Motion.div>
       ) : null}
 
+      {isResolutionInvalid ? <ExamResolutionBlocker /> : null}
       <ExamLeaveWarningModal
         isOpen={leaveProtection.isWarningOpen}
         isSubmitting={isRouteLeaveSubmitting}

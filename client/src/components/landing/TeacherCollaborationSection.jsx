@@ -3,6 +3,8 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import MagneticButton from "../ui/MagneticButton";
+import { useLanguage } from "../../context/LanguageContext";
+import { landingTranslations } from "../../data/translations";
 
 const teacherEvidenceRows = [
   {
@@ -67,6 +69,7 @@ const teacherCardVariants = {
 const SOLUTION_HANDLE_HEIGHT = "4.75rem";
 
 function TeacherEvidenceCard({ row, isOpen, onToggle }) {
+  const { t } = useLanguage();
   const [isHovered, setIsHovered] = useState(false);
   const cardRef = useRef(null);
 
@@ -124,10 +127,10 @@ function TeacherEvidenceCard({ row, isOpen, onToggle }) {
             }`}
         >
           <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
-            Teacher focus:
+            {t(landingTranslations.teachers.teacherFocusLabel)}
           </span>
           <h3 className="mt-4 sm:mt-5 text-[1.15rem] sm:text-[1.3rem] lg:text-[1.42rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
-            {row.title}
+            {t(row.title)}
           </h3>
         </div>
 
@@ -147,7 +150,7 @@ function TeacherEvidenceCard({ row, isOpen, onToggle }) {
               onMouseEnter={() => isDesktop && setIsHovered(true)}
               className="group/teacher-solution inline-flex w-fit cursor-pointer items-center gap-2 p-3 sm:p-4 text-sm font-semibold text-slate-950 transition duration-300 group-hover/teacher-card:text-slate-700 group-hover/teacher-solution:scale-[1.03] group-hover/teacher-solution:text-slate-700"
             >
-              <span>Platform response</span>
+              <span>{t(landingTranslations.teachers.platformResponseLabel)}</span>
               <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover/teacher-solution:translate-x-0.5 group-hover/teacher-solution:-translate-y-0.5 group-hover/teacher-solution:scale-110" />
             </span>
           </button>
@@ -157,10 +160,10 @@ function TeacherEvidenceCard({ row, isOpen, onToggle }) {
               }`}
           >
             <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400">
-              Response:
+              {t(landingTranslations.teachers.responseLabel)}
             </span>
             <p className="mt-4 sm:mt-5 text-[0.98rem] sm:text-[1.1rem] lg:text-[1.16rem] font-medium leading-7 sm:leading-8 tracking-[-0.03em] text-slate-950">
-              {row.copy}
+              {t(row.copy)}
             </p>
           </div>
         </div>
@@ -170,6 +173,7 @@ function TeacherEvidenceCard({ row, isOpen, onToggle }) {
 }
 
 function TeacherCollaborationSection() {
+  const { t } = useLanguage();
   const [openCardId, setOpenCardId] = useState(null);
 
   const handleToggle = (id) => {
@@ -189,7 +193,7 @@ function TeacherCollaborationSection() {
             >
               <span className="block h-px w-20 sm:w-28 lg:w-full bg-slate-900" />
               <p className="text-sm font-semibold tracking-[-0.03em] text-slate-950">
-                Teacher collaboration
+                {t(landingTranslations.teachers.sectionTag)}
               </p>
             </motion.div>
 
@@ -199,8 +203,11 @@ function TeacherCollaborationSection() {
               initial="initial"
               variants={fadeUpVariants}
             >
-              Built to give teachers <span className="font-light italic">evidence</span>, not
-              more guesswork.
+              {t(landingTranslations.teachers.heading.part1)}
+              <span className="font-light italic">
+                {t(landingTranslations.teachers.heading.evidence)}
+              </span>
+              {t(landingTranslations.teachers.heading.part2)}
             </motion.h2>
 
             <div className="mt-6 sm:mt-8 grid gap-6 sm:gap-8 xl:grid-cols-2">
@@ -216,9 +223,7 @@ function TeacherCollaborationSection() {
                   src={teacherIntroImages[0].src}
                 />
                 <span className="block">
-                  This platform is not meant to replace teachers or act as a full beginner
-                  learning system. It works as a serious support layer for students who already
-                  know the IELTS format and need more disciplined, measurable improvement.
+                  {t(landingTranslations.teachers.introP1)}
                 </span>
               </motion.div>
               <motion.div
@@ -233,16 +238,14 @@ function TeacherCollaborationSection() {
                   src={teacherIntroImages[1].src}
                 />
                 <span className="block">
-                  The teacher side focuses on visibility: how tasks were completed, where weak
-                  patterns repeat, how much genuine effort is being invested, and whether progress
-                  is reliable enough to trust.
+                  {t(landingTranslations.teachers.introP2)}
                 </span>
               </motion.div>
             </div>
           </div>
 
           <div className="grid gap-3 lg:grid-cols-2">
-            {teacherEvidenceRows.map((row, index) => (
+            {landingTranslations.teachers.cards.map((row, index) => (
               <motion.div
                 animate="animate"
                 custom={index}

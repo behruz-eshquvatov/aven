@@ -42,6 +42,8 @@ import {
 } from "../../components/teacher/TeacherPanelPrimitives";
 import { TimePickerField } from "../../components/ui/StyledFormControls";
 import { teacherStudents } from "../../data/teacherPanel";
+import { useLanguage } from "../../context/LanguageContext";
+import { teacherTranslations } from "../../data/teacherTranslations";
 import {
   getTeacherClassOverview,
   getTeacherClassHomeworkUnits,
@@ -518,6 +520,9 @@ function HeaderPanel({
   onOpenInviteModal,
   totalStudents,
 }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classOverview[key]?.[language] || teacherTranslations.classOverview[key]?.en;
+
   return (
     <PanelShell className="relative overflow-hidden border-slate-800/80 bg-slate-950">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_20%,rgba(56,189,248,0.18),transparent_38%),radial-gradient(circle_at_88%_12%,rgba(16,185,129,0.18),transparent_36%),linear-gradient(145deg,#020617_0%,#0b1223_55%,#111827_100%)]" />
@@ -536,17 +541,17 @@ function HeaderPanel({
             <div className="flex flex-wrap gap-3">
               <RollingHeaderAction
                 icon={ArrowUpRight}
-                label="Analyses"
+                label={t("analyses") || "Analyses"}
                 onClick={onOpenAnalysisModal}
               />
               <RollingHeaderAction
                 icon={Send}
-                label="Message"
+                label={t("message") || "Message"}
                 onClick={onOpenMessageModal}
               />
               <RollingHeaderAction
                 icon={PenSquare}
-                label="Edit class"
+                label={t("editClass") || "Edit class"}
                 onClick={onOpenEditModal}
               />
               <button
@@ -555,15 +560,15 @@ function HeaderPanel({
                 type="button"
               >
                 <Plus className="h-4 w-4" />
-                Add student
+                {t("addStudent") || "Add student"}
               </button>
             </div>
           </div>
 
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
             <div className="flex flex-wrap gap-8">
-              <SummaryChip icon={Clock3} label="Lesson time" value={classroom.startTime} />
-              <SummaryChip icon={Users2} label="Total students" value={String(totalStudents)} />
+              <SummaryChip icon={Clock3} label={t("lessonTime") || "Lesson time"} value={classroom.startTime} />
+              <SummaryChip icon={Users2} label={t("totalStudents") || "Total students"} value={String(totalStudents)} />
             </div>
           </div>
         </div>
@@ -573,6 +578,9 @@ function HeaderPanel({
 }
 
 function EditClassModal({ form, isOpen, onChange, onClose, onSubmit }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classOverview[key]?.[language] || teacherTranslations.classOverview[key]?.en;
+
   if (!isOpen) {
     return null;
   }
@@ -599,18 +607,18 @@ function EditClassModal({ form, isOpen, onChange, onClose, onSubmit }) {
           <div className="space-y-5 p-6">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-2 text-sm text-slate-600">
-                <span className="font-medium text-slate-900">Class name</span>
+                <span className="font-medium text-slate-900">{t("className") || "Class name"}</span>
                 <input
                   className="w-full border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-emerald-300"
                   name="name"
                   onChange={onChange}
-                  placeholder="Enter class name"
+                  placeholder={t("enterClassName") || "Enter class name"}
                   type="text"
                   value={form.name}
                 />
               </label>
               <label className="space-y-2 text-sm text-slate-600">
-                <span className="font-medium text-slate-900">Lesson time</span>
+                <span className="font-medium text-slate-900">{t("lessonTime") || "Lesson time"}</span>
                 <TimePickerField
                   className=""
                   name="startTime"
@@ -633,7 +641,7 @@ function EditClassModal({ form, isOpen, onChange, onClose, onSubmit }) {
                 onClick={onSubmit}
                 type="button"
               >
-                Save changes
+                {t("saveChanges") || "Save changes"}
               </button>
             </div>
           </div>
@@ -656,6 +664,9 @@ function InviteStudentModal({
   onInviteSubmit,
   registeredStudents,
 }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classOverview[key]?.[language] || teacherTranslations.classOverview[key]?.en;
+
   if (!classroom || !isOpen) {
     return null;
   }
@@ -702,7 +713,7 @@ function InviteStudentModal({
                   <input
                     className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
                     onChange={(event) => onInviteSearchChange(event.target.value)}
-                    placeholder="Search by registered email"
+                    placeholder={t("searchByRegisteredEmail") || "Search by registered email"}
                     type="text"
                     value={inviteSearch}
                   />
@@ -721,14 +732,14 @@ function InviteStudentModal({
                           >
                             <p className="text-sm font-medium">{student.email}</p>
                             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-current">
-                              Use
+                              {t("use") || "Use"}
                             </span>
                           </button>
                         ))}
                       </div>
                     ) : (
                       <div className="px-4 py-4 text-sm text-slate-500">
-                        No registered student matches this email.
+                        {t("noRegisteredStudentMatches") || "No registered student matches this email."}
                       </div>
                     )}
                   </div>
@@ -738,7 +749,7 @@ function InviteStudentModal({
 
             <div className="grid gap-4 md:grid-cols-3">
               <label className="space-y-2 text-sm text-slate-600">
-                <span className="font-medium text-slate-900">Name</span>
+                <span className="font-medium text-slate-900">{t("name") || "Name"}</span>
                 <input
                   className="w-full border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-emerald-300"
                   name="name"
@@ -752,7 +763,7 @@ function InviteStudentModal({
                 </span>
               </label>
               <label className="space-y-2 text-sm text-slate-600">
-                <span className="font-medium text-slate-900">Surname</span>
+                <span className="font-medium text-slate-900">{t("surname") || "Surname"}</span>
                 <input
                   className="w-full border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-emerald-300"
                   name="surname"
@@ -763,7 +774,7 @@ function InviteStudentModal({
                 />
               </label>
               <label className="space-y-2 text-sm text-slate-600">
-                <span className="font-medium text-slate-900">Email</span>
+                <span className="font-medium text-slate-900">{t("email") || "Email"}</span>
                 <input
                   className="w-full border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-emerald-300"
                   name="email"
@@ -853,7 +864,7 @@ function MessageClassModal({
                 type="button"
               >
                 <Send className="h-4 w-4" />
-                {isSending ? "Sending..." : "Send"}
+                {isSending ? (t("sending") || "Sending...") : (t("send") || "Send")}
               </button>
             </div>
           </div>
@@ -873,6 +884,9 @@ function AddStudentModal({
   onAddStudent,
   onClose,
 }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classOverview[key]?.[language] || teacherTranslations.classOverview[key]?.en;
+
   if (!classroom || !isOpen) {
     return null;
   }
@@ -917,7 +931,7 @@ function AddStudentModal({
               <input
                 className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
                 onChange={(event) => onSearchChange(event.target.value)}
-                placeholder="Search unassigned students"
+                placeholder={t("searchUnassignedStudents") || "Search unassigned students"}
                 type="text"
                 value={searchValue}
               />
@@ -928,7 +942,7 @@ function AddStudentModal({
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
                   Available students
                 </p>
-                <span className="text-xs text-slate-400">{filteredCandidates.length} visible</span>
+                <span className="text-xs text-slate-400">{(t("visibleCount") || "{count} visible").replace("{count}", filteredCandidates.length)}</span>
               </div>
 
               <div className="divide-y divide-slate-200/70 border border-slate-200/80 bg-white">
@@ -938,7 +952,7 @@ function AddStudentModal({
                       <div>
                         <p className="text-sm font-semibold text-slate-900">{student.name}</p>
                         <p className="mt-1 text-sm text-slate-500">
-                          {student.currentBand} current band / {student.targetBand} target
+                          {(t("currentBandTarget") || "{current} current band / {target} target").replace("{current}", student.currentBand).replace("{target}", student.targetBand)}
                         </p>
                       </div>
                       <button
@@ -947,7 +961,7 @@ function AddStudentModal({
                         type="button"
                       >
                         <Plus className="h-4 w-4" />
-                        Add
+                        {t("add") || "Add"}
                       </button>
                     </div>
                   ))
@@ -991,6 +1005,8 @@ function UnitHomeworkPanel({
   onRemoveStudent,
   onSearchChange,
 }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classOverview[key]?.[language] || teacherTranslations.classOverview[key]?.en;
   const [payload, setPayload] = useState({ selectedUnitId: "", units: [], rows: [] });
   const [isLoading, setIsLoading] = useState(true);
   const [errorText, setErrorText] = useState("");
@@ -1273,7 +1289,7 @@ function UnitHomeworkPanel({
               type="button"
             >
               <span className="truncate">
-                {selectedUnit?.title || (payload.units.length ? `Unit ${activeUnitIndex + 1}` : "No units")}
+                {selectedUnit?.title || (payload.units.length ? `Unit ${activeUnitIndex + 1}` : t("noUnits") || "No units")}
               </span>
               <ChevronDown className={`h-4 w-4 transition-transform ${isUnitMenuOpen ? "rotate-180" : ""}`} />
             </button>
@@ -1319,7 +1335,7 @@ function UnitHomeworkPanel({
             <input
               className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
               onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="Search students in this class"
+              placeholder={t("searchStudentsInClass") || "Search students in this class"}
               type="text"
               value={searchValue}
             />
@@ -1382,7 +1398,7 @@ function UnitHomeworkPanel({
             <tbody className="divide-y divide-slate-200/70 bg-white">
               {isLoading ? (
                 <tr>
-                  <td className="px-4 py-8 text-sm text-slate-500" colSpan={9}>Loading unit homework...</td>
+                  <td className="px-4 py-8 text-sm text-slate-500" colSpan={9}>{t("loadingUnitHomework") || "Loading unit homework..."}</td>
                 </tr>
               ) : errorText ? (
                 <tr>
@@ -1565,6 +1581,8 @@ function MonitoringPanel({ students, feed }) {
 }
 
 function ClassStrengthPanel({ students }) {
+  const { language = "en" } = useLanguage();
+  const t = (key) => teacherTranslations.classOverview[key]?.[language] || teacherTranslations.classOverview[key]?.en;
   const metrics = CLASS_SKILL_AREAS.map((area) => ({
     ...area,
     strugglingCount: 0,
@@ -1610,11 +1628,11 @@ function ClassStrengthPanel({ students }) {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-semibold text-slate-950">{area.label}</p>
-                          {isStrongest ? <StatusBadge tone="emerald">Strongest</StatusBadge> : null}
-                          {isWeakest ? <StatusBadge tone="rose">Weakest</StatusBadge> : null}
+                          {isStrongest ? <StatusBadge tone="emerald">{t("strongest") || "Strongest"}</StatusBadge> : null}
+                          {isWeakest ? <StatusBadge tone="rose">{t("weakest") || "Weakest"}</StatusBadge> : null}
                         </div>
                         <p className="mt-1 text-sm text-slate-600">
-                          {area.strugglingCount} students flag this as a weak area
+                          {(t("studentsFlagWeak") || "{count} students flag this as a weak area").replace("{count}", area.strugglingCount)}
                         </p>
                       </div>
                     </div>

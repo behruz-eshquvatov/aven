@@ -6,6 +6,8 @@ import ActiveAttemptSummary from "../../components/student/results/ActiveAttempt
 import AttemptHistoryTable from "../../components/student/results/AttemptHistoryTable";
 import BreakdownTable from "../../components/student/results/BreakdownTable";
 import { ResultsSkeleton } from "../../components/ui/Skeleton";
+import { useLanguage } from "../../context/LanguageContext";
+import { studentTranslations } from "../../data/studentTranslations";
 import {
   buildResultsAttemptRoute,
   decodeRouteValue,
@@ -69,6 +71,8 @@ function formatWeakAreaLabel(value) {
 }
 
 function StudentTaskResultHistoryPage() {
+  const { t } = useLanguage();
+  const tr = studentTranslations.resultsPage.historyPage;
   const navigate = useNavigate();
   const {
     taskType: taskTypeParam = "",
@@ -290,10 +294,10 @@ function StudentTaskResultHistoryPage() {
           to="/student/results"
         >
           <ArrowLeft className="h-4 w-4" />
-          Results center
+          {t(tr.backToResults)}
         </Link>
         <h1 className="text-3xl font-semibold text-slate-900">
-          {taskGroup?.readableTitle || "Task attempt history"}
+          {taskGroup?.readableTitle || t(tr.attemptHistory)}
         </h1>
       </header>
 
@@ -376,14 +380,14 @@ function StudentTaskResultHistoryPage() {
           {weakAreas.length > 0 ? (
             <section className="space-y-2 rounded-none border border-slate-200 bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                Areas With Most Errors
+                {t(tr.weakAreas)}
               </p>
               <div className="overflow-x-auto border border-slate-200">
                 <table className="min-w-full border-collapse text-left text-sm">
                   <thead className="bg-slate-50 text-xs uppercase tracking-[0.14em] text-slate-500">
                     <tr>
-                      <th className="border-b border-r border-slate-200 px-3 py-3 font-semibold">Question Type</th>
-                      <th className="border-b border-slate-200 px-3 py-3 text-center font-semibold">Questions Missed</th>
+                      <th className="border-b border-r border-slate-200 px-3 py-3 font-semibold">{t(tr.questionType)}</th>
+                      <th className="border-b border-slate-200 px-3 py-3 text-center font-semibold">{t(tr.questionsMissed)}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -409,14 +413,14 @@ function StudentTaskResultHistoryPage() {
           {displayedAnswerItems.length > 0 ? (
             <section className="space-y-2 rounded-none border border-slate-200 bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                {isReadingFull && answerItems.length > 0 ? "Answers" : "Incorrect Answers"}
+                {isReadingFull && answerItems.length > 0 ? t(tr.answers) : t(tr.incorrectAnswers)}
               </p>
               {isReadingFull ? (
                 <div className="space-y-3 grid grid-cols-3 gap-3">
                   {readingAnswerGroups.map((group) => (
                     <article key={`passage-${group.passageNumber}`}>
                       <p className="mt-3 mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                        Passage {group.passageNumber}
+                        {t(tr.passage)} {group.passageNumber}
                       </p>
                       <div className="grid gap-2 grid-cols-1">
                         {group.items.map((item) => (
@@ -446,11 +450,11 @@ function StudentTaskResultHistoryPage() {
                         Q{Number(item?.questionNumber || "?")}
                       </p>
                       {item?.studentAnswer ? (
-                        <p className="mt-1 text-xs text-slate-600">Your answer: {item.studentAnswer}</p>
+                        <p className="mt-1 text-xs text-slate-600">{t(tr.yourAnswer)} {item.studentAnswer}</p>
                       ) : null}
                       {Array.isArray(item?.acceptedAnswers) && item.acceptedAnswers.length > 0 ? (
                         <p className="mt-1 text-xs text-slate-600">
-                          Expected: {item.acceptedAnswers.join(", ")}
+                          {t(tr.expected)} {item.acceptedAnswers.join(", ")}
                         </p>
                       ) : null}
                     </article>
@@ -467,7 +471,7 @@ function StudentTaskResultHistoryPage() {
           />
 
           <section className="rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-            Latest completion: {formatDateTime(activeAttempt?.submittedAt)}. Time spent:{" "}
+            {t(tr.latestCompletionPrefix)} {formatDateTime(activeAttempt?.submittedAt)}. {t(tr.timeSpentPrefix)}{" "}
             {formatSeconds(activeAttempt?.totalTimeSpentSeconds)}.
           </section>
         </>
