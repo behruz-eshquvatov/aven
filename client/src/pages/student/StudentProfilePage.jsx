@@ -12,6 +12,8 @@ import {
   leaveMyClass,
   updateMyPassword,
   updateMyProfile,
+  requestChangeEmailOtp,
+  verifyChangeEmailOtp,
 } from "../../services/studentService";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -178,6 +180,10 @@ function StudentProfilePage() {
 
   const [nameInput, setNameInput] = useState(defaultProfile.fullName);
   const [emailInput, setEmailInput] = useState(defaultProfile.email);
+  const [emailPasswordInput, setEmailPasswordInput] = useState("");
+  const [emailOtpCode, setEmailOtpCode] = useState("");
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [devOtpCode, setDevOtpCode] = useState("");
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -291,12 +297,7 @@ function StudentProfilePage() {
       }
       payload.fullName = trimmedName;
     } else if (fieldKey === "email") {
-      const trimmedEmail = String(emailInput || "").trim().toLowerCase();
-      if (!EMAIL_REGEX.test(trimmedEmail)) {
-        setModalError("Please provide a valid email address.");
-        return;
-      }
-      payload.email = trimmedEmail;
+      return;
     } else {
       return;
     }
@@ -362,6 +363,71 @@ function StudentProfilePage() {
     }
   }, [loadProfile, passwordForm.confirmNewPassword, passwordForm.currentPassword, passwordForm.newPassword]);
 
+
+  const handleRequestEmailOtp = useCallback(async (event) => {
+    if (event) event.preventDefault();
+    setModalError("");
+    const trimmedEmail = String(emailInput || "").trim().toLowerCase();
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setModalError("Please provide a valid email address.");
+      return;
+    }
+    if (trimmedEmail === String(profile.email || "").trim().toLowerCase()) {
+      setModalError("New email must be different from current email.");
+      return;
+    }
+    if (!emailPasswordInput) {
+      setModalError("Please enter your current password to authorize this change.");
+      return;
+    }
+
+    setSavingField("email");
+    try {
+      const res = await requestChangeEmailOtp({
+        nextEmail: trimmedEmail,
+        currentPassword: emailPasswordInput,
+      });
+      setEmailOtpSent(true);
+      if (res.devOtpCode) {
+        setDevOtpCode(res.devOtpCode);
+      }
+      setSuccessMessage("Verification code sent to your new email address.");
+    } catch (err) {
+      setModalError(err.message || "Failed to request email change code.");
+    } finally {
+      setSavingField("");
+    }
+  }, [emailInput, emailPasswordInput, profile.email]);
+
+  const handleVerifyEmailOtp = useCallback(async (event) => {
+    if (event) event.preventDefault();
+    setModalError("");
+    const trimmedEmail = String(emailInput || "").trim().toLowerCase();
+    const code = String(emailOtpCode || "").trim();
+
+    if (!code || code.length !== 6) {
+      setModalError("Please enter the complete 6-digit verification code.");
+      return;
+    }
+
+    setSavingField("email");
+    try {
+      const res = await verifyChangeEmailOtp({
+        nextEmail: trimmedEmail,
+        code,
+      });
+      const nextProfile = res?.profile ? { ...defaultProfile, ...res.profile } : profile;
+      setProfile(nextProfile);
+      syncStoredUser(nextProfile);
+      closeModal();
+      setSuccessMessage("Email address successfully updated and verified.");
+    } catch (err) {
+      setModalError(err.message || "Invalid or expired verification code.");
+    } finally {
+      setSavingField("");
+    }
+  }, [closeModal, emailInput, emailOtpCode, profile, syncStoredUser]);
+
   const handleRequestSaveField = useCallback((fieldKey) => {
     setModalError("");
     if (fieldKey === "fullName") {
@@ -383,20 +449,7 @@ function StudentProfilePage() {
     }
 
     if (fieldKey === "email") {
-      const trimmedEmail = String(emailInput || "").trim().toLowerCase();
-      if (!EMAIL_REGEX.test(trimmedEmail)) {
-        setModalError("Please provide a valid email address.");
-        return;
-      }
-      if (trimmedEmail === String(profile.email || "").trim().toLowerCase()) {
-        closeModal();
-        return;
-      }
-      setConfirmUpdateState({
-        type: "email",
-        title: t(profileDict.confirmModals.updateEmail.title),
-        message: `${t(profileDict.confirmModals.updateEmail.message)} ("${trimmedEmail}")`,
-      });
+      handleRequestEmailOtp();
       return;
     }
   }, [closeModal, emailInput, nameInput, profile.email, profile.fullName, profileDict, t]);
@@ -628,32 +681,115 @@ function StudentProfilePage() {
       </ExamPopup>
 
       <ExamPopup isOpen={activeModal === "email"} maxWidthClass="max-w-lg" onClose={closeModal}>
-        <form
-          className="space-y-4 text-left"
-          onSubmit={(event) => {
-            event.preventDefault();
-            handleRequestSaveField("email");
-          }}
-        >
-          <ModalHeader
-            title={t(profileDict.fields.email.changeModalTitle)}
-            description={t(profileDict.fields.email.changeModalDesc)}
-          />
-          <input
-            autoFocus
-            className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
-            maxLength={160}
-            onChange={(event) => setEmailInput(event.target.value)}
-            placeholder={t(profileDict.fields.email.placeholder)}
-            type="email"
-            value={emailInput}
-          />
-          {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
-          <ModalActions
-            isSaving={savingField === "email"}
-            onCancel={closeModal}
-          />
-        </form>
+        {!emailOtpSent ? (
+          <form className="space-y-4 text-left" onSubmit={handleRequestEmailOtp}>
+            <ModalHeader
+              title={t(profileDict.fields.email.changeModalTitle)}
+              description="Enter your new email address and confirm with your current account password to receive a 6-digit verification code."
+            />
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
+                New Email Address
+              </label>
+              <input
+                autoFocus
+                className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-400"
+                maxLength={160}
+                onChange={(event) => setEmailInput(event.target.value)}
+                placeholder={t(profileDict.fields.email.placeholder)}
+                type="email"
+                value={emailInput}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
+                Current Password (Re-authentication)
+              </label>
+              <input
+                className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-400"
+                onChange={(event) => setEmailPasswordInput(event.target.value)}
+                placeholder="Enter current password"
+                type="password"
+                value={emailPasswordInput}
+                required
+              />
+            </div>
+            {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={closeModal}
+                className="px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <MagneticButton
+                type="submit"
+                className="rounded-full"
+                innerClassName="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm"
+              >
+                <span>{savingField === "email" ? "Sending Code..." : "Send Verification Code"}</span>
+              </MagneticButton>
+            </div>
+          </form>
+        ) : (
+          <form className="space-y-4 text-left" onSubmit={handleVerifyEmailOtp}>
+            <ModalHeader
+              title="Enter Verification Code"
+              description={`We sent a 6-digit verification code to ${emailInput}. Enter it below to complete updating your email.`}
+            />
+            {devOtpCode ? (
+              <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-mono">
+                Development Code: <strong>{devOtpCode}</strong>
+              </div>
+            ) : null}
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
+                6-Digit Code
+              </label>
+              <input
+                autoFocus
+                className="w-full text-center text-2xl font-mono tracking-[0.3em] font-bold rounded-none border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500"
+                maxLength={6}
+                onChange={(event) => setEmailOtpCode(event.target.value.replace(/\D/g, ""))}
+                placeholder="••••••"
+                type="text"
+                value={emailOtpCode}
+                required
+              />
+            </div>
+            {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
+            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmailOtpSent(false);
+                  setModalError("");
+                }}
+                className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800"
+              >
+                Change Email / Resend
+              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800"
+                >
+                  Cancel
+                </button>
+                <MagneticButton
+                  type="submit"
+                  className="rounded-full"
+                  innerClassName="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm"
+                >
+                  <span>{savingField === "email" ? "Verifying..." : "Verify & Save"}</span>
+                </MagneticButton>
+              </div>
+            </div>
+          </form>
+        )}
       </ExamPopup>
 
       <ExamPopup isOpen={activeModal === "password"} maxWidthClass="max-w-2xl" onClose={closeModal}>

@@ -1,6 +1,9 @@
 const { validateEmailAddress } = require("../utils/emailValidator");
+const { sendOtpVerificationEmail } = require("../services/emailService");
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const StudentProfile = require("../models/studentProfileModel");
+const EmailOtp = require("../models/emailOtpModel");
 const StudentDailyTasks = require("../models/studentDailyTasksModel");
 const StudentAnalytics = require("../models/studentAnalyticsModel");
 const ListeningTest = require("../models/listeningTestModel");
@@ -71,6 +74,15 @@ const RESULTS_CATEGORY_LABELS = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 const PROFILE_BIO_MAX_LENGTH = 300;
+
+function generateSixDigitOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function hashOtpCode(code) {
+  return crypto.createHash("sha256").update(String(code).trim()).digest("hex");
+}
+
 
 function respondResultsCenterError(res, error, fallbackMessage = "Could not load results data.") {
   const statusCode = Number.isFinite(Number(error?.httpStatus))
@@ -2621,9 +2633,170 @@ async function listStudents(req, res) {
   return res.json({ students });
 }
 
+
+async function requestChangeEmail(req, res) {
+  const body = req.body || {};
+  const currentPassword = String(body.currentPassword || "");
+  const nextEmail = normalizeStudentId(body.nextEmail || body.email);
+
+  if (!currentPassword) {
+    return res.status(400).json({
+      message: "Please enter your current password to change your email.",
+    });
+  }
+
+  if (!nextEmail || !EMAIL_REGEX.test(nextEmail)) {
+    return res.status(400).json({
+      message: "Please provide a valid email address.",
+    });
+  }
+
+  const emailValidation = await validateEmailAddress(nextEmail);
+  if (!emailValidation.isValid) {
+    return res.status(400).json({
+      message: emailValidation.error,
+      errors: [emailValidation.error],
+    });
+  }
+
+  const user = await User.findById(req.auth.userId).select("+password");
+  if (!user || !user.isActive) {
+    return res.status(404).json({ message: "User not found." });
+  }
+
+  const isPasswordValid = await user.comparePassword(currentPassword);
+  if (!isPasswordValid) {
+    return res.status(401).json({
+      message: "Incorrect current password. Re-authentication failed.",
+    });
+  }
+
+  const currentEmail = normalizeStudentId(user.email);
+  if (nextEmail === currentEmail) {
+    return res.status(400).json({
+      message: "New email must be different from current email.",
+    });
+  }
+
+  const existing = await User.findOne({ email: nextEmail, _id: { $ne: user._id } }).select("_id").lean();
+  if (existing) {
+    return res.status(409).json({
+      message: "This email is already registered by another account.",
+    });
+  }
+
+  const otpCode = generateSixDigitOtp();
+  const codeHash = hashOtpCode(otpCode);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+  await EmailOtp.deleteMany({ userId: user._id, type: "email_change" });
+  await EmailOtp.create({
+    email: nextEmail,
+    codeHash,
+    type: "email_change",
+    userId: user._id,
+    expiresAt,
+  });
+
+  const delivery = await sendOtpVerificationEmail({
+    to: nextEmail,
+    code: otpCode,
+    type: "email_change",
+    expiresMinutes: 10,
+  });
+
+  console.info(`[student] Email change OTP generated for user ${user._id} to new email ${nextEmail}: ${otpCode}`);
+
+  return res.status(200).json({
+    message: "Verification code sent to your new email address.",
+    nextEmail,
+    deliverySent: delivery.sent,
+    ...(!delivery.sent || process.env.NODE_ENV !== "production" ? { devOtpCode: otpCode } : {}),
+  });
+}
+
+async function verifyChangeEmailOtp(req, res) {
+  const body = req.body || {};
+  const nextEmail = normalizeStudentId(body.nextEmail || body.email);
+  const code = String(body.code || "").trim();
+
+  if (!nextEmail || !code) {
+    return res.status(400).json({
+      message: "Provide new email and 6-digit verification code.",
+    });
+  }
+
+  const user = await User.findById(req.auth.userId);
+  if (!user || !user.isActive) {
+    return res.status(404).json({ message: "User not found." });
+  }
+
+  const otpRecord = await EmailOtp.findOne({
+    userId: user._id,
+    email: nextEmail,
+    type: "email_change",
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!otpRecord) {
+    return res.status(400).json({
+      message: "Verification code has expired or was not requested. Please try again.",
+    });
+  }
+
+  if (otpRecord.attempts >= 5) {
+    await EmailOtp.deleteOne({ _id: otpRecord._id });
+    return res.status(429).json({
+      message: "Too many failed attempts. Please request a new code.",
+    });
+  }
+
+  const codeHash = hashOtpCode(code);
+  if (codeHash !== otpRecord.codeHash) {
+    otpRecord.attempts += 1;
+    await otpRecord.save();
+    return res.status(400).json({
+      message: "Invalid verification code. Please check and try again.",
+    });
+  }
+
+  // Double check existing
+  const conflict = await User.findOne({ email: nextEmail, _id: { $ne: user._id } }).select("_id").lean();
+  if (conflict) {
+    return res.status(409).json({
+      message: "This email is already registered by another account.",
+    });
+  }
+
+  const previousEmail = normalizeStudentId(user.email);
+  user.email = nextEmail;
+  await user.save();
+
+  const profile = await ensureStudentProfileForUser(user.toObject());
+  const profileDoc = await StudentProfile.findById(profile._id);
+  if (profileDoc) {
+    profileDoc.email = nextEmail;
+    profileDoc.studentId = nextEmail;
+    await profileDoc.save();
+  }
+
+  await syncStudentEmailReferences(String(user._id), previousEmail, nextEmail);
+  await EmailOtp.deleteOne({ _id: otpRecord._id });
+
+  const refreshedUser = await User.findById(user._id).lean();
+  const refreshedProfile = await ensureStudentProfileForUser(refreshedUser);
+
+  return res.status(200).json({
+    message: "Email address successfully updated and verified.",
+    profile: buildMyStudentProfileResponse(refreshedUser, refreshedProfile),
+  });
+}
+
 module.exports = {
   getMyStudentProfile,
   updateMyAccountProfile,
+  requestChangeEmail,
+  verifyChangeEmailOtp,
   updateMyAccountPassword,
   getStudentProfile,
   updateStudentProfile,

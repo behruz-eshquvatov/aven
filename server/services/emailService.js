@@ -46,31 +46,8 @@ function isEmailDeliveryConfigured() {
   return Boolean(getResendClient() || getSmtpConfig());
 }
 
-async function sendPasswordResetEmail({ to, resetUrl, role, expiresAt }) {
-  const roleLabel = role === "teacher" ? "teacher" : "student";
-  const expiresLabel = expiresAt ? new Date(expiresAt).toLocaleString("en-US") : "soon";
-  const subject = "Reset your IELTS Platform password";
-  const textContent = [
-    `Use this link to reset your ${roleLabel} password:`,
-    resetUrl,
-    "",
-    `This link expires at ${expiresLabel}.`,
-    "If you did not request this reset, you can ignore this email.",
-  ].join("\n");
-  const htmlContent = `
-    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#0f172a;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff">
-      <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin-bottom:16px">Reset your password</h2>
-      <p style="font-size:15px;color:#334155;margin-bottom:24px">Use the button below to reset your ${roleLabel} password on AVEN:</p>
-      <div style="margin:24px 0">
-        <a href="${resetUrl}" style="background:#10b981;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;display:inline-block">Reset Password</a>
-      </div>
-      <p style="font-size:13px;color:#64748b;margin-top:24px;word-break:break-all">Or copy and paste this URL into your browser:<br><a href="${resetUrl}" style="color:#10b981">${resetUrl}</a></p>
-      <hr style="border:none;border-top:1px solid #f1f5f9;margin:24px 0">
-      <p style="font-size:12px;color:#94a3b8">This link expires at ${expiresLabel}. If you did not request this reset, you can safely ignore this email.</p>
-    </div>
-  `;
-
-  // Priority 1: Use Resend HTTPS API (Reliable across all cloud providers)
+async function sendEmailMessage({ to, subject, text, html }) {
+  // Priority 1: Use Resend HTTPS API (Reliable across cloud providers and residential ISPs)
   const resend = getResendClient();
   if (resend) {
     try {
@@ -79,8 +56,8 @@ async function sendPasswordResetEmail({ to, resetUrl, role, expiresAt }) {
         from,
         to,
         subject,
-        text: textContent,
-        html: htmlContent,
+        text,
+        html,
       });
 
       if (res.error) {
@@ -91,7 +68,7 @@ async function sendPasswordResetEmail({ to, resetUrl, role, expiresAt }) {
         };
       }
 
-      console.info(`[resend] Password reset email sent to ${to} (id: ${res.data?.id})`);
+      console.info(`[resend] Email sent to ${to} (id: ${res.data?.id})`);
       return {
         sent: true,
         reason: "",
@@ -114,22 +91,111 @@ async function sendPasswordResetEmail({ to, resetUrl, role, expiresAt }) {
     };
   }
 
-  const transporter = nodemailer.createTransport(smtpConfig);
-  await transporter.sendMail({
-    from: getMailFrom(),
+  try {
+    const transporter = nodemailer.createTransport(smtpConfig);
+    await transporter.sendMail({
+      from: getMailFrom(),
+      to,
+      subject,
+      text,
+      html,
+    });
+
+    return {
+      sent: true,
+      reason: "",
+    };
+  } catch (smtpErr) {
+    console.error("[smtp error]", smtpErr.message);
+    return {
+      sent: false,
+      reason: smtpErr.message,
+    };
+  }
+}
+
+async function sendOtpVerificationEmail({ to, code, type = "registration", expiresMinutes = 10 }) {
+  const isRegistration = type === "registration";
+  const subject = isRegistration
+    ? `${code} is your AVEN verification code`
+    : `${code} is your AVEN email change verification code`;
+
+  const title = isRegistration
+    ? "Verify your email to complete registration"
+    : "Confirm your email address change";
+
+  const description = isRegistration
+    ? "Use the 6-digit verification code below to verify your account on AVEN IELTS platform:"
+    : "Use the 6-digit verification code below to confirm updating your account email on AVEN:";
+
+  const textContent = [
+    title,
+    "",
+    `Your verification code is: ${code}`,
+    "",
+    `This code will expire in ${expiresMinutes} minutes.`,
+    "If you did not request this code, you can safely ignore this email.",
+  ].join("\n");
+
+  const htmlContent = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #0f172a; max-width: 520px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; background: #ffffff;">
+      <div style="margin-bottom: 24px; text-align: center;">
+        <span style="font-size: 20px; font-weight: 800; letter-spacing: 0.18em; color: #0f172a; text-transform: uppercase;">AVEN</span>
+      </div>
+      <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; text-transform: uppercase; letter-spacing: 0.08em; text-align: center; margin-bottom: 12px;">${title}</h2>
+      <p style="font-size: 14px; color: #475569; text-align: center; margin-bottom: 28px;">${description}</p>
+      
+      <div style="background: #f8fafc; border: 1px dashed #cbd5e1; padding: 20px; text-align: center; margin-bottom: 28px;">
+        <span style="font-size: 32px; font-weight: 800; letter-spacing: 0.28em; color: #059669; font-family: monospace;">${code}</span>
+      </div>
+      
+      <p style="font-size: 12px; color: #64748b; text-align: center; margin-bottom: 8px;">This code expires in <strong>${expiresMinutes} minutes</strong>.</p>
+      <p style="font-size: 11px; color: #94a3b8; text-align: center; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 16px;">If you did not request this verification code, please ignore this email.</p>
+    </div>
+  `;
+
+  return sendEmailMessage({
     to,
     subject,
     text: textContent,
     html: htmlContent,
   });
+}
 
-  return {
-    sent: true,
-    reason: "",
-  };
+async function sendPasswordResetEmail({ to, resetUrl, role, expiresAt }) {
+  const roleLabel = role === "teacher" ? "teacher" : "student";
+  const expiresLabel = expiresAt ? new Date(expiresAt).toLocaleString("en-US") : "soon";
+  const subject = "Reset your IELTS Platform password";
+  const textContent = [
+    `Use this link to reset your ${roleLabel} password:`,
+    resetUrl,
+    "",
+    `This link expires at ${expiresLabel}.`,
+    "If you did not request this reset, you can ignore this email.",
+  ].join("\n");
+  const htmlContent = `
+    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#0f172a;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;background:#ffffff">
+      <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin-bottom:16px">Reset your password</h2>
+      <p style="font-size:15px;color:#334155;margin-bottom:24px">Use the button below to reset your ${roleLabel} password on AVEN:</p>
+      <div style="margin:24px 0">
+        <a href="${resetUrl}" style="background:#10b981;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;display:inline-block">Reset Password</a>
+      </div>
+      <p style="font-size:13px;color:#64748b;margin-top:24px;word-break:break-all">Or copy and paste this URL into your browser:<br><a href="${resetUrl}" style="color:#10b981">${resetUrl}</a></p>
+      <hr style="border:none;border-top:1px solid #f1f5f9;margin:24px 0">
+      <p style="font-size:12px;color:#94a3b8">This link expires at ${expiresLabel}. If you did not request this reset, you can safely ignore this email.</p>
+    </div>
+  `;
+
+  return sendEmailMessage({
+    to,
+    subject,
+    text: textContent,
+    html: htmlContent,
+  });
 }
 
 module.exports = {
   isEmailDeliveryConfigured,
+  sendOtpVerificationEmail,
   sendPasswordResetEmail,
 };

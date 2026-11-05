@@ -6,10 +6,12 @@ const User = require("../models/userModel");
 const { Organization } = require("../models/organizationModel");
 const StudentProfile = require("../models/studentProfileModel");
 const StudentAnalytics = require("../models/studentAnalyticsModel");
+const EmailOtp = require("../models/emailOtpModel");
 const { studentAnalyticsSeed } = require("../data/studentSeedData");
 const {
   isEmailDeliveryConfigured,
   sendPasswordResetEmail,
+  sendOtpVerificationEmail,
 } = require("../services/emailService");
 const {
   signAccessToken,
@@ -22,6 +24,15 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 const PASSWORD_RESET_TOKEN_BYTES = 32;
 const PASSWORD_RESET_TTL_MINUTES = Number.parseInt(process.env.PASSWORD_RESET_TTL_MINUTES || "30", 10);
+
+
+function generateSixDigitOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function hashOtpCode(code) {
+  return crypto.createHash("sha256").update(String(code).trim()).digest("hex");
+}
 
 function sanitizeUser(userDoc) {
   return {
@@ -547,8 +558,195 @@ async function checkEmail(req, res) {
   });
 }
 
+
+async function startRegister(req, res) {
+  const body = req.body || {};
+  const errors = validateRegisterInput(body);
+
+  if (errors.length) {
+    return res.status(400).json({
+      message: "Validation failed.",
+      errors,
+    });
+  }
+
+  const email = String(body.email).toLowerCase().trim();
+  const emailValidation = await validateEmailAddress(email);
+  if (!emailValidation.isValid) {
+    return res.status(400).json({
+      message: emailValidation.error,
+      errors: [emailValidation.error],
+      suggestion: emailValidation.suggestion || null,
+    });
+  }
+
+  const existingUser = await User.findOne({ email }).lean();
+  if (existingUser) {
+    return res.status(409).json({
+      message: "This email is already registered.",
+    });
+  }
+
+  let organizationDoc = null;
+  if (body.role === "teacher") {
+    const organizationId = String(body.organizationId || "").trim();
+    organizationDoc = await Organization.findOne({
+      _id: organizationId,
+      status: "active",
+    }).lean();
+
+    if (!organizationDoc) {
+      return res.status(400).json({
+        message: "Please select a valid organization from the list.",
+        errors: ["Please select a valid organization from the list."],
+      });
+    }
+  }
+
+  const otpCode = generateSixDigitOtp();
+  const codeHash = hashOtpCode(otpCode);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+  // Hash password before storing temporarily in pending registration
+  const passwordHash = await bcrypt.hash(body.password, 12);
+
+  await EmailOtp.deleteMany({ email, type: "registration" });
+  await EmailOtp.create({
+    email,
+    codeHash,
+    type: "registration",
+    registrationData: {
+      fullName: body.fullName.trim(),
+      email,
+      passwordHash,
+      role: body.role,
+      organization: body.role === "teacher" ? String(organizationDoc?.name || "") : "",
+      organizationId: body.role === "teacher" ? organizationDoc?._id : null,
+      organizationName: body.role === "teacher" ? String(organizationDoc?.name || "") : "",
+      rememberMe: body.rememberMe !== false,
+    },
+    expiresAt,
+  });
+
+  const delivery = await sendOtpVerificationEmail({
+    to: email,
+    code: otpCode,
+    type: "registration",
+    expiresMinutes: 10,
+  });
+
+  console.info(`[auth] Registration OTP generated for ${email}: ${otpCode}`);
+
+  return res.status(200).json({
+    message: "Verification code sent to your email.",
+    email,
+    deliverySent: delivery.sent,
+    ...(!delivery.sent || process.env.NODE_ENV !== "production" ? { devOtpCode: otpCode } : {}),
+  });
+}
+
+async function verifyRegisterOtp(req, res) {
+  const body = req.body || {};
+  const email = String(body.email || "").toLowerCase().trim();
+  const code = String(body.code || "").trim();
+
+  if (!email || !code) {
+    return res.status(400).json({
+      message: "Provide both email and 6-digit verification code.",
+    });
+  }
+
+  const otpRecord = await EmailOtp.findOne({
+    email,
+    type: "registration",
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!otpRecord) {
+    return res.status(400).json({
+      message: "Verification code has expired or was not requested. Please try again.",
+    });
+  }
+
+  if (otpRecord.attempts >= 5) {
+    await EmailOtp.deleteOne({ _id: otpRecord._id });
+    return res.status(429).json({
+      message: "Too many failed attempts. Please request a new code.",
+    });
+  }
+
+  const codeHash = hashOtpCode(code);
+  if (codeHash !== otpRecord.codeHash) {
+    otpRecord.attempts += 1;
+    await otpRecord.save();
+    return res.status(400).json({
+      message: "Invalid verification code. Please check and try again.",
+    });
+  }
+
+  const regData = otpRecord.registrationData;
+  if (!regData) {
+    return res.status(400).json({
+      message: "Registration data missing. Please start registration again.",
+    });
+  }
+
+  // Create real user
+  const user = new User({
+    fullName: regData.fullName,
+    email: regData.email,
+    password: "temporary-prehashed",
+    role: regData.role,
+    organization: regData.organization || "",
+    organizationId: regData.organizationId || null,
+    organizationName: regData.organizationName || "",
+  });
+
+  // Assign pre-hashed password directly without rehashing
+  user.password = regData.passwordHash;
+  await user.save();
+
+  if (user.role === "student") {
+    const starterProfile = buildDefaultStudentProfile(user);
+    const starterAnalytics = {
+      studentId: starterProfile.studentId,
+      ranges: cloneSeed(studentAnalyticsSeed.ranges),
+      heatmap: {
+        months: [],
+        activityData: [],
+      },
+      studyActivity: {
+        entries: [],
+      },
+    };
+
+    await StudentProfile.updateOne(
+      { studentId: starterProfile.studentId },
+      { $setOnInsert: starterProfile },
+      { upsert: true },
+    );
+
+    await StudentAnalytics.updateOne(
+      { studentId: starterProfile.studentId },
+      { $setOnInsert: starterAnalytics },
+      { upsert: true },
+    );
+  }
+
+  // Clean up used OTP
+  await EmailOtp.deleteOne({ _id: otpRecord._id });
+
+  const session = await issueSession(res, user, { rememberMe: regData.rememberMe });
+  return res.status(201).json({
+    message: "Account created and verified successfully.",
+    ...session,
+  });
+}
+
 module.exports = {
   register,
+  startRegister,
+  verifyRegisterOtp,
   login,
   forgotPassword,
   verifyResetPasswordToken,

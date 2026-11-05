@@ -109,6 +109,22 @@ export async function getMyProfile(options = {}) {
   );
 }
 
+export async function requestChangeEmailOtp(payload) {
+  return apiRequest("/students/me/profile/email/request-otp", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function verifyChangeEmailOtp(payload) {
+  const response = await apiRequest("/students/me/profile/email/verify-otp", {
+    method: "POST",
+    body: payload,
+  });
+  invalidateCache("student:profile");
+  return response;
+}
+
 export async function updateMyProfile(payload) {
   const response = await apiRequest("/students/me/profile", {
     method: "PATCH",

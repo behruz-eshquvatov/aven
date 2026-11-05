@@ -123,6 +123,20 @@ export const authApi = {
       auth: false,
     });
   },
+  startRegister(payload) {
+    return apiRequest("/auth/register/start", {
+      method: "POST",
+      body: payload,
+      auth: false,
+    });
+  },
+  verifyRegisterOtp(payload) {
+    return apiRequest("/auth/register/verify-otp", {
+      method: "POST",
+      body: payload,
+      auth: false,
+    });
+  },
   register(payload) {
     return apiRequest("/auth/register", {
       method: "POST",

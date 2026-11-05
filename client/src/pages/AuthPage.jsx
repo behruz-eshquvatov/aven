@@ -151,6 +151,9 @@ function AuthPage() {
   const [sendStudyTips, setSendStudyTips] = useState(false);
   const [status, setStatus] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signupOtpPending, setSignupOtpPending] = useState(false);
+  const [signupOtpCode, setSignupOtpCode] = useState("");
+  const [devOtpCode, setDevOtpCode] = useState("");
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [reveal, setReveal] = useState(null);
   const revealIdRef = useRef(0);
@@ -364,27 +367,66 @@ function AuthPage() {
     setStatus(null);
 
     try {
-      const payload =
-        mode === "signup"
-          ? {
+      if (mode === "signup") {
+        if (!signupOtpPending) {
+          const payload = {
             fullName: formData.fullName.trim(),
             email: trimmedEmail,
             password: formData.password,
             confirmPassword: formData.confirmPassword,
             role: "student",
             rememberMe: true,
-          }
-          : {
-            email: trimmedEmail,
-            password: formData.password,
-            role: "student",
-            rememberMe: keepSignedIn,
           };
+          const res = await authApi.startRegister(payload);
+          setSignupOtpPending(true);
+          if (res.devOtpCode) {
+            setDevOtpCode(res.devOtpCode);
+          }
+          setStatus({
+            type: "success",
+            message: `Verification code sent to ${trimmedEmail}. Please enter the 6-digit code below.`,
+          });
+          setIsSubmitting(false);
+          return;
+        }
 
-      const response =
-        mode === "signup"
-          ? await authApi.register(payload)
-          : await authApi.login(payload);
+        // Second step: verify OTP code
+        const code = String(signupOtpCode || "").trim();
+        if (!code || code.length !== 6) {
+          setStatus({
+            type: "error",
+            message: "Please enter the complete 6-digit verification code.",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+
+        const response = await authApi.verifyRegisterOtp({
+          email: trimmedEmail,
+          code,
+        });
+
+        saveAuthSession({
+          ...response,
+          rememberMe: true,
+        });
+        markRegisteredOnMobile();
+        setStatus({
+          type: "success",
+          message: t(authTranslations.studentAuth.modes.signup.success),
+        });
+        navigate("/student/dashboard");
+        return;
+      }
+
+      const payload = {
+        email: trimmedEmail,
+        password: formData.password,
+        role: "student",
+        rememberMe: keepSignedIn,
+      };
+
+      const response = await authApi.login(payload);
 
       saveAuthSession({
         ...response,
@@ -690,7 +732,48 @@ function AuthPage() {
                         transition={{ duration: 0.35, ease: "easeOut" }}
                       >
                         <form className="space-y-5" onSubmit={handleSubmit}>
-                          {mode === "signup" ? (
+                          {mode === "signup" && signupOtpPending ? (
+                            <div className="space-y-4">
+                              <div className="border border-emerald-500/30 bg-emerald-500/10 p-4 text-left">
+                                <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-400">
+                                  Verification Code Sent
+                                </p>
+                                <p className="mt-1 text-xs text-white/70">
+                                  We sent a 6-digit verification code to <span className="font-semibold text-white">{formData.email}</span>.
+                                </p>
+                                {devOtpCode ? (
+                                  <p className="mt-2 text-xs font-mono text-amber-300">
+                                    Dev Code: <strong>{devOtpCode}</strong>
+                                  </p>
+                                ) : null}
+                              </div>
+
+                              <AuthField
+                                inputClassName={`${theme.inputClass} text-center tracking-[0.3em] font-mono text-xl font-bold`}
+                                label="6-Digit Verification Code"
+                                maxLength={6}
+                                onChange={(e) => setSignupOtpCode(e.target.value.replace(/\D/g, ""))}
+                                placeholder="••••••"
+                                type="text"
+                                value={signupOtpCode}
+                                autoFocus
+                              />
+
+                              <div className="flex items-center justify-between pt-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSignupOtpPending(false);
+                                    setSignupOtpCode("");
+                                    setStatus(null);
+                                  }}
+                                  className="text-xs font-bold uppercase tracking-[0.14em] text-white/60 hover:text-white"
+                                >
+                                  ← Back to Edit
+                                </button>
+                              </div>
+                            </div>
+                          ) : mode === "signup" ? (
                             <AuthField
                               inputClassName={theme.inputClass}
                               label={t(authTranslations.studentAuth.fields.fullName.label)}
@@ -700,55 +783,59 @@ function AuthPage() {
                             />
                           ) : null}
 
-                          <AuthField
-                            inputClassName={theme.inputClass}
-                            label={t(authTranslations.studentAuth.fields.email.label)}
-                            onChange={handleInputChange("email")}
-                            placeholder={t(authTranslations.studentAuth.fields.email.placeholder)}
-                            type="email"
-                            value={formData.email}
-                          />
+                          {!(mode === "signup" && signupOtpPending) ? (
+                            <>
+                              <AuthField
+                                inputClassName={theme.inputClass}
+                                label={t(authTranslations.studentAuth.fields.email.label)}
+                                onChange={handleInputChange("email")}
+                                placeholder={t(authTranslations.studentAuth.fields.email.placeholder)}
+                                type="email"
+                                value={formData.email}
+                              />
 
-                          <AuthField
-                            action={{
-                              "aria-label": showPassword
-                                ? t(authTranslations.common.hidePassword)
-                                : t(authTranslations.common.showPassword),
-                              children: showPassword ? (
-                                <EyeOff className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
-                              ) : (
-                                <Eye className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
-                              ),
-                              onClick: () => setShowPassword((current) => !current),
-                            }}
-                            inputClassName={theme.inputClass}
-                            label={t(authTranslations.studentAuth.fields.password.label)}
-                            onChange={handleInputChange("password")}
-                            placeholder={t(authTranslations.studentAuth.fields.password.placeholder)}
-                            type={showPassword ? "text" : "password"}
-                            value={formData.password}
-                          />
+                              <AuthField
+                                action={{
+                                  "aria-label": showPassword
+                                    ? t(authTranslations.common.hidePassword)
+                                    : t(authTranslations.common.showPassword),
+                                  children: showPassword ? (
+                                    <EyeOff className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
+                                  ) : (
+                                    <Eye className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
+                                  ),
+                                  onClick: () => setShowPassword((current) => !current),
+                                }}
+                                inputClassName={theme.inputClass}
+                                label={t(authTranslations.studentAuth.fields.password.label)}
+                                onChange={handleInputChange("password")}
+                                placeholder={t(authTranslations.studentAuth.fields.password.placeholder)}
+                                type={showPassword ? "text" : "password"}
+                                value={formData.password}
+                              />
 
-                          {mode === "signup" ? (
-                            <AuthField
-                              action={{
-                                "aria-label": showConfirmPassword
-                                  ? t(authTranslations.common.hideConfirmPassword)
-                                  : t(authTranslations.common.showConfirmPassword),
-                                children: showConfirmPassword ? (
-                                  <EyeOff className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
-                                ) : (
-                                  <Eye className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
-                                ),
-                                onClick: () => setShowConfirmPassword((current) => !current),
-                              }}
-                              inputClassName={theme.inputClass}
-                              label={t(authTranslations.studentAuth.fields.confirm.label)}
-                              onChange={handleInputChange("confirmPassword")}
-                              placeholder={t(authTranslations.studentAuth.fields.confirm.placeholder)}
-                              type={showConfirmPassword ? "text" : "password"}
-                              value={formData.confirmPassword}
-                            />
+                              {mode === "signup" ? (
+                                <AuthField
+                                  action={{
+                                    "aria-label": showConfirmPassword
+                                      ? t(authTranslations.common.hideConfirmPassword)
+                                      : t(authTranslations.common.showConfirmPassword),
+                                    children: showConfirmPassword ? (
+                                      <EyeOff className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
+                                    ) : (
+                                      <Eye className={`h-4.5 w-4.5 ${theme.mutedClass}`} />
+                                    ),
+                                    onClick: () => setShowConfirmPassword((current) => !current),
+                                  }}
+                                  inputClassName={theme.inputClass}
+                                  label={t(authTranslations.studentAuth.fields.confirm.label)}
+                                  onChange={handleInputChange("confirmPassword")}
+                                  placeholder={t(authTranslations.studentAuth.fields.confirm.placeholder)}
+                                  type={showConfirmPassword ? "text" : "password"}
+                                  value={formData.confirmPassword}
+                                />
+                              ) : null}
+                            </>
                           ) : null}
 
                           <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -784,6 +871,8 @@ function AuthPage() {
                               <span className="relative">
                                 {isSubmitting
                                   ? t(authTranslations.common.processing)
+                                  : mode === "signup" && signupOtpPending
+                                  ? "VERIFY & REGISTER"
                                   : t(authTranslations.studentAuth.modes[mode].submitLabel)}
                               </span>
                             </MagneticButton>

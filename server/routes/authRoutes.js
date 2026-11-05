@@ -1,6 +1,8 @@
 const express = require("express");
 const {
   register,
+  startRegister,
+  verifyRegisterOtp,
   login,
   forgotPassword,
   verifyResetPasswordToken,
@@ -16,6 +18,8 @@ const router = express.Router();
 
 router.post("/check-email", checkEmail);
 router.post("/register", register);
+router.post("/register/start", startRegister);
+router.post("/register/verify-otp", verifyRegisterOtp);
 router.post("/login", login);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password/verify", verifyResetPasswordToken);

@@ -2,6 +2,8 @@ const express = require("express");
 const {
   getMyStudentProfile,
   updateMyAccountProfile,
+  requestChangeEmail,
+  verifyChangeEmailOtp,
   updateMyAccountPassword,
   getStudentProfile,
   updateStudentProfile,
@@ -40,6 +42,8 @@ router.get("/", protect, authorizeRoles("teacher"), listStudents);
 router.post("/:studentId/seed", seedStudentData);
 router.get("/me/profile", protect, authorizeRoles("student"), getMyStudentProfile);
 router.patch("/me/profile", protect, authorizeRoles("student"), updateMyAccountProfile);
+router.post("/me/profile/email/request-otp", protect, authorizeRoles("student"), requestChangeEmail);
+router.post("/me/profile/email/verify-otp", protect, authorizeRoles("student"), verifyChangeEmailOtp);
 router.patch("/me/profile/password", protect, authorizeRoles("student"), updateMyAccountPassword);
 router.get("/me/dashboard", protect, authorizeRoles("student"), getMyStudentDashboard);
 router.get("/me/daily-tasks", protect, authorizeRoles("student"), getMyStudentDailyTasks);
