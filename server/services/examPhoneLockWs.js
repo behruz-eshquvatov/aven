@@ -130,8 +130,10 @@ function setupExamPhoneLockWs(server) {
         if (session) {
           if (clientRole === "phone") {
             session.phoneSocket = null;
-            session.isLocked = false;
-            // Notify PC that phone disconnected
+            // Only mark unlocked & notify disconnect if the session hasn't already confirmed starting
+            if (!session.isConfirmed) {
+              session.isLocked = false;
+            }
             if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
               session.pcSocket.send(
                 JSON.stringify({

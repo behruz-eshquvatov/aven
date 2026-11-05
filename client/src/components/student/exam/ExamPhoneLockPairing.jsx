@@ -21,6 +21,7 @@ export default function ExamPhoneLockPairing({
   const [feedbackGiven, setFeedbackGiven] = useState(null); // 'yes' | 'no' | null
   const [isExempt, setIsExempt] = useState(false);
   const [isCheckingExemption, setIsCheckingExemption] = useState(true);
+  const [isPhoneConfirmed, setIsPhoneConfirmed] = useState(false);
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -80,6 +81,7 @@ export default function ExamPhoneLockPairing({
       try {
         const data = JSON.parse(event.data);
         if (data.type === "START_EXAM_NOW") {
+          setIsPhoneConfirmed(true);
           if (typeof onPhoneConfirmed === "function") {
             onPhoneConfirmed();
           }
@@ -255,6 +257,21 @@ export default function ExamPhoneLockPairing({
               {f.iUnderstand}
             </button>
           </div>
+        </div>
+      ) : isPhoneConfirmed ? (
+        <div className="py-6 text-center space-y-3">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 border-2 border-emerald-500 text-emerald-600 animate-pulse">
+            <Check className="h-8 w-8 stroke-[3]" />
+          </div>
+          <p className="text-sm font-bold uppercase tracking-wider text-slate-800">
+            {language === "ru"
+              ? "Телефон подключен"
+              : language === "uz-latn"
+              ? "Telefon ulandi"
+              : language === "en"
+              ? "Phone Connected"
+              : "Telefon ulandi"}
+          </p>
         </div>
       ) : (
         <>

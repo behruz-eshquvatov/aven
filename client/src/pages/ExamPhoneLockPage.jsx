@@ -20,14 +20,16 @@ export default function ExamPhoneLockPage() {
   const durationLabel = searchParams.get("duration") || "timed";
   const language = searchParams.get("lang") || "uz";
 
-  // States: "reading_rules" | "locked" | "breached" | "disconnected"
+  // States: "reading_rules" | "counting" | "locked" | "breached" | "disconnected"
   const [pageState, setPageState] = useState("reading_rules");
+  const [countdown, setCountdown] = useState(3);
   const [breachCount, setBreachCount] = useState(0);
   const [lastBreachReason, setLastBreachReason] = useState("");
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const rulesContainerRef = useRef(null);
   const socketRef = useRef(null);
   const wakeLockRef = useRef(null);
+  const countdownIntervalRef = useRef(null);
 
   // Screen Wake Lock so phone doesn't sleep
   useEffect(() => {
@@ -91,7 +93,8 @@ export default function ExamPhoneLockPage() {
       try {
         const data = JSON.parse(event.data);
         if (data.type === "PHONE_LOCK_ACTIVE") {
-          setPageState("locked");
+          // Keep state locked if not counting
+          setPageState((prev) => (prev === "counting" ? prev : "locked"));
         }
       } catch (err) {
         console.error("ws message parse error", err);
@@ -99,15 +102,16 @@ export default function ExamPhoneLockPage() {
     };
 
     ws.onclose = () => {
-      if (pageState === "locked") {
-        setPageState("disconnected");
-      }
+      setPageState((prev) => (prev === "locked" ? "disconnected" : prev));
     };
 
     return () => {
       ws.close();
+      if (countdownIntervalRef.current) {
+        window.clearInterval(countdownIntervalRef.current);
+      }
     };
-  }, [sessionId, pageState]);
+  }, [sessionId]);
 
   // Monitor visibility & blur events on the phone once locked
   useEffect(() => {
@@ -183,7 +187,25 @@ export default function ExamPhoneLockPage() {
         })
       );
     }
-    setPageState("locked");
+    setPageState("counting");
+    setCountdown(3);
+
+    if (countdownIntervalRef.current) {
+      window.clearInterval(countdownIntervalRef.current);
+    }
+    countdownIntervalRef.current = window.setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          if (countdownIntervalRef.current) {
+            window.clearInterval(countdownIntervalRef.current);
+            countdownIntervalRef.current = null;
+          }
+          setPageState("locked");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
   };
 
   const tr = {
@@ -198,6 +220,7 @@ export default function ExamPhoneLockPage() {
       ruleSplit: "6. Dual-app, split-screen, and browser AI sidebars (Gemini, Copilot) are strictly blocked.",
       scrollToConfirm: "Scroll down to confirm all rules",
       iUnderstand: "I Understand & Start Exam",
+      startingIn: "Starting in",
       phoneLockedTitle: "Phone is Locked",
       phoneLockedSubtitle: "Exam active on your computer",
       deskNotice: "Keep your phone screen open on your desk until your test finishes.",
@@ -215,6 +238,7 @@ export default function ExamPhoneLockPage() {
       ruleSplit: "6. Split-screen (ekranni bo'lish) yoki sun'iy intellekt yon panellari (Gemini, Copilot) qat'iyan taqiqlangan.",
       scrollToConfirm: "Barcha qoidalarni o'qish uchun pastga tushing",
       iUnderstand: "Qoidalarni tushundim va boshlash",
+      startingIn: "Boshlanadi:",
       phoneLockedTitle: "Telefon Band Qilindi",
       phoneLockedSubtitle: "Test kompyuteringizda davom etmoqda",
       deskNotice: "Test tugagunga qadar telefoningizni partada ekranni ochiq qoldiring.",
@@ -232,6 +256,7 @@ export default function ExamPhoneLockPage() {
       ruleSplit: "6. Split-screen (ekranni böliş) yoki sun'iy intellekt yon panellari (Gemini, Copilot) qat'iyan taqiqlangan.",
       scrollToConfirm: "Barça qoidalarni öqiş uçun pastga tuşing",
       iUnderstand: "Qoidalarni tuşundim va başlaş",
+      startingIn: "Başlanadi:",
       phoneLockedTitle: "Telefon Band Qilindi",
       phoneLockedSubtitle: "Test kompyuteringizda davom etmoqda",
       deskNotice: "Test tugagunga qadar telefoningizni partada ekranni oçiq qoldiring.",
@@ -249,6 +274,7 @@ export default function ExamPhoneLockPage() {
       ruleSplit: "6. Режим разделения экрана (Split-Screen) и боковые панели ИИ (Gemini, Copilot) строго запрещены.",
       scrollToConfirm: "Прокрутите вниз для ознакомления со всеми правилами",
       iUnderstand: "Я ознакомился(лась) и начать тест",
+      startingIn: "Начало через",
       phoneLockedTitle: "Телефон заблокирован",
       phoneLockedSubtitle: "Экзамен идет на компьютере",
       deskNotice: "Держите экран телефона открытым на столе до завершения теста.",
@@ -304,6 +330,17 @@ export default function ExamPhoneLockPage() {
           >
             {text.iUnderstand}
           </button>
+        </div>
+      ) : pageState === "counting" ? (
+        <div className="my-auto flex flex-col items-center text-center max-w-sm mx-auto">
+          <div className="mb-6 flex h-28 w-28 items-center justify-center rounded-full bg-emerald-500/10 border-2 border-emerald-500/40 shadow-[0_0_60px_-10px_rgba(16,185,129,0.5)]">
+            <span className="text-5xl font-black text-emerald-400 animate-pulse">{countdown}</span>
+          </div>
+
+          <h2 className="text-xl font-bold tracking-tight text-white">{text.startingIn} {countdown}...</h2>
+          <p className="mt-2 text-xs leading-relaxed text-slate-400">
+            {text.deskNotice}
+          </p>
         </div>
       ) : pageState === "locked" ? (
         <div className="my-auto flex flex-col items-center text-center max-w-sm mx-auto">
