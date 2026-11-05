@@ -741,11 +741,6 @@ function AuthPage() {
                                 <p className="mt-1 text-xs text-white/70">
                                   We sent a 6-digit verification code to <span className="font-semibold text-white">{formData.email}</span>.
                                 </p>
-                                {devOtpCode ? (
-                                  <p className="mt-2 text-xs font-mono text-amber-300">
-                                    Dev Code: <strong>{devOtpCode}</strong>
-                                  </p>
-                                ) : null}
                               </div>
 
                               <AuthField
@@ -758,20 +753,6 @@ function AuthPage() {
                                 value={signupOtpCode}
                                 autoFocus
                               />
-
-                              <div className="flex items-center justify-between pt-2">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSignupOtpPending(false);
-                                    setSignupOtpCode("");
-                                    setStatus(null);
-                                  }}
-                                  className="text-xs font-bold uppercase tracking-[0.14em] text-white/60 hover:text-white"
-                                >
-                                  ← Back to Edit
-                                </button>
-                              </div>
                             </div>
                           ) : mode === "signup" ? (
                             <AuthField
@@ -840,23 +821,37 @@ function AuthPage() {
 
                           <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className={`flex flex-col gap-2 ${theme.bodyClass}`}>
-                              <label className="inline-flex items-center gap-3 text-sm">
-                                <input
-                                  className={`h-4 w-4 ${theme.checkboxClass}`}
-                                  checked={mode === "login" ? keepSignedIn : sendStudyTips}
-                                  onChange={(event) => {
-                                    if (mode === "login") {
-                                      setKeepSignedIn(event.target.checked);
-                                      return;
-                                    }
-                                    setSendStudyTips(event.target.checked);
+                              {mode === "signup" && signupOtpPending ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSignupOtpPending(false);
+                                    setSignupOtpCode("");
+                                    setStatus(null);
                                   }}
-                                  type="checkbox"
-                                />
-                                {mode === "login"
-                                  ? t(authTranslations.studentAuth.fields.keepSignedIn)
-                                  : t(authTranslations.studentAuth.fields.sendStudyTips)}
-                              </label>
+                                  className="text-xs font-bold uppercase tracking-[0.14em] text-white/60 hover:text-white underline underline-offset-4 cursor-pointer transition"
+                                >
+                                  Change email
+                                </button>
+                              ) : (
+                                <label className="inline-flex items-center gap-3 text-sm">
+                                  <input
+                                    className={`h-4 w-4 ${theme.checkboxClass}`}
+                                    checked={mode === "login" ? keepSignedIn : sendStudyTips}
+                                    onChange={(event) => {
+                                      if (mode === "login") {
+                                        setKeepSignedIn(event.target.checked);
+                                        return;
+                                      }
+                                      setSendStudyTips(event.target.checked);
+                                    }}
+                                    type="checkbox"
+                                  />
+                                  {mode === "login"
+                                    ? t(authTranslations.studentAuth.fields.keepSignedIn)
+                                    : t(authTranslations.studentAuth.fields.sendStudyTips)}
+                                </label>
+                              )}
                             </div>
 
                             <MagneticButton
