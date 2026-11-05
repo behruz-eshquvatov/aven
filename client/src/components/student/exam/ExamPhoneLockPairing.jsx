@@ -258,9 +258,6 @@ export default function ExamPhoneLockPairing({
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-400">
               {f.beforeYouStart}
             </p>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">
-              {f.scanTitle}
-            </h2>
             <div className="inline-flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 pt-1">
               <QrCode className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
               <span>{f.scanPrompt}</span>
