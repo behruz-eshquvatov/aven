@@ -53,10 +53,15 @@ export default function ExamPhoneLockPairing({
   )}&duration=${encodeURIComponent(durationLabel)}&lang=${language}`;
 
   useEffect(() => {
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const host = window.location.hostname;
-    const port = window.location.port === "5173" ? "5000" : window.location.port;
-    const wsUrl = `${protocol}//${host}:${port}/ws/exam-phone-lock`;
+    let wsUrl = "";
+    if (window.location.hostname === "aven.courses" || window.location.hostname.includes("railway.app")) {
+      wsUrl = "wss://aven-server-production.up.railway.app/ws/exam-phone-lock";
+    } else {
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const host = window.location.hostname;
+      const port = window.location.port === "5173" ? "5000" : window.location.port;
+      wsUrl = `${protocol}//${host}:${port}/ws/exam-phone-lock`;
+    }
 
     const ws = new WebSocket(wsUrl);
     socketRef.current = ws;
