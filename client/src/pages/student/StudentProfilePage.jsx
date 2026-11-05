@@ -704,7 +704,7 @@ function StudentProfilePage() {
             </div>
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
-                Current Password (Re-authentication)
+                Current Password
               </label>
               <input
                 className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-400"
