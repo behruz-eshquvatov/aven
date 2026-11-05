@@ -492,16 +492,14 @@ function SummaryChip({ icon: Icon, label, value, tone = "slate" }) {
   );
 }
 
-function RollingHeaderAction({ icon, label, onClick }) {
-  const renderedIcon = icon ? icon({ className: "h-4 w-4 shrink-0" }) : null;
-
+function RollingHeaderAction({ icon: Icon, label, onClick }) {
   return (
     <button
       className="group inline-flex items-center gap-2 bg-transparent px-1 py-3 text-sm font-semibold text-slate-200/90 transition-colors duration-200 hover:text-white"
       onClick={onClick}
       type="button"
     >
-      {renderedIcon}
+      {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
       <span className="relative block h-[1.15rem] overflow-hidden">
         <span className="flex flex-col transition-transform duration-300 ease-out group-hover:-translate-y-1/2">
           <span className="h-[1.15rem]">{label}</span>

@@ -32,7 +32,7 @@ export default function MobileDesktopNoticeModal() {
     try {
       const isMobileViewport = window.innerWidth < 1024;
       const pendingNotice = window.sessionStorage.getItem(NOTICE_SESSION_KEY);
-      
+
       if (isMobileViewport && pendingNotice === "pending") {
         setIsOpen(true);
       }
@@ -75,18 +75,8 @@ export default function MobileDesktopNoticeModal() {
               <X className="h-4 w-4" />
             </button>
 
-            {/* Icon */}
-            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-700">
-              <Monitor className="h-6 w-6 text-emerald-600" />
-            </div>
-
-            {/* Content */}
-            <h3 className="text-lg font-bold tracking-tight text-slate-950">
-              {t("title") || "Designed for Desktop"}
-            </h3>
-
-            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
-              {t("subtitle") || "Best IELTS Experience"}
+            <p className=" text-xs font-bold uppercase tracking-[0.14em] text-scale-700">
+              {t("subtitle") || "Designed for Desktop - Best IELTS Experience"}
             </p>
 
             <p className="mt-3 text-sm leading-relaxed text-slate-600">

@@ -1156,10 +1156,10 @@ export const landingTranslations = {
       ru: "Создано для компьютеров",
     },
     subtitle: {
-      en: "Best IELTS Experience",
-      uz: "Eng qulay IELTS tajribasi",
-      "uz-latn": "Eng qulay IELTS tajribası",
-      ru: "Лучший опыт IELTS",
+      en: "Designed for Desktop - Best IELTS Experience",
+      uz: "Kompyuter uchun moslashtirilgan Eng qulay IELTS platformasi",
+      "uz-latn": "Kompyuter uçun moslaştırilgan Eng qulay IELTS platformasi",
+      ru: "Создано для компьютеров - Лучшая программа IELTS",
     },
     description: {
       en: "Aven is crafted specifically for desktop screens to mirror the official IELTS exam environment with full reading passages, audio controls, and typing workflows.",
