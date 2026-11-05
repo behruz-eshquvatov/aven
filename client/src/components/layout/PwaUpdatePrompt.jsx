@@ -68,22 +68,18 @@ export default function PwaUpdatePrompt() {
     en: {
       text: "WE HAVE NEW UPDATES",
       updateBtn: "UPDATE",
-      dismiss: "LATER",
     },
     uz: {
       text: "YANGILANISHLAR MAVJUD",
       updateBtn: "YANGILASH",
-      dismiss: "KEYINROQ",
     },
     "uz-latn": {
       text: "YANGILANIŞLAR MAVJUD",
       updateBtn: "YANGILAŞ",
-      dismiss: "KEYINROQ",
     },
     ru: {
       text: "ДОСТУПНЫ ОБНОВЛЕНИЯ",
       updateBtn: "ОБНОВИТЬ",
-      dismiss: "ПОЗЖЕ",
     },
   };
 
@@ -92,30 +88,32 @@ export default function PwaUpdatePrompt() {
   return (
     <aside
       aria-label="PWA Update Notification"
-      className="fixed inset-x-4 bottom-4 z-[99999] mx-auto max-w-sm border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] animate-in slide-in-from-bottom-5 duration-300 sm:bottom-6"
+      className="fixed inset-x-4 bottom-4 z-[99999] rounded-none border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] animate-in slide-in-from-bottom-5 duration-300 md:inset-x-auto md:right-6 md:bottom-6 md:max-w-xs"
     >
-      <div className="text-center">
-        <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-slate-900 leading-snug">
-          {text.text}
-        </p>
-
-        <div className="mt-4 flex items-center justify-center gap-3">
-          <MagneticButton
-            onClick={handleUpdate}
-            type="button"
-            className="rounded-full"
-            innerClassName="emerald-gradient-fill group relative inline-flex items-center justify-center overflow-hidden rounded-full border border-emerald-300/20 px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)]"
-          >
-            <span className="relative">{text.updateBtn}</span>
-          </MagneticButton>
-
+      <div className="flex flex-col items-stretch text-left">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-slate-900 leading-snug">
+            {text.text}
+          </p>
           <button
             type="button"
             onClick={() => setShowPrompt(false)}
-            className="px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 hover:text-slate-900 transition-colors"
+            aria-label="Close"
+            className="text-slate-400 hover:text-slate-700 transition-colors -mr-1 -mt-1 p-1 text-base leading-none"
           >
-            {text.dismiss}
+            ×
           </button>
+        </div>
+
+        <div className="mt-4 flex items-center justify-end">
+          <MagneticButton
+            onClick={handleUpdate}
+            type="button"
+            className="rounded-full w-full md:w-auto"
+            innerClassName="emerald-gradient-fill group relative inline-flex w-full md:w-auto items-center justify-center overflow-hidden rounded-full border border-emerald-300/20 px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)]"
+          >
+            <span className="relative">{text.updateBtn}</span>
+          </MagneticButton>
         </div>
       </div>
     </aside>
