@@ -33,11 +33,16 @@ function resolveRootElement(containerRefOrElement) {
     return null;
   }
 
-  if (containerRefOrElement.current) {
-    return containerRefOrElement.current;
+  const element =
+    typeof containerRefOrElement === "object" && "current" in containerRefOrElement
+      ? containerRefOrElement.current
+      : containerRefOrElement;
+
+  if (!element || typeof element.querySelectorAll !== "function") {
+    return null;
   }
 
-  return containerRefOrElement;
+  return element;
 }
 
 function useTextHighlighting({
