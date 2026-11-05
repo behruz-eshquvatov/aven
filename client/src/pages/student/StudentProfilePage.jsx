@@ -739,11 +739,6 @@ function StudentProfilePage() {
               title="Enter Verification Code"
               description={`We sent a 6-digit verification code to ${emailInput}. Enter it below to complete updating your email.`}
             />
-            {devOtpCode ? (
-              <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-mono">
-                Development Code: <strong>{devOtpCode}</strong>
-              </div>
-            ) : null}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
                 6-Digit Code
@@ -767,9 +762,9 @@ function StudentProfilePage() {
                   setEmailOtpSent(false);
                   setModalError("");
                 }}
-                className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800"
+                className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800 underline underline-offset-4 cursor-pointer"
               >
-                Change Email / Resend
+                Change Email
               </button>
               <div className="flex items-center gap-3">
                 <button
