@@ -1,4 +1,6 @@
+import ExamPhoneLockPairing from "../../components/student/exam/ExamPhoneLockPairing";
 import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "../../components/student/exam/ExamResolutionBlocker";
+import { useExamDevToolsProtection } from "../../components/student/exam/useExamDevToolsProtection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ShieldBan, X } from "lucide-react";
@@ -53,6 +55,8 @@ function getSubmissionReasonLabel(source, t, trReasons) {
   if (safeSource === "page-hide") return t(trReasons.pageHide);
   if (safeSource === "before-unload") return t(trReasons.beforeUnload);
   if (safeSource === "leave-page") return t(trReasons.leavePage);
+  if (safeSource === "phone-lock-breach") return t(trReasons.phoneLockBreach);
+  if (safeSource === "devtools") return t(trReasons.devtoolsOpen);
   if (safeSource === "manual") return t(trReasons.manual);
   return t(trReasons.default);
 }
@@ -155,6 +159,7 @@ function StudentWritingTask2TaskPage() {
     [safeItemId],
   );
 
+  const [examSessionId] = useState(() => `writing2-${Math.random().toString(36).substring(2, 10)}`);
   const [item, setItem] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -599,6 +604,13 @@ function StudentWritingTask2TaskPage() {
   });
   useExamCopyBlocker(isExamSessionActive);
 
+  useExamDevToolsProtection({
+    isActive: isExamSessionActive,
+    onDisqualify: (reason) => {
+      handleSubmitAttempt("devtools");
+    },
+  });
+
   useEffect(() => {
     if (isSubmitted || !isAttemptStarted) {
       return undefined;
@@ -726,6 +738,7 @@ function StudentWritingTask2TaskPage() {
         </p>
       </header>
 
+      {(isAttemptStarted || isSubmitted) ? (
       <div className="grid gap-4 lg:grid-cols-[1.5fr_0.5fr]">
         <div className="space-y-4">
           <section className="relative overflow-hidden rounded-none border border-slate-800 bg-slate-950 p-6 sm:p-8">
@@ -843,6 +856,21 @@ function StudentWritingTask2TaskPage() {
           ) : null}
         </aside>
       </div>
+      ) : (
+        <div className="flex min-h-[500px] items-center justify-center rounded-none border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center text-slate-400">
+          <div className="max-w-md space-y-3">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-slate-600">
+              Exam environment locked
+            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Task prompt and workspace are strictly protected and will unlock immediately after phone pairing confirmation and timer start.
+            </p>
+          </div>
+        </div>
+      )}
 
       <ExamPopup
         isOpen={isResultModalOpen}
@@ -890,41 +918,39 @@ function StudentWritingTask2TaskPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4"
           onClick={handleStartOverlayClose}
         >
-        <div
-          className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <button
-            aria-label="Close and go back"
-            className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-            onClick={handleStartOverlayClose}
-            type="button"
+          <div
+            className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7"
+            onClick={(event) => event.stopPropagation()}
           >
-            <X className="h-4 w-4" />
-          </button>
-          <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-700">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              {t(runnerTr.beforeYouStart)}
-            </p>
-            <h2 className="mt-3 text-2xl font-semibold text-slate-900"><b>{t(runnerTr.payAttention)}</b></h2>
-            <div className="mx-auto mt-4 max-w-2xl space-y-2 text-base font-medium leading-8 text-slate-700">
-              <p>
-                {t(runnerTr.timeNoticePrefix)} <span className="text-yellow-500 font-semibold">{Math.max(1, Math.round(durationSeconds / 60))}</span> {t(runnerTr.timeNoticeSuffix)}{" "}
-                {t(runnerTr.startGateWarning)}
-              </p>
-            </div>
             <button
-              className="mx-auto mt-6 inline-flex w-full max-w-[330px] items-center justify-center rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 px-8 py-4 text-sm font-black uppercase tracking-[0.22em] text-white shadow-[0_18px_45px_-28px_rgba(16,185,129,0.72)] transition hover:brightness-105"
-              disabled={isCountdownRunning}
-              onClick={handleUnderstandStart}
+              aria-label="Close and go back"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+              onClick={handleStartOverlayClose}
               type="button"
             >
-              {isCountdownRunning && Number.isFinite(countdownValue)
-                ? `${t(runnerTr.startingIn)} ${countdownValue}`
-                : t(runnerTr.iUnderstand)}
+              <X className="h-4 w-4" />
             </button>
+            <div className="pt-2"></div>
+
+            <ExamPhoneLockPairing
+              sessionId={examSessionId}
+              examType="Writing Task 2"
+              durationLabel="40 min"
+              onPhoneConfirmed={handleUnderstandStart}
+              onBreach={(reason) => {
+                if (isAttemptStarted && !isSubmitted) {
+                  handleSubmitAttempt("phone-lock-breach");
+                }
+              }}
+            />
+
+            {isCountdownRunning && Number.isFinite(countdownValue) ? (
+              <div className="mt-4 text-center">
+                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white animate-pulse">
+                  {t(runnerTr.startingIn)} {countdownValue}
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -1787,6 +1787,18 @@ export const studentTranslations = {
           "uz-latn": "Sahifani tark etiş tanlandi. Vazifa avtomatik topşirildi.",
           ru: "Вы покинули страницу. Задание сдано автоматически.",
         },
+        phoneLockBreach: {
+          en: "Phone switched or left lock screen. Task auto-submitted.",
+          uz: "Telefon blokirovkadan chiqarildi yoki boshqa ilovaga o'tildi. Vazifa avtomatik topshirildi.",
+          "uz-latn": "Telefon blokirovkadan çiqarildi yoki başqa ilovaga ötildi. Vazifa avtomatik topşirildi.",
+          ru: "Телефон разблокирован или свернут экран блокировки. Задание сдано автоматически.",
+        },
+        devtoolsOpen: {
+          en: "Developer tools / Inspect Element detected. Task auto-submitted.",
+          uz: "Tizimni tekshirish / Developer Tools ochildi. Vazifa avtomatik topshirildi.",
+          "uz-latn": "Tizimni tekşiriş / Developer Tools oçildi. Vazifa avtomatik topşirildi.",
+          ru: "Обнаружен просмотр кода / Developer Tools. Задание сдано автоматически.",
+        },
         manual: {
           en: "Submitted manually.",
           uz: "Foydalanuvchi tomonidan topshirildi.",
