@@ -794,6 +794,15 @@ function StudentWritingTask1TaskPage() {
                 className="h-[56vh] min-h-[380px] w-full resize-none border border-slate-200 bg-white px-4 py-4 text-base leading-7 text-slate-900 outline-none transition focus:border-emerald-300"
                 disabled={!isAttemptStarted || isSubmitted || isCheckingEssay}
                 onChange={(event) => setEssayText(event.target.value)}
+                onCopy={(event) => event.preventDefault()}
+                onCut={(event) => event.preventDefault()}
+                onDrop={(event) => event.preventDefault()}
+                onKeyDown={(event) => {
+                  if ((event.metaKey || event.ctrlKey) && ["c", "x", "v"].includes(event.key.toLowerCase())) {
+                    event.preventDefault();
+                  }
+                }}
+                onPaste={(event) => event.preventDefault()}
                 placeholder="Write your Task 1 response here..."
                 spellCheck={false}
                 value={essayText}

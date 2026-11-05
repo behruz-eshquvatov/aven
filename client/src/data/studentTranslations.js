@@ -1403,10 +1403,10 @@ export const studentTranslations = {
         ru: "Правила",
       },
       ruleCopyBlocked: {
-        en: "Copy actions are blocked during the active attempt.",
-        uz: "Faol urinish davomida nusxa ko'chirish taqiqlanadi.",
-        "uz-latn": "Faol uriniş davomida nusxa köçiriş taqiqlanadi.",
-        ru: "Копирование заблокировано во время активной попытки.",
+        en: "Copy and paste shortcuts are strictly blocked during the test.",
+        uz: "Test davomida nusxa olish va joylashtirish (copy/paste) qat'iyan taqiqlanadi.",
+        "uz-latn": "Test davomida nusxa oliş va joylaştiriş (copy/paste) qat'iyan taqiqlanadi.",
+        ru: "Копирование и вставка (copy/paste) строго заблокированы во время теста.",
       },
       ruleRefreshLeave: {
         en: "If you refresh or leave this page, your response is submitted automatically and the timer stops.",
