@@ -1,8 +1,8 @@
 const CACHE_NAME = 'aven-cache-v3';
 
-// Install: immediately activate without waiting
+// Install: wait until user approves update via prompt, or activate on next cold start
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
+  // Do not call self.skipWaiting() automatically to avoid unexpected reloads on open
 });
 
 // Activate: delete all old caches and claim clients immediately

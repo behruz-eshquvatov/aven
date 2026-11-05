@@ -44,7 +44,7 @@ export default function PwaUpdatePrompt() {
     // When the controller changes (new service worker took control), reload the page
     let refreshing = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!refreshing) {
+      if (!refreshing && window.__pwaUserRequestedUpdate) {
         refreshing = true;
         window.location.reload();
       }
@@ -63,6 +63,7 @@ export default function PwaUpdatePrompt() {
   }, []);
 
   const handleUpdate = () => {
+    window.__pwaUserRequestedUpdate = true;
     if (waitingWorker) {
       waitingWorker.postMessage({ type: "SKIP_WAITING" });
     } else {
