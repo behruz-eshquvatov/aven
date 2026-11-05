@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { RefreshCw, Sparkles, X } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import MagneticButton from "../ui/MagneticButton";
 
 export default function PwaUpdatePrompt() {
   const { language } = useLanguage();
@@ -12,22 +12,14 @@ export default function PwaUpdatePrompt() {
       return;
     }
 
-    // Check if running in standalone (PWA installed) or regular browser
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      window.navigator.standalone ||
-      document.referrer.includes("android-app://");
-
     navigator.serviceWorker.getRegistration().then((reg) => {
       if (!reg) return;
 
-      // If a service worker is already waiting to activate
       if (reg.waiting) {
         setWaitingWorker(reg.waiting);
         setShowPrompt(true);
       }
 
-      // Detect when a new update is found & installed
       reg.addEventListener("updatefound", () => {
         const newWorker = reg.installing;
         if (!newWorker) return;
@@ -41,7 +33,6 @@ export default function PwaUpdatePrompt() {
       });
     });
 
-    // When the controller changes (new service worker took control), reload the page
     let refreshing = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!refreshing && window.__pwaUserRequestedUpdate) {
@@ -50,7 +41,6 @@ export default function PwaUpdatePrompt() {
       }
     });
 
-    // Proactively check for updates every 15 minutes when app is active
     const interval = setInterval(() => {
       navigator.serviceWorker.getRegistration().then((reg) => {
         if (reg) {
@@ -76,28 +66,24 @@ export default function PwaUpdatePrompt() {
 
   const content = {
     en: {
-      tag: "NEW VERSION AVAILABLE",
-      title: "Update AVEN to the latest release",
-      updateBtn: "UPDATE NOW",
-      dismiss: "Later",
+      text: "WE HAVE NEW UPDATES",
+      updateBtn: "UPDATE",
+      dismiss: "LATER",
     },
     uz: {
-      tag: "YANGI TALQIN MAVJUD",
-      title: "AVEN ilovasini eng so'nggi versiyasiga yangilang",
-      updateBtn: "HOZIROQ YANGILASH",
-      dismiss: "Keyinroq",
+      text: "YANGILANISHLAR MAVJUD",
+      updateBtn: "YANGILASH",
+      dismiss: "KEYINROQ",
     },
     "uz-latn": {
-      tag: "YANGI TALQIN MAVJUD",
-      title: "AVEN ilovasini eng sönggi versiyasiga yangilang",
-      updateBtn: "HOZIROQ YANGILAŞ",
-      dismiss: "Keyinroq",
+      text: "YANGILANIŞLAR MAVJUD",
+      updateBtn: "YANGILAŞ",
+      dismiss: "KEYINROQ",
     },
     ru: {
-      tag: "ДОСТУПНА НОВАЯ ВЕРСИЯ",
-      title: "Обновите AVEN до последней версии",
-      updateBtn: "ОБНОВИТЬ СЕЙЧАС",
-      dismiss: "Позже",
+      text: "ДОСТУПНЫ ОБНОВЛЕНИЯ",
+      updateBtn: "ОБНОВИТЬ",
+      dismiss: "ПОЗЖЕ",
     },
   };
 
@@ -106,48 +92,31 @@ export default function PwaUpdatePrompt() {
   return (
     <aside
       aria-label="PWA Update Notification"
-      className="fixed inset-x-3 bottom-4 z-[99999] mx-auto max-w-md rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] backdrop-blur-xl animate-in slide-in-from-bottom-5 duration-300 sm:bottom-6"
+      className="fixed inset-x-4 bottom-4 z-[99999] mx-auto max-w-sm border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] animate-in slide-in-from-bottom-5 duration-300 sm:bottom-6"
     >
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200">
-          <Sparkles className="h-5 w-5" />
+      <div className="text-center">
+        <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-slate-900 leading-snug">
+          {text.text}
+        </p>
+
+        <div className="mt-4 flex items-center justify-center gap-3">
+          <MagneticButton
+            onClick={handleUpdate}
+            type="button"
+            className="rounded-full"
+            innerClassName="emerald-gradient-fill group relative inline-flex items-center justify-center overflow-hidden rounded-full border border-emerald-300/20 px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)]"
+          >
+            <span className="relative">{text.updateBtn}</span>
+          </MagneticButton>
+
+          <button
+            type="button"
+            onClick={() => setShowPrompt(false)}
+            className="px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 hover:text-slate-900 transition-colors"
+          >
+            {text.dismiss}
+          </button>
         </div>
-
-        <div className="flex-1 min-w-0 pr-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-            {text.tag}
-          </p>
-          <p className="mt-0.5 text-xs font-semibold text-slate-800 leading-snug">
-            {text.title}
-          </p>
-
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleUpdate}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500 bg-emerald-500 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-all hover:bg-emerald-600 active:scale-95 shadow-sm"
-            >
-              <RefreshCw className="h-3 w-3" />
-              <span>{text.updateBtn}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowPrompt(false)}
-              className="px-3 py-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors"
-            >
-              {text.dismiss}
-            </button>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowPrompt(false)}
-          className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
-          aria-label="Close"
-        >
-          <X className="h-4 w-4" />
-        </button>
       </div>
     </aside>
   );
