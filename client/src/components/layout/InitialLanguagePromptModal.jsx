@@ -6,7 +6,7 @@ import MagneticButton from "../ui/MagneticButton";
 const LANGUAGE_PROMPT_STORAGE_KEY = "aven:language_prompt_seen";
 const LANGUAGE_STORAGE_KEY = "aven:language";
 
-// Exact 4 languages requested: 1 col, 4 rows, no flag emojis, no code badges, just clean labels
+// Exact 4 languages requested: 1 col, 4 rows, no flag emojis, no code badges, just clean words
 const PROMPT_LANGUAGES = [
   { code: "en", label: "ENGLISH" },
   { code: "uz", label: "O'ZBEK TILI" },
@@ -59,27 +59,19 @@ export default function InitialLanguagePromptModal() {
 
   const content = {
     en: {
-      category: "PREFERENCES",
       title: "CHOOSE YOUR PREFERRED LANGUAGE",
-      subtitle: "SELECT THE LANGUAGE YOU WANT TO USE ACROSS AVEN IELTS",
       confirm: "CONTINUE",
     },
     uz: {
-      category: "SOZLAMALAR",
       title: "AFZAL KO'RGAN TILINGIZNI TANLANG",
-      subtitle: "AVEN IELTS TIZIMIDAN FOYDALANISH UCHUN TILNI BELGILANG",
       confirm: "DAVOM ETISH",
     },
     "uz-latn": {
-      category: "SOZLAMALAR",
       title: "AFZAL KÖRGAN TILINGIZNI TANLANG",
-      subtitle: "AVEN IELTS TIZIMIDAN FOYDALANIŞ UÇUN TILNI BELGILANG",
       confirm: "DAVOM ETIŞ",
     },
     ru: {
-      category: "НАСТРОЙКИ",
       title: "ВЫБЕРИТЕ ПРЕДПОЧИТАЕМЫЙ ЯЗЫК",
-      subtitle: "ВЫБЕРИТЕ ЯЗЫК ИНТЕРФЕЙСА ДЛЯ РАБОТЫ В СИСТЕМЕ AVEN IELTS",
       confirm: "ПРОДОЛЖИТЬ",
     },
   };
@@ -89,20 +81,10 @@ export default function InitialLanguagePromptModal() {
   return (
     <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/60 backdrop-blur-xl px-4 animate-in fade-in duration-300">
       <div className="w-full max-w-sm rounded-none border border-slate-200 bg-white p-6 sm:p-8 shadow-2xl text-center">
-        {/* Category Header */}
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-          {text.category}
-        </p>
-
-        {/* Title */}
-        <h2 className="mt-3 text-sm sm:text-base font-bold uppercase tracking-[0.12em] text-slate-900 leading-snug">
+        {/* Main Title only */}
+        <h2 className="text-sm sm:text-base font-bold uppercase tracking-[0.14em] text-slate-900 leading-snug">
           {text.title}
         </h2>
-
-        {/* Subtitle */}
-        <p className="mt-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400 leading-relaxed">
-          {text.subtitle}
-        </p>
 
         {/* 1 Column x 4 Rows Language List */}
         <div className="mt-6 flex flex-col gap-2.5">
