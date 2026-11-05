@@ -803,6 +803,25 @@ function StudentListeningBlockPage() {
     [blockId],
   );
 
+  const resolvedPracticeConfig = useMemo(() => {
+    const byParam = getListeningPracticeConfig(practiceKey);
+    if (byParam) {
+      return byParam;
+    }
+
+    const byBlockType = getListeningPracticeConfig(block?.blockType || "");
+    if (byBlockType) {
+      return byBlockType;
+    }
+
+    const byQuestionFamily = getListeningPracticeConfig(block?.questionFamily || "");
+    if (byQuestionFamily) {
+      return byQuestionFamily;
+    }
+
+    return null;
+  }, [block?.blockType, block?.questionFamily, practiceKey]);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -859,25 +878,6 @@ function StudentListeningBlockPage() {
     () => `${API_BASE_URL}/listening-blocks/${encodeURIComponent(blockId)}/audio`,
     [blockId],
   );
-
-  const resolvedPracticeConfig = useMemo(() => {
-    const byParam = getListeningPracticeConfig(practiceKey);
-    if (byParam) {
-      return byParam;
-    }
-
-    const byBlockType = getListeningPracticeConfig(block?.blockType || "");
-    if (byBlockType) {
-      return byBlockType;
-    }
-
-    const byQuestionFamily = getListeningPracticeConfig(block?.questionFamily || "");
-    if (byQuestionFamily) {
-      return byQuestionFamily;
-    }
-
-    return null;
-  }, [block?.blockType, block?.questionFamily, practiceKey]);
 
   const backLink = resolvedPracticeConfig
     ? `/student/tests/listening/${encodeURIComponent(resolvedPracticeConfig.canonicalKey)}`
