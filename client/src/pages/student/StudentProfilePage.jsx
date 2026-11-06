@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Eye, EyeOff, KeyRound, Mail, ShieldCheck, UserCircle, Users } from "lucide-react";
+import { AlertCircle, KeyRound, Mail, ShieldCheck, UserCircle, Users } from "lucide-react";
 import ExamPopup from "../../components/student/exam/ExamPopup";
 import MagneticButton from "../../components/ui/MagneticButton";
 import { ProfileSkeleton } from "../../components/ui/Skeleton";
 import { getStoredUser, saveAuthSession } from "../../lib/authSession";
 import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
+import AppInput from "../../components/ui/AppInput";
+import SectionEyebrow from "../../components/ui/SectionEyebrow";
 import {
   getMyClassMemberships,
   getMyProfile,
@@ -195,7 +197,6 @@ function StudentProfilePage() {
   });
   const [leaveForm, setLeaveForm] = useState({ classId: "", className: "", confirmName: "", reason: "" });
   const [confirmUpdateState, setConfirmUpdateState] = useState(null);
-  const [showPasswords, setShowPasswords] = useState({ current: false, next: false, confirm: false });
 
   const syncStoredUser = useCallback((nextProfile) => {
     const storedUser = getStoredUser();
@@ -536,9 +537,7 @@ function StudentProfilePage() {
   return (
     <div className="space-y-8 pb-16 pt-4">
       <header className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">
-          {t(profileDict.sections.accountSettings)}
-        </p>
+        <SectionEyebrow>{t(profileDict.sections.accountSettings)}</SectionEyebrow>
       </header>
 
       <AccountOverviewCard
@@ -668,9 +667,8 @@ function StudentProfilePage() {
             title={t(profileDict.fields.name.changeModalTitle)}
             description={t(profileDict.fields.name.changeModalDesc)}
           />
-          <input
+          <AppInput
             autoFocus
-            className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
             maxLength={80}
             onChange={(event) => setNameInput(event.target.value)}
             placeholder={t(profileDict.fields.name.placeholder)}
@@ -695,9 +693,8 @@ function StudentProfilePage() {
               <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
                 New Email Address
               </label>
-              <input
+              <AppInput
                 autoFocus
-                className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-400"
                 maxLength={160}
                 onChange={(event) => setEmailInput(event.target.value)}
                 placeholder={t(profileDict.fields.email.placeholder)}
@@ -710,8 +707,7 @@ function StudentProfilePage() {
               <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
                 Current Password
               </label>
-              <input
-                className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-400"
+              <AppInput
                 onChange={(event) => setEmailPasswordInput(event.target.value)}
                 placeholder="Enter current password"
                 type="password"
@@ -803,66 +799,33 @@ function StudentProfilePage() {
             title={t(profileDict.fields.password.changeModalTitle)}
             description={t(profileDict.fields.password.changeModalDesc)}
           />
-          <div className="relative">
-            <input
-              autoFocus
-              className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
-              onChange={(event) =>
-                setPasswordForm((previous) => ({ ...previous, currentPassword: event.target.value }))
-              }
-              placeholder={t(profileDict.fields.password.currentPlaceholder)}
-              type={showPasswords.current ? "text" : "password"}
-              value={passwordForm.currentPassword}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPasswords((prev) => ({ ...prev, current: !prev.current }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
-              aria-label={showPasswords.current ? "Hide current password" : "Show current password"}
-            >
-              {showPasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
+          <AppInput
+            autoFocus
+            onChange={(event) =>
+              setPasswordForm((previous) => ({ ...previous, currentPassword: event.target.value }))
+            }
+            placeholder={t(profileDict.fields.password.currentPlaceholder)}
+            type="password"
+            value={passwordForm.currentPassword}
+          />
 
-          <div className="relative">
-            <input
-              className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
-              onChange={(event) =>
-                setPasswordForm((previous) => ({ ...previous, newPassword: event.target.value }))
-              }
-              placeholder={t(profileDict.fields.password.newPlaceholder)}
-              type={showPasswords.next ? "text" : "password"}
-              value={passwordForm.newPassword}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPasswords((prev) => ({ ...prev, next: !prev.next }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
-              aria-label={showPasswords.next ? "Hide new password" : "Show new password"}
-            >
-              {showPasswords.next ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
+          <AppInput
+            onChange={(event) =>
+              setPasswordForm((previous) => ({ ...previous, newPassword: event.target.value }))
+            }
+            placeholder={t(profileDict.fields.password.newPlaceholder)}
+            type="password"
+            value={passwordForm.newPassword}
+          />
 
-          <div className="relative">
-            <input
-              className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
-              onChange={(event) =>
-                setPasswordForm((previous) => ({ ...previous, confirmNewPassword: event.target.value }))
-              }
-              placeholder={t(profileDict.fields.password.confirmPlaceholder)}
-              type={showPasswords.confirm ? "text" : "password"}
-              value={passwordForm.confirmNewPassword}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPasswords((prev) => ({ ...prev, confirm: !prev.confirm }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
-              aria-label={showPasswords.confirm ? "Hide confirmation password" : "Show confirmation password"}
-            >
-              {showPasswords.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
+          <AppInput
+            onChange={(event) =>
+              setPasswordForm((previous) => ({ ...previous, confirmNewPassword: event.target.value }))
+            }
+            placeholder={t(profileDict.fields.password.confirmPlaceholder)}
+            type="password"
+            value={passwordForm.confirmNewPassword}
+          />
           {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
           <ModalActions
             isSaving={savingField === "password"}

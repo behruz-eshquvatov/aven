@@ -5,6 +5,7 @@ import useLocalStorageState from "../../hooks/useLocalStorageState";
 import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
 import StudentLibraryCard from "../../components/student/StudentLibraryCard";
+import SectionEyebrow from "../../components/ui/SectionEyebrow";
 
 function Page() {
   const { t } = useLanguage();
@@ -72,9 +73,7 @@ function Page() {
   return (
     <div className="space-y-8">
       <header className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-slate-600">
-          {t(tr.libraryTitle)}
-        </p>
+        <SectionEyebrow>{t(tr.libraryTitle)}</SectionEyebrow>
         <motion.div
           layout
           className="relative hidden items-center rounded-full border border-slate-200 bg-white p-1 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.25)] lg:flex"
