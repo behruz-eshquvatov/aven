@@ -15,6 +15,7 @@ export default function ExamPhoneLockPairing({
   durationLabel = "",
   onPhoneConfirmed,
   onBreach,
+  externalSocket,
 }) {
   const { language = "uz" } = useLanguage();
   const [activeFaq, setActiveFaq] = useState(null); // 'no_phone' | 'why_scan' | null
@@ -54,6 +55,9 @@ export default function ExamPhoneLockPairing({
   )}&duration=${encodeURIComponent(durationLabel)}&lang=${language}`;
 
   useEffect(() => {
+    // If an external persistent monitor is managing the socket connection, don't create a separate duplicate socket
+    if (externalSocket) return;
+
     let wsUrl = "";
     if (window.location.hostname === "aven.courses" || window.location.hostname.includes("railway.app")) {
       wsUrl = "wss://aven-server-production.up.railway.app/ws/exam-phone-lock";
@@ -98,7 +102,7 @@ export default function ExamPhoneLockPairing({
     return () => {
       ws.close();
     };
-  }, [sessionId, onBreach, onPhoneConfirmed]);
+  }, [sessionId, onBreach, onPhoneConfirmed, externalSocket]);
 
   const faqs = {
     uz: {

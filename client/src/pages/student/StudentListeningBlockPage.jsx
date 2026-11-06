@@ -1,4 +1,5 @@
 import ExamPhoneLockPairing from "../../components/student/exam/ExamPhoneLockPairing";
+import { useExamPhoneLockMonitor } from "../../components/student/exam/useExamPhoneLockMonitor";
 import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "../../components/student/exam/ExamResolutionBlocker";
 import { useExamDevToolsProtection } from "../../components/student/exam/useExamDevToolsProtection";
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1202,6 +1203,18 @@ function StudentListeningBlockPage() {
       autoCompleteAttempt(reason || "Developer tools opened. Exam auto-completed.", "devtools-opened");
     },
   });
+
+  const isExamPhoneLockActive = !isResultModalOpen && !isSubmittingAttempt && !isAutoCompleted;
+  useExamPhoneLockMonitor({
+    sessionId: examSessionId,
+    isActive: isExamPhoneLockActive,
+    onPhoneConfirmed: handleUnderstandStart,
+    onBreach: (reason) => {
+      if (hasAttemptStarted && !isResultModalOpen) {
+        autoCompleteAttempt(reason || "Phone switched or left lock screen.", "phone-lock-breach");
+      }
+    },
+  });
   const persistBeforeUnloadState = useCallback(() => {
     if (!isExamSessionActive) {
       return;
@@ -1826,6 +1839,7 @@ function StudentListeningBlockPage() {
               examType="Listening Test"
               durationLabel="Audio timed"
               onPhoneConfirmed={handleUnderstandStart}
+              externalSocket={true}
               onBreach={(reason) => {
                 if (hasAttemptStarted && !isResultModalOpen) {
                   autoCompleteAttempt(reason || "Phone switched or left lock screen.", "phone-lock-breach");

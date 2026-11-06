@@ -1,4 +1,5 @@
 import ExamPhoneLockPairing from "../../components/student/exam/ExamPhoneLockPairing";
+import { useExamPhoneLockMonitor } from "../../components/student/exam/useExamPhoneLockMonitor";
 import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "../../components/student/exam/ExamResolutionBlocker";
 import { useExamDevToolsProtection } from "../../components/student/exam/useExamDevToolsProtection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -604,6 +605,18 @@ function StudentWritingTask1TaskPage() {
     },
   });
 
+  const isExamPhoneLockActive = !isSubmitted;
+  useExamPhoneLockMonitor({
+    sessionId: examSessionId,
+    isActive: isExamPhoneLockActive,
+    onPhoneConfirmed: handleUnderstandStart,
+    onBreach: (reason) => {
+      if (isAttemptStarted && !isSubmitted) {
+        handleSubmitAttempt("phone-lock-breach");
+      }
+    },
+  });
+
   useEffect(() => {
     if (!isExamSessionActive) {
       return undefined;
@@ -935,6 +948,7 @@ function StudentWritingTask1TaskPage() {
               examType="Writing Task 1"
               durationLabel="20 min"
               onPhoneConfirmed={handleUnderstandStart}
+              externalSocket={true}
               onBreach={(reason) => {
                 if (isAttemptStarted && !isSubmitted) {
                   handleSubmitAttempt("phone-lock-breach");

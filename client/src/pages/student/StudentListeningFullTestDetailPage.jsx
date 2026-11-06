@@ -1,4 +1,5 @@
 import ExamPhoneLockPairing from "../../components/student/exam/ExamPhoneLockPairing";
+import { useExamPhoneLockMonitor } from "../../components/student/exam/useExamPhoneLockMonitor";
 import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "../../components/student/exam/ExamResolutionBlocker";
 import { useExamDevToolsProtection } from "../../components/student/exam/useExamDevToolsProtection";
 ﻿
@@ -1767,6 +1768,18 @@ function StudentListeningFullTestDetailPage() {
       forceCompleteExam(reason || "Developer tools opened. Exam auto-completed.", "devtools-opened");
     },
   });
+
+  const isExamPhoneLockActive = !isFinalModalOpen && !isFinalizingRef.current;
+  useExamPhoneLockMonitor({
+    sessionId: examSessionId,
+    isActive: isExamPhoneLockActive,
+    onPhoneConfirmed: handleUnderstandStart,
+    onBreach: (reason) => {
+      if (hasExamStarted && !isFinalModalOpen) {
+        forceCompleteExam(reason || "Phone switched or left lock screen.", "phone-lock-breach");
+      }
+    },
+  });
   const leaveProtection = useExamLeaveProtection({
     isEnabled: isExamSessionActive,
   });
@@ -2422,6 +2435,7 @@ function StudentListeningFullTestDetailPage() {
               examType="Full Listening Exam"
               durationLabel="4 Parts"
               onPhoneConfirmed={handleUnderstandStart}
+              externalSocket={true}
               onBreach={(reason) => {
                 if (hasExamStarted && !isFinalModalOpen) {
                   forceCompleteExam(reason || "Phone switched or left lock screen.", "phone-lock-breach");

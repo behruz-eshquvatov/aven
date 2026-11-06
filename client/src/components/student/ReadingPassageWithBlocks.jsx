@@ -1,4 +1,5 @@
 import ExamPhoneLockPairing from "./exam/ExamPhoneLockPairing";
+import { useExamPhoneLockMonitor } from "./exam/useExamPhoneLockMonitor";
 import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "./exam/ExamResolutionBlocker";
 import { useExamDevToolsProtection } from "./exam/useExamDevToolsProtection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1838,6 +1839,18 @@ function ReadingPassageWithBlocks({
     },
   });
 
+  const isExamPhoneLockActive = !isResultModalOpen && !isSubmittingAttempt;
+  useExamPhoneLockMonitor({
+    sessionId: examSessionId,
+    isActive: isExamPhoneLockActive,
+    onPhoneConfirmed: handleUnderstandStart,
+    onBreach: (reason) => {
+      if (hasAttemptStarted && !isResultModalOpen) {
+        autoCompleteAttempt(reason || "Phone switched or left lock screen.", "phone-lock-breach");
+      }
+    },
+  });
+
   const persistBeforeUnloadSnapshot = useCallback(() => {
     if (!isExamSessionActive) {
       return;
@@ -2466,6 +2479,7 @@ function ReadingPassageWithBlocks({
               examType="Reading Test"
               durationLabel={attemptMinutesLabel}
               onPhoneConfirmed={handleUnderstandStart}
+              externalSocket={true}
               onBreach={(reason) => {
                 if (hasAttemptStarted && !isResultModalOpen) {
                   autoCompleteAttempt(reason || "Phone switched or left lock screen.", "phone-lock-breach");
