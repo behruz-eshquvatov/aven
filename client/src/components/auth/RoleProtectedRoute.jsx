@@ -7,10 +7,15 @@ import {
   getStoredRole,
   saveAuthSession,
 } from "../../lib/authSession";
+import { useLanguage } from "../../context/LanguageContext";
 
 function RoleProtectedRoute({ allowedRole, redirectTo }) {
   const location = useLocation();
-  const [status, setStatus] = useState("checking");
+  const { language } = useLanguage();
+  
+  // Instant access check: If accessToken exists and role matches, render immediately without blocking 2.5s!
+  const hasValidInitialSession = Boolean(getAccessToken() && getStoredRole() === allowedRole);
+  const [status, setStatus] = useState(() => (hasValidInitialSession ? "authorized" : "checking"));
 
   useEffect(() => {
     let isMounted = true;
@@ -52,9 +57,20 @@ function RoleProtectedRoute({ allowedRole, redirectTo }) {
   }, [allowedRole]);
 
   if (status === "checking") {
+    const loadingLabels = {
+      uz: "Sessiya tekshirilmoqda...",
+      "uz-latn": "Sessiya tekşirilmoqda...",
+      ru: "Проверка сессии...",
+      en: "Verifying session...",
+    };
+    const loadingText = loadingLabels[language] || loadingLabels.uz;
+
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f7f4ef] text-sm font-semibold text-slate-600">
-        Verifying session...
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
+          <span>{loadingText}</span>
+        </div>
       </div>
     );
   }

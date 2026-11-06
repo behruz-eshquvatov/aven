@@ -582,10 +582,10 @@ export const studentTranslations = {
         ru: "Подписка студента",
       },
       activeStatus: {
-        en: "Active",
-        uz: "Faol",
-        "uz-latn": "Faol",
-        ru: "Активна",
+        en: "Active subscription",
+        uz: "Faol obuna",
+        "uz-latn": "Faol obuna",
+        ru: "Активная подписка",
       },
       subscriptionNotice: {
         en: "Subscription and billing controls are being prepared. Account settings are available now.",
@@ -1048,6 +1048,24 @@ export const studentTranslations = {
         uz: "Tahliliy xulosa",
         "uz-latn": "Tahliliy xulosa",
         ru: "Аналитический инсайт",
+      },
+      weeklyTitle: {
+        en: "Weekly insight",
+        uz: "Haftalik xulosa",
+        "uz-latn": "Haftalik xulosa",
+        ru: "Еженедельный инсайт",
+      },
+      monthlyTitle: {
+        en: "Monthly insight",
+        uz: "Oylik xulosa",
+        "uz-latn": "Oylik xulosa",
+        ru: "Ежемесячный инсайт",
+      },
+      lifetimeTitle: {
+        en: "Lifetime insight",
+        uz: "Umumiy xulosa",
+        "uz-latn": "Umumiy xulosa",
+        ru: "Общий инсайт",
       },
       defaultText: {
         en: "Complete more tasks to generate reliable insights.",

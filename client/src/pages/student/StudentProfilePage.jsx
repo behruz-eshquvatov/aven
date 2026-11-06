@@ -69,10 +69,14 @@ function AccountOverviewCard({ fullName, email, memberSince, subscription }) {
             {t(overviewDict.subscriptionTitle)}
           </p>
           <p className="mt-2 text-xl font-semibold text-white">
-            {subscription?.planName || t(overviewDict.defaultPlan)}
+            {(!subscription?.planName || subscription?.planName?.toLowerCase().includes("student subscription"))
+              ? t(overviewDict.defaultPlan)
+              : subscription?.planName}
           </p>
           <div className="mt-4 inline-flex items-center gap-2 border border-emerald-300/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-300">
-            {subscription?.status || t(overviewDict.activeStatus)}
+            {(!subscription?.status || subscription?.status?.toLowerCase().includes("active"))
+              ? t(overviewDict.activeStatus)
+              : subscription?.status}
           </div>
           <p className="mt-4 text-sm leading-7 text-white/65">
             {t(overviewDict.subscriptionNotice)}
