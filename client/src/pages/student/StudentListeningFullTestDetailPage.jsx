@@ -1762,6 +1762,45 @@ function StudentListeningFullTestDetailPage() {
   const isExamSessionActive = hasExamStarted && !isFinalModalOpen && !isFinalizingRef.current;
   useBodyScrollLock(isFinalModalOpen || isStartModalOpen);
 
+  const handleUnderstandStart = useCallback(() => {
+    if (isCountdownRunning || !orderedBlocks.length || isFinalModalOpen) {
+      return;
+    }
+
+    void enterExamFullscreen();
+
+    setIsCountdownRunning(true);
+    setCountdownValue(START_COUNTDOWN_SECONDS);
+
+    if (countdownIntervalRef.current) {
+      window.clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+
+    countdownIntervalRef.current = window.setInterval(() => {
+      setCountdownValue((previousValue) => {
+        if (previousValue === null) {
+          return null;
+        }
+
+        if (previousValue <= 1) {
+          if (countdownIntervalRef.current) {
+            window.clearInterval(countdownIntervalRef.current);
+            countdownIntervalRef.current = null;
+          }
+
+          setIsCountdownRunning(false);
+          setIsStartModalOpen(false);
+          examStartedAtRef.current = Date.now();
+          setHasExamStarted(true);
+          return null;
+        }
+
+        return previousValue - 1;
+      });
+    }, 1000);
+  }, [isCountdownRunning, isFinalModalOpen, orderedBlocks.length]);
+
   useExamDevToolsProtection({
     isActive: isExamSessionActive,
     onDisqualify: (reason) => {
@@ -1899,45 +1938,6 @@ function StudentListeningFullTestDetailPage() {
       }
     };
   }, []);
-
-  const handleUnderstandStart = useCallback(() => {
-    if (isCountdownRunning || !orderedBlocks.length || isFinalModalOpen) {
-      return;
-    }
-
-    void enterExamFullscreen();
-
-    setIsCountdownRunning(true);
-    setCountdownValue(START_COUNTDOWN_SECONDS);
-
-    if (countdownIntervalRef.current) {
-      window.clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = null;
-    }
-
-    countdownIntervalRef.current = window.setInterval(() => {
-      setCountdownValue((previousValue) => {
-        if (previousValue === null) {
-          return null;
-        }
-
-        if (previousValue <= 1) {
-          if (countdownIntervalRef.current) {
-            window.clearInterval(countdownIntervalRef.current);
-            countdownIntervalRef.current = null;
-          }
-
-          setIsCountdownRunning(false);
-          setIsStartModalOpen(false);
-          examStartedAtRef.current = Date.now();
-          setHasExamStarted(true);
-          return null;
-        }
-
-        return previousValue - 1;
-      });
-    }, 1000);
-  }, [isCountdownRunning, isFinalModalOpen, orderedBlocks.length]);
 
   const handleStartOverlayClose = useCallback(() => {
     if (typeof window !== "undefined" && window.history.length > 1) {

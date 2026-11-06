@@ -1197,6 +1197,63 @@ function StudentListeningBlockPage() {
     hasAttemptStarted && !isAutoCompleted && !isResultModalOpen && !isSubmittingAttempt;
   useBodyScrollLock(isResultModalOpen || isStartModalOpen);
 
+  const handleUnderstandStart = useCallback(() => {
+    if (isCountdownRunning || isAutoCompleted || !audio?.exists) {
+      return;
+    }
+
+    void enterExamFullscreen();
+
+    setIsCountdownRunning(true);
+    setCountdownValue(START_COUNTDOWN_SECONDS);
+
+    const audioElement = audioRef.current;
+    if (audioElement) {
+      try {
+        audioElement.currentTime = 0;
+      } catch {
+        // Ignore seek errors while metadata is still loading.
+      }
+      audioElement.muted = true;
+      audioElement.play().catch(() => {
+        setAudioError("Automatic audio start was blocked. Please keep this page active.");
+      });
+    }
+
+    clearCountdownInterval();
+    countdownIntervalRef.current = window.setInterval(() => {
+      setCountdownValue((previousValue) => {
+        if (previousValue === null) {
+          return null;
+        }
+
+        if (previousValue <= 1) {
+          clearCountdownInterval();
+          setIsCountdownRunning(false);
+          setIsStartModalOpen(false);
+          setHasAttemptStarted(true);
+
+          const nextAudioElement = audioRef.current;
+          if (nextAudioElement) {
+            try {
+              nextAudioElement.currentTime = 0;
+            } catch {
+              // Ignore seek errors while metadata is still loading.
+            }
+            nextAudioElement.muted = false;
+            nextAudioElement.play().catch(() => {
+              setAudioError("Audio did not start automatically. Please keep this page in focus.");
+            });
+          }
+
+          return null;
+        }
+
+        return previousValue - 1;
+      });
+    }, 1000);
+  }, [audio?.exists, clearCountdownInterval, isAutoCompleted, isCountdownRunning]);
+
   useExamDevToolsProtection({
     isActive: isExamSessionActive,
     onDisqualify: (reason) => {
@@ -1333,63 +1390,6 @@ function StudentListeningBlockPage() {
       window.removeEventListener("blur", handleWindowBlur);
     };
   }, [autoCompleteAttempt, hasAttemptStarted, isAutoCompleted]);
-
-  const handleUnderstandStart = useCallback(() => {
-    if (isCountdownRunning || isAutoCompleted || !audio?.exists) {
-      return;
-    }
-
-    void enterExamFullscreen();
-
-    setIsCountdownRunning(true);
-    setCountdownValue(START_COUNTDOWN_SECONDS);
-
-    const audioElement = audioRef.current;
-    if (audioElement) {
-      try {
-        audioElement.currentTime = 0;
-      } catch {
-        // Ignore seek errors while metadata is still loading.
-      }
-      audioElement.muted = true;
-      audioElement.play().catch(() => {
-        setAudioError("Automatic audio start was blocked. Please keep this page active.");
-      });
-    }
-
-    clearCountdownInterval();
-    countdownIntervalRef.current = window.setInterval(() => {
-      setCountdownValue((previousValue) => {
-        if (previousValue === null) {
-          return null;
-        }
-
-        if (previousValue <= 1) {
-          clearCountdownInterval();
-          setIsCountdownRunning(false);
-          setIsStartModalOpen(false);
-          setHasAttemptStarted(true);
-
-          const nextAudioElement = audioRef.current;
-          if (nextAudioElement) {
-            try {
-              nextAudioElement.currentTime = 0;
-            } catch {
-              // Ignore seek errors while metadata is still loading.
-            }
-            nextAudioElement.muted = false;
-            nextAudioElement.play().catch(() => {
-              setAudioError("Audio did not start automatically. Please keep this page in focus.");
-            });
-          }
-
-          return null;
-        }
-
-        return previousValue - 1;
-      });
-    }, 1000);
-  }, [audio?.exists, clearCountdownInterval, isAutoCompleted, isCountdownRunning]);
 
   const handleStartOverlayClose = useCallback(() => {
     if (typeof window !== "undefined" && window.history.length > 1) {
