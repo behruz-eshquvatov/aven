@@ -154,9 +154,9 @@ function TeacherLayout() {
           <div className="flex items-center justify-between h-16 px-4 border-b border-slate-100">
             <div className={`flex items-center ${isSidebarExpanded ? "pl-1" : "w-full justify-center"}`}>
               {isSidebarExpanded ? (
-                <BrandLogo className="h-4 w-auto" />
+                <BrandLogo className="h-6 w-auto" />
               ) : (
-                <BrandMark className="h-5 w-auto" />
+                <BrandMark className="h-8 w-auto" />
               )}
             </div>
 
