@@ -113,11 +113,15 @@ export default function ExamPhoneLockPage() {
     };
   }, [sessionId]);
 
-  // Monitor visibility & blur events on the phone once locked
+  // Monitor visibility, blur, fullscreen and window resize events on the phone once locked
   useEffect(() => {
     if (pageState !== "locked") return;
 
+    let hasBreached = false;
+
     const sendBreach = (reason) => {
+      if (hasBreached) return;
+      hasBreached = true;
       setPageState("breached");
       setBreachCount((prev) => prev + 1);
       setLastBreachReason(reason);
@@ -133,40 +137,59 @@ export default function ExamPhoneLockPage() {
       }
     };
 
-    const sendResumed = () => {
-      if (document.visibilityState === "visible") {
-        setPageState("locked");
-        if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-          socketRef.current.send(
-            JSON.stringify({
-              type: "PHONE_RESUMED",
-              sessionId,
-            })
-          );
-        }
-      }
-    };
-
     const handleVisibilityChange = () => {
       if (document.hidden || document.visibilityState === "hidden") {
-        sendBreach("Phone minimized, app switched, or notification pulled down");
-      } else {
-        sendResumed();
+        sendBreach("Phone minimized, switched away, or screen closed");
       }
     };
 
     const handleWindowBlur = () => {
-      if (document.hidden) {
-        sendBreach("Screen lost focus or switched away");
+      // Any blur means user tapped outside the browser window (e.g. Floating window, Split-screen, or Gemini app)
+      sendBreach("Screen lost focus (floating window or notification opened)");
+    };
+
+    const handleFullscreenChange = () => {
+      const isFullscreen = !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+      );
+      if (!isFullscreen) {
+        sendBreach("Full screen mode exited or floating window activated");
+      }
+    };
+
+    // Detect floating windows or split screen by comparing window dimension against screen
+    const checkWindowDimensions = () => {
+      const screenW = window.screen.availWidth || window.screen.width;
+      const screenH = window.screen.availHeight || window.screen.height;
+      const winW = window.innerWidth;
+      const winH = window.innerHeight;
+
+      // If browser width or height drops below 75% of available screen size, it's floating or split
+      if (screenW && winW && winW < screenW * 0.75) {
+        sendBreach("Floating window or split screen detected");
+      } else if (screenH && winH && winH < screenH * 0.55) {
+        sendBreach("Split screen mode detected");
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleWindowBlur);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    window.addEventListener("resize", checkWindowDimensions);
+
+    // Initial dimension check
+    checkWindowDimensions();
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleWindowBlur);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+      window.removeEventListener("resize", checkWindowDimensions);
     };
   }, [pageState, sessionId]);
 
@@ -177,7 +200,25 @@ export default function ExamPhoneLockPage() {
     }
   };
 
+  const enterFullscreen = () => {
+    try {
+      const elem = document.documentElement;
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen().catch(() => {});
+      } else if (elem.msRequestFullscreen) {
+        elem.msRequestFullscreen().catch(() => {});
+      }
+    } catch (e) {
+      // Fullscreen not supported or blocked
+    }
+  };
+
   const handleUnderstandClick = () => {
+    // Attempt fullscreen on user gesture
+    enterFullscreen();
+
     // Notify server & PC that the user read the rules and agreed
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
       socketRef.current.send(
@@ -200,6 +241,7 @@ export default function ExamPhoneLockPage() {
             window.clearInterval(countdownIntervalRef.current);
             countdownIntervalRef.current = null;
           }
+          enterFullscreen();
           setPageState("locked");
           return 0;
         }
