@@ -398,6 +398,8 @@ function resolveFloatingTooltipPosition({
 }
 
 function StudentWritingTask2ResultPage() {
+  const { t } = useLanguage();
+  const reportTr = studentTranslations.writing.report;
   const { testId = "" } = useParams();
   const location = useLocation();
   const [searchParams] = useSearchParams();
