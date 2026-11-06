@@ -4,10 +4,12 @@ import SiteLayout from "../layouts/SiteLayout";
 import StudentLayout from "../layouts/StudentLayout";
 import TeacherLayout from "../layouts/TeacherLayout";
 import RoleProtectedRoute from "../components/auth/RoleProtectedRoute";
+import AppErrorBoundary from "../components/common/AppErrorBoundary";
 
 export const router = createBrowserRouter([
   {
     element: <AppFrame />,
+    errorElement: <AppErrorBoundary />,
     children: [
       {
         path: "/exam/phone-lock/:sessionId?",
