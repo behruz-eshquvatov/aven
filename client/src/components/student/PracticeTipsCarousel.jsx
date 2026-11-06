@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
 
 function PracticeTipsCarousel({ tips = [] }) {
+  const { language } = useLanguage();
   const safeTips = useMemo(() => {
     if (!Array.isArray(tips) || tips.length === 0) {
       return ["Review instructions first and stay consistent with answer format."];
@@ -40,7 +42,11 @@ function PracticeTipsCarousel({ tips = [] }) {
 
       <div className="relative z-10 min-h-[190px]">
         <p className="text-center text-xs font-semibold uppercase tracking-[0.24em] text-slate-300">
-          Before You Start
+          {language === "ru"
+            ? "ПЕРЕД НАЧАЛОМ"
+            : language === "uz" || language === "uz-latn"
+            ? "BOSHLASHDAN OLDIN"
+            : "BEFORE YOU START"}
         </p>
 
         {safeTips.map((tipText, index) => {

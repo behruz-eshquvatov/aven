@@ -755,6 +755,18 @@ export const studentTranslations = {
           ru: "Подтвердите новый пароль",
         },
       },
+      billingDisabledTitle: {
+        en: "Billing controls are not enabled in this version.",
+        uz: "Ushbu versiyada to'lov boshqaruvi yoqilmagan.",
+        "uz-latn": "Uşbu versiyada tölov başqaruvi yoqilmagan.",
+        ru: "Управление оплатой не включено в этой версии.",
+      },
+      billingDisabledDesc: {
+        en: "Your account and learning progress are active. Subscription management UI will be added later.",
+        uz: "Hisobingiz va o'rganish natijalaringiz faol. Obuna boshqaruvi interfeysi keyinroq qo'shiladi.",
+        "uz-latn": "Hisobingiz va o'rganiş naticalaringiz faol. Obuna başqaruvi interfeysi keyinroq qöşiladi.",
+        ru: "Ваш аккаунт и прогресс обучения активны. Интерфейс управления подпиской будет добавлен позже.",
+      },
       classMembership: {
         title: {
           en: "Connected Class",

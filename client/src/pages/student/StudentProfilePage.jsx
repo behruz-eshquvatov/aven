@@ -642,10 +642,10 @@ function StudentProfilePage() {
                   {t(profileDict.accountOverview.subscriptionTitle)}
                 </p>
                 <p className="mt-2 text-base font-semibold text-slate-900">
-                  Billing controls are not enabled in this version.
+                  {t(profileDict.fields.billingDisabledTitle)}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  Your account and learning progress are active. Subscription management UI will be added later.
+                  {t(profileDict.fields.billingDisabledDesc)}
                 </p>
               </div>
             </div>
