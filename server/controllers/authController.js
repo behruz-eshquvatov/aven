@@ -12,6 +12,7 @@ const {
   isEmailDeliveryConfigured,
   sendPasswordResetEmail,
   sendOtpVerificationEmail,
+  sendPasswordChangedNotificationEmail,
 } = require("../services/emailService");
 const {
   signAccessToken,
@@ -505,6 +506,18 @@ async function resetPassword(req, res) {
   user.refreshTokenHash = "";
   clearPasswordResetFields(user);
   await user.save();
+
+  try {
+    sendPasswordChangedNotificationEmail({
+      to: user.email,
+      role: user.role,
+      changedAt: new Date(),
+    }).catch((err) => {
+      console.error("[authController] Failed to send reset password confirmation email:", err);
+    });
+  } catch (err) {
+    console.error("[authController] Error initiating reset password confirmation email:", err);
+  }
 
   clearRefreshCookie(res);
   return res.json({

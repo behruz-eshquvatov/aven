@@ -1,5 +1,5 @@
 const { validateEmailAddress } = require("../utils/emailValidator");
-const { sendOtpVerificationEmail } = require("../services/emailService");
+const { sendOtpVerificationEmail, sendPasswordChangedNotificationEmail } = require("../services/emailService");
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 const StudentProfile = require("../models/studentProfileModel");
@@ -1348,6 +1348,18 @@ async function updateMyAccountPassword(req, res) {
 
   user.password = newPassword;
   await user.save();
+
+  try {
+    sendPasswordChangedNotificationEmail({
+      to: user.email,
+      role: "student",
+      changedAt: new Date(),
+    }).catch((err) => {
+      console.error("[studentController] Failed to send password change notification:", err);
+    });
+  } catch (err) {
+    console.error("[studentController] Error initiating password change notification:", err);
+  }
 
   const studentId = normalizeStudentId(user.email);
   await ensureStudentProfileForUser(user.toObject());

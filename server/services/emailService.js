@@ -194,8 +194,64 @@ async function sendPasswordResetEmail({ to, resetUrl, role, expiresAt }) {
   });
 }
 
+async function sendPasswordChangedNotificationEmail({ to, role = "student", changedAt = new Date() }) {
+  const roleLabel = role === "teacher" ? "teacher" : "student";
+  const formattedTime = new Date(changedAt).toUTCString();
+  const subject = "Security Alert: Your AVEN password was changed";
+
+  const textContent = [
+    `Your AVEN ${roleLabel} account password was successfully changed.`,
+    "",
+    `Time: ${formattedTime}`,
+    `Account: ${to}`,
+    "",
+    "If you made this change, you can safely disregard this email.",
+    "If you did NOT make this change, please contact AVEN support or immediately reset your password to protect your account.",
+  ].join("\n");
+
+  const htmlContent = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #0f172a; max-width: 520px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; background: #ffffff;">
+      <div style="margin-bottom: 24px; text-align: center;">
+        <span style="font-size: 20px; font-weight: 800; letter-spacing: 0.18em; color: #0f172a; text-transform: uppercase;">AVEN</span>
+      </div>
+      <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; margin-bottom: 24px; text-align: center;">
+        <h2 style="font-size: 16px; font-weight: 700; color: #065f46; margin: 0 0 6px 0;">Password Changed Successfully</h2>
+        <p style="font-size: 13px; color: #047857; margin: 0;">Your ${roleLabel} account password has been updated.</p>
+      </div>
+      <p style="font-size: 14px; color: #334155; margin-bottom: 12px;">Hello,</p>
+      <p style="font-size: 14px; color: #334155; margin-bottom: 20px;">
+        This email confirms that the password for your AVEN account (<strong>${to}</strong>) was changed on <strong>${formattedTime}</strong>.
+      </p>
+      <div style="background: #f8fafc; border-left: 4px solid #10b981; padding: 12px 16px; margin-bottom: 24px;">
+        <p style="font-size: 13px; color: #475569; margin: 0;">
+          If you performed this action, no further steps are needed.
+        </p>
+      </div>
+      <div style="background: #fff1f2; border-left: 4px solid #f43f5e; padding: 12px 16px; margin-bottom: 24px;">
+        <p style="font-size: 13px; color: #9f1239; margin: 0; font-weight: 600;">
+          Didn't make this change?
+        </p>
+        <p style="font-size: 12px; color: #be123c; margin: 4px 0 0 0;">
+          If you did not change your password, someone else may have accessed your account. Please reset your password immediately or contact our support team.
+        </p>
+      </div>
+      <p style="font-size: 11px; color: #94a3b8; text-align: center; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 16px;">
+        AVEN Security Automated Notification • Please do not reply to this email.
+      </p>
+    </div>
+  `;
+
+  return sendEmailMessage({
+    to,
+    subject,
+    text: textContent,
+    html: htmlContent,
+  });
+}
+
 module.exports = {
   isEmailDeliveryConfigured,
   sendOtpVerificationEmail,
   sendPasswordResetEmail,
+  sendPasswordChangedNotificationEmail,
 };
