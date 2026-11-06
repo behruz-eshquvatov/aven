@@ -8,6 +8,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { teacherTranslations } from "../../data/teacherTranslations";
 import AppInput from "../../components/ui/AppInput";
 import SectionEyebrow from "../../components/ui/SectionEyebrow";
+import ChangeEmailModal from "../../components/ui/ChangeEmailModal";
 
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -392,33 +393,17 @@ function TeacherProfilePage() {
         </form>
       </ExamPopup>
 
-      <ExamPopup isOpen={activeModal === "email"} maxWidthClass="max-w-lg" onClose={closeModal}>
-        <form
-          className="space-y-4 text-left"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void saveProfile("email");
-          }}
-        >
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("changeEmailTitle") || "Change Email"}</p>
-            <p className="text-sm leading-6 text-slate-600">{t("emailDesc") || "Use a valid email address for login and account messages."}</p>
-          </div>
-          <AppInput
-            autoFocus
-            maxLength={160}
-            onChange={(event) => setEmailInput(event.target.value)}
-            placeholder={t("emailAddress") || "Email address"}
-            type="email"
-            value={emailInput}
-          />
-          {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
-          <ModalActions
-            isSaving={savingField === "email"}
-            onCancel={closeModal}
-          />
-        </form>
-      </ExamPopup>
+      <ChangeEmailModal
+        isOpen={activeModal === "email"}
+        currentEmail={profile.email}
+        onClose={closeModal}
+        onSuccess={(newEmail, nextProfile) => {
+          const updated = nextProfile ? { ...defaultProfile, ...nextProfile } : { ...profile, email: newEmail };
+          setProfile(updated);
+          syncStoredUser(updated);
+          setSuccessMessage(t("updateSuccess") || "Account details updated successfully.");
+        }}
+      />
 
       <ExamPopup isOpen={activeModal === "password"} maxWidthClass="max-w-2xl" onClose={closeModal}>
         <form

@@ -147,6 +147,9 @@ function TeacherRegistrationPage() {
   const [organizationTouched, setOrganizationTouched] = useState(false);
   const [isOrganizationDropdownOpen, setIsOrganizationDropdownOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signupOtpPending, setSignupOtpPending] = useState(false);
+  const [signupOtpCode, setSignupOtpCode] = useState("");
+  const [devOtpCode, setDevOtpCode] = useState("");
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [scrollbar, setScrollbar] = useState({
     thumbHeight: 40,
@@ -369,32 +372,72 @@ function TeacherRegistrationPage() {
     setStatus(null);
 
     try {
-      const payload =
-        mode === "signup"
-          ? {
-              fullName: formData.fullName.trim(),
-              email: trimmedEmail,
-              password: formData.password,
-              confirmPassword: formData.confirmPassword,
-              role: "teacher",
-              organizationId: resolvedOrganizationId,
-              rememberMe: true,
-            }
-          : {
-              email: trimmedEmail,
-              password: formData.password,
-              role: "teacher",
-              rememberMe: keepSignedIn,
-            };
+      if (mode === "signup") {
+        if (!signupOtpPending) {
+          const payload = {
+            fullName: formData.fullName.trim(),
+            email: trimmedEmail,
+            password: formData.password,
+            confirmPassword: formData.confirmPassword,
+            role: "teacher",
+            organizationId: resolvedOrganizationId,
+            rememberMe: true,
+          };
 
-      const response =
-        mode === "signup"
-          ? await authApi.register(payload)
-          : await authApi.login(payload);
+          const res = await authApi.startRegister(payload);
+          setSignupOtpPending(true);
+          if (res.devOtpCode) {
+            setDevOtpCode(res.devOtpCode);
+          }
+          setStatus({
+            type: "success",
+            message: `Verification code sent to ${trimmedEmail}. Please enter the 6-digit code below.`,
+          });
+          setIsSubmitting(false);
+          return;
+        }
+
+        // Second step: verify OTP code
+        const code = String(signupOtpCode || "").trim();
+        if (!code || code.length !== 6) {
+          setStatus({
+            type: "error",
+            message: "Please enter the complete 6-digit verification code.",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+
+        const response = await authApi.verifyRegisterOtp({
+          email: trimmedEmail,
+          code,
+        });
+
+        saveAuthSession({
+          ...response,
+          rememberMe: true,
+        });
+        markRegisteredOnMobile();
+        setStatus({
+          type: "success",
+          message: t(authTranslations.teacherAuth.modes.signup.success),
+        });
+        navigate("/teacher/classes");
+        return;
+      }
+
+      const payload = {
+        email: trimmedEmail,
+        password: formData.password,
+        role: "teacher",
+        rememberMe: keepSignedIn,
+      };
+
+      const response = await authApi.login(payload);
 
       saveAuthSession({
         ...response,
-        rememberMe: mode === "login" ? keepSignedIn : true,
+        rememberMe: keepSignedIn,
       });
       if (mode === "signup") {
         markRegisteredOnMobile();
@@ -692,153 +735,181 @@ function TeacherRegistrationPage() {
                       transition={{ duration: 0.35, ease: "easeOut" }}
                     >
                       <form className="space-y-5" onSubmit={handleSubmit}>
-                        {mode === "signup" ? (
-                          <TeacherField
-                            autoComplete="name"
-                            inputClassName={theme.inputClass}
-                            label={t(authTranslations.teacherAuth.fields.fullName.label)}
-                            onChange={handleInputChange("fullName")}
-                            placeholder={t(authTranslations.teacherAuth.fields.fullName.placeholder)}
-                            value={formData.fullName}
-                          />
-                        ) : null}
-
-                        <TeacherField
-                          autoComplete="email"
-                          inputClassName={theme.inputClass}
-                          label={t(authTranslations.teacherAuth.fields.workEmail.label)}
-                          onChange={handleInputChange("workEmail")}
-                          placeholder={t(authTranslations.teacherAuth.fields.workEmail.placeholder)}
-                          type="email"
-                          value={formData.workEmail}
-                        />
-
-                        {mode === "signup" ? (
-                          <label className="block space-y-2.5" ref={organizationDropdownRef}>
-                            <span className="text-[0.68rem] font-semibold uppercase tracking-[0.22em]">
-                              {t(authTranslations.teacherAuth.fields.organization.label)}
-                            </span>
-                            <div className="relative">
-                              <input
-                                autoComplete="off"
-                                className={`auth-input ${authInputBaseClass} ${theme.inputClass}`}
-                                onChange={handleInputChange("organization")}
-                                onFocus={() => setIsOrganizationDropdownOpen(true)}
-                                placeholder={t(authTranslations.teacherAuth.fields.organization.placeholder)}
-                                type="text"
-                                value={formData.organization}
-                              />
-                              {isOrganizationDropdownOpen ? (
-                                <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto border border-slate-200 bg-white shadow-xl text-left">
-                                  {/* LinkedIn-style section header */}
-                                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                    <span>
-                                      {formData.organization.trim()
-                                        ? (t(authTranslations.teacherAuth.fields.organization.existingOrgs) || "Matching Organizations")
-                                        : (t(authTranslations.teacherAuth.fields.organization.allOrgs) || "Existing Organizations")}
-                                    </span>
-                                    {isOrganizationLoading ? (
-                                      <span className="text-emerald-600 font-semibold lowercase tracking-normal">
-                                        {t(authTranslations.teacherAuth.fields.organization.searching)}
-                                      </span>
-                                    ) : null}
-                                  </div>
-
-                                  {!isOrganizationLoading && organizationOptions.length === 0 ? (
-                                    <div className="p-4 text-center">
-                                      <p className="text-xs text-slate-500">
-                                        {t(authTranslations.teacherAuth.fields.organization.notFound)}
-                                      </p>
-                                      <p className="mt-1 text-[11px] text-slate-400">
-                                        Contact administrator to register your school or learning center.
-                                      </p>
-                                    </div>
-                                  ) : (
-                                    <ul className="divide-y divide-slate-100">
-                                      {organizationOptions.map((organization) => {
-                                        const isSelected = formData.organizationId === organization._id || formData.organization === organization.name;
-                                        return (
-                                          <li key={organization._id}>
-                                            <button
-                                              className={`group flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors ${
-                                                isSelected ? "bg-emerald-50/70" : "hover:bg-slate-50"
-                                              }`}
-                                              onClick={() => handleOrganizationSelect(organization)}
-                                              type="button"
-                                            >
-                                              <div className="flex items-center gap-3">
-                                                <div className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white text-slate-600 shadow-xs group-hover:border-emerald-500 group-hover:text-emerald-600 transition-colors">
-                                                  <Building2 className="h-4 w-4" />
-                                                </div>
-                                                <div>
-                                                  <p className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                                                    {organization.name}
-                                                  </p>
-                                                  <p className="text-[10px] text-slate-400">
-                                                    {t(authTranslations.teacherAuth.fields.organization.verifiedBadge) || "Educational Partner"}
-                                                  </p>
-                                                </div>
-                                              </div>
-                                              {isSelected ? (
-                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                                              ) : null}
-                                            </button>
-                                          </li>
-                                        );
-                                      })}
-                                    </ul>
-                                  )}
-                                </div>
-                              ) : null}
+                        {mode === "signup" && signupOtpPending ? (
+                          <div className="space-y-4">
+                            <div className="rounded-none border border-emerald-500/30 bg-emerald-500/10 p-4 text-left">
+                              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">
+                                Verification Required
+                              </p>
+                              <p className="mt-1 text-xs text-white/70">
+                                We sent a 6-digit verification code to <span className="font-semibold text-white">{formData.workEmail}</span>.
+                              </p>
                             </div>
-                            {organizationError ? (
-                              <p className="text-xs text-rose-600">{organizationError}</p>
-                            ) : null}
-                          </label>
+
+                            <TeacherField
+                              inputClassName={`${theme.inputClass} text-center tracking-[0.3em] font-mono text-xl font-bold`}
+                              label="6-Digit Verification Code"
+                              maxLength={6}
+                              onChange={(e) => setSignupOtpCode(e.target.value.replace(/\D/g, ""))}
+                              placeholder="••••••"
+                              type="text"
+                              value={signupOtpCode}
+                              autoFocus
+                            />
+                          </div>
                         ) : null}
 
-                        <TeacherField
-                          action={{
-                            "aria-label": showPassword
-                              ? t(authTranslations.common.hidePassword)
-                              : t(authTranslations.common.showPassword),
-                            children: showPassword ? (
-                              <EyeOff className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
-                            ) : (
-                              <Eye className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
-                            ),
-                            onClick: () => setShowPassword((current) => !current),
-                          }}
-                          autoComplete={mode === "login" ? "current-password" : "new-password"}
-                          inputClassName={theme.inputClass}
-                          label={t(authTranslations.teacherAuth.fields.password.label)}
-                          onChange={handleInputChange("password")}
-                          placeholder={t(authTranslations.teacherAuth.fields.password.placeholder)}
-                          type={showPassword ? "text" : "password"}
-                          value={formData.password}
-                        />
+                        {!(mode === "signup" && signupOtpPending) ? (
+                          <>
+                            {mode === "signup" ? (
+                              <TeacherField
+                                autoComplete="name"
+                                inputClassName={theme.inputClass}
+                                label={t(authTranslations.teacherAuth.fields.fullName.label)}
+                                onChange={handleInputChange("fullName")}
+                                placeholder={t(authTranslations.teacherAuth.fields.fullName.placeholder)}
+                                value={formData.fullName}
+                              />
+                            ) : null}
 
-                        {mode === "signup" ? (
-                          <TeacherField
-                            action={{
-                              "aria-label": showConfirmPassword
-                                ? t(authTranslations.common.hideConfirmPassword)
-                                : t(authTranslations.common.showConfirmPassword),
-                              children: showConfirmPassword ? (
-                                <EyeOff className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
-                              ) : (
-                                <Eye className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
-                              ),
-                              onClick: () => setShowConfirmPassword((current) => !current),
-                            }}
-                            autoComplete="new-password"
-                            inputClassName={theme.inputClass}
-                            label={t(authTranslations.teacherAuth.fields.confirmPassword.label)}
-                            onChange={handleInputChange("confirmPassword")}
-                            placeholder={t(authTranslations.teacherAuth.fields.confirmPassword.placeholder)}
-                            type={showConfirmPassword ? "text" : "password"}
-                            value={formData.confirmPassword}
-                          />
+                            <TeacherField
+                              autoComplete="email"
+                              inputClassName={theme.inputClass}
+                              label={t(authTranslations.teacherAuth.fields.workEmail.label)}
+                              onChange={handleInputChange("workEmail")}
+                              placeholder={t(authTranslations.teacherAuth.fields.workEmail.placeholder)}
+                              type="email"
+                              value={formData.workEmail}
+                            />
+
+                            {mode === "signup" ? (
+                              <label className="block space-y-2.5" ref={organizationDropdownRef}>
+                                <span className="text-[0.68rem] font-semibold uppercase tracking-[0.22em]">
+                                  {t(authTranslations.teacherAuth.fields.organization.label)}
+                                </span>
+                                <div className="relative">
+                                  <input
+                                    autoComplete="off"
+                                    className={`auth-input ${authInputBaseClass} ${theme.inputClass}`}
+                                    onChange={handleInputChange("organization")}
+                                    onFocus={() => setIsOrganizationDropdownOpen(true)}
+                                    placeholder={t(authTranslations.teacherAuth.fields.organization.placeholder)}
+                                    type="text"
+                                    value={formData.organization}
+                                  />
+                                  {isOrganizationDropdownOpen ? (
+                                    <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto border border-slate-200 bg-white shadow-xl text-left">
+                                      {/* LinkedIn-style section header */}
+                                      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                        <span>
+                                          {formData.organization.trim()
+                                            ? (t(authTranslations.teacherAuth.fields.organization.existingOrgs) || "Matching Organizations")
+                                            : (t(authTranslations.teacherAuth.fields.organization.allOrgs) || "Existing Organizations")}
+                                        </span>
+                                        {isOrganizationLoading ? (
+                                          <span className="text-emerald-600 font-semibold lowercase tracking-normal">
+                                            {t(authTranslations.teacherAuth.fields.organization.searching)}
+                                          </span>
+                                        ) : null}
+                                      </div>
+
+                                      {!isOrganizationLoading && organizationOptions.length === 0 ? (
+                                        <div className="p-4 text-center">
+                                          <p className="text-xs text-slate-500">
+                                            {t(authTranslations.teacherAuth.fields.organization.notFound)}
+                                          </p>
+                                          <p className="mt-1 text-[11px] text-slate-400">
+                                            Contact administrator to register your school or learning center.
+                                          </p>
+                                        </div>
+                                      ) : (
+                                        <ul className="divide-y divide-slate-100">
+                                          {organizationOptions.map((organization) => {
+                                            const isSelected = formData.organizationId === organization._id || formData.organization === organization.name;
+                                            return (
+                                              <li key={organization._id}>
+                                                <button
+                                                  className={`group flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors ${
+                                                    isSelected ? "bg-emerald-50/70" : "hover:bg-slate-50"
+                                                  }`}
+                                                  onClick={() => handleOrganizationSelect(organization)}
+                                                  type="button"
+                                                >
+                                                  <div className="flex items-center gap-3">
+                                                    <div className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white text-slate-600 shadow-xs group-hover:border-emerald-500 group-hover:text-emerald-600 transition-colors">
+                                                      <Building2 className="h-4 w-4" />
+                                                    </div>
+                                                    <div>
+                                                      <p className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                                                        {organization.name}
+                                                      </p>
+                                                      <p className="text-[10px] text-slate-400">
+                                                        {t(authTranslations.teacherAuth.fields.organization.verifiedBadge) || "Educational Partner"}
+                                                      </p>
+                                                    </div>
+                                                  </div>
+                                                  {isSelected ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                  ) : null}
+                                                </button>
+                                              </li>
+                                            );
+                                          })}
+                                        </ul>
+                                      )}
+                                    </div>
+                                  ) : null}
+                                </div>
+                                {organizationError ? (
+                                  <p className="text-xs text-rose-600">{organizationError}</p>
+                                ) : null}
+                              </label>
+                            ) : null}
+
+                            <TeacherField
+                              action={{
+                                "aria-label": showPassword
+                                  ? t(authTranslations.common.hidePassword)
+                                  : t(authTranslations.common.showPassword),
+                                children: showPassword ? (
+                                  <EyeOff className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
+                                ) : (
+                                  <Eye className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
+                                ),
+                                onClick: () => setShowPassword((current) => !current),
+                              }}
+                              autoComplete={mode === "login" ? "current-password" : "new-password"}
+                              inputClassName={theme.inputClass}
+                              label={t(authTranslations.teacherAuth.fields.password.label)}
+                              onChange={handleInputChange("password")}
+                              placeholder={t(authTranslations.teacherAuth.fields.password.placeholder)}
+                              type={showPassword ? "text" : "password"}
+                              value={formData.password}
+                            />
+
+                            {mode === "signup" ? (
+                              <TeacherField
+                                action={{
+                                  "aria-label": showConfirmPassword
+                                    ? t(authTranslations.common.hideConfirmPassword)
+                                    : t(authTranslations.common.showConfirmPassword),
+                                  children: showConfirmPassword ? (
+                                    <EyeOff className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
+                                  ) : (
+                                    <Eye className={`h-4.5 w-4.5 ${theme.eyeClass}`} />
+                                  ),
+                                  onClick: () => setShowConfirmPassword((current) => !current),
+                                }}
+                                autoComplete="new-password"
+                                inputClassName={theme.inputClass}
+                                label={t(authTranslations.teacherAuth.fields.confirmPassword.label)}
+                                onChange={handleInputChange("confirmPassword")}
+                                placeholder={t(authTranslations.teacherAuth.fields.confirmPassword.placeholder)}
+                                type={showConfirmPassword ? "text" : "password"}
+                                value={formData.confirmPassword}
+                              />
+                            ) : null}
+                          </>
                         ) : null}
 
                         <div className="flex flex-col items-start gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">

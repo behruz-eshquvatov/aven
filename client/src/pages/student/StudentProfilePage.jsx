@@ -8,6 +8,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
 import AppInput from "../../components/ui/AppInput";
 import SectionEyebrow from "../../components/ui/SectionEyebrow";
+import ChangeEmailModal from "../../components/ui/ChangeEmailModal";
 import {
   getMyClassMemberships,
   getMyProfile,
@@ -682,110 +683,17 @@ function StudentProfilePage() {
         </form>
       </ExamPopup>
 
-      <ExamPopup isOpen={activeModal === "email"} maxWidthClass="max-w-lg" onClose={closeModal}>
-        {!emailOtpSent ? (
-          <form className="space-y-4 text-left" onSubmit={handleRequestEmailOtp}>
-            <ModalHeader
-              title={t(profileDict.fields.email.changeModalTitle)}
-              description="Enter your new email address and confirm with your current account password to receive a 6-digit verification code."
-            />
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
-                New Email Address
-              </label>
-              <AppInput
-                autoFocus
-                maxLength={160}
-                onChange={(event) => setEmailInput(event.target.value)}
-                placeholder={t(profileDict.fields.email.placeholder)}
-                type="email"
-                value={emailInput}
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
-                Current Password
-              </label>
-              <AppInput
-                onChange={(event) => setEmailPasswordInput(event.target.value)}
-                placeholder="Enter current password"
-                type="password"
-                value={emailPasswordInput}
-                required
-              />
-            </div>
-            {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={closeModal}
-                className="px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <MagneticButton
-                type="submit"
-                className="rounded-full"
-                innerClassName="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm"
-              >
-                <span>{savingField === "email" ? "Sending Code..." : "Send Verification Code"}</span>
-              </MagneticButton>
-            </div>
-          </form>
-        ) : (
-          <form className="space-y-4 text-left" onSubmit={handleVerifyEmailOtp}>
-            <ModalHeader
-              title="Enter Verification Code"
-              description={`We sent a 6-digit verification code to ${emailInput}. Enter it below to complete updating your email.`}
-            />
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 mb-1.5">
-                6-Digit Code
-              </label>
-              <input
-                autoFocus
-                className="w-full text-center text-2xl font-mono tracking-[0.3em] font-bold rounded-none border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500"
-                maxLength={6}
-                onChange={(event) => setEmailOtpCode(event.target.value.replace(/\D/g, ""))}
-                placeholder="••••••"
-                type="text"
-                value={emailOtpCode}
-                required
-              />
-            </div>
-            {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => {
-                  setEmailOtpSent(false);
-                  setModalError("");
-                }}
-                className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800 underline underline-offset-4 cursor-pointer"
-              >
-                Change Email
-              </button>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800"
-                >
-                  Cancel
-                </button>
-                <MagneticButton
-                  type="submit"
-                  className="rounded-full"
-                  innerClassName="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm"
-                >
-                  <span>{savingField === "email" ? "Verifying..." : "Verify & Save"}</span>
-                </MagneticButton>
-              </div>
-            </div>
-          </form>
-        )}
-      </ExamPopup>
+      <ChangeEmailModal
+        isOpen={activeModal === "email"}
+        currentEmail={profile.email}
+        onClose={closeModal}
+        onSuccess={(newEmail, nextProfile) => {
+          const updated = nextProfile ? { ...defaultProfile, ...nextProfile } : { ...profile, email: newEmail };
+          setProfile(updated);
+          syncStoredUser(updated);
+          setSuccessMessage("Email address successfully updated and verified.");
+        }}
+      />
 
       <ExamPopup isOpen={activeModal === "password"} maxWidthClass="max-w-2xl" onClose={closeModal}>
         <form

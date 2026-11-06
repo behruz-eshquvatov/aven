@@ -10,7 +10,7 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { authApi } from "../lib/apiClient";
-import { clearAuthSession } from "../lib/authSession";
+import { clearAuthSession, getStoredUser } from "../lib/authSession";
 import { getTeacherNotifications, markTeacherNotificationRead } from "../services/teacherService";
 import ConfirmLeaveModal from "../components/student/ConfirmLeaveModal";
 import AppBreadcrumbHeader from "../components/layout/AppBreadcrumbHeader";
@@ -331,6 +331,39 @@ function TeacherLayout() {
             </div>
 
             <LanguageSelector />
+
+            <div className="h-5 w-px bg-slate-200" />
+
+            {/* Profile Header Link */}
+            <NavLink
+              to="/teacher/profile"
+              className={`group flex items-center sm:gap-2.5 p-0 sm:py-1 sm:px-2 rounded-full border transition-all duration-200 ${
+                location.pathname === "/teacher/profile"
+                  ? "border-transparent sm:border-slate-200 sm:bg-slate-100/70 text-emerald-950 sm:shadow-sm"
+                  : "border-transparent sm:border-slate-200 sm:bg-slate-100/70 text-slate-700"
+              }`}
+              title={t("layout", "profile") || "Profile"}
+            >
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold uppercase transition-transform group-hover:scale-105 ${
+                  location.pathname === "/teacher/profile"
+                    ? "emerald-gradient-fill text-white shadow-sm"
+                    : "bg-slate-400/80 text-slate-700 group-hover:bg-emerald-600 group-hover:text-white"
+                }`}
+              >
+                {(() => {
+                  const currentUser = getStoredUser();
+                  const name = currentUser?.name || currentUser?.fullName || "T";
+                  return name.trim().charAt(0).toUpperCase() || "T";
+                })()}
+              </span>
+              <span className="hidden sm:inline-block max-w-[120px] truncate text-xs font-medium">
+                {(() => {
+                  const currentUser = getStoredUser();
+                  return currentUser?.name || currentUser?.fullName || t("layout", "teacher") || "Teacher";
+                })()}
+              </span>
+            </NavLink>
           </div>
         </header>
 

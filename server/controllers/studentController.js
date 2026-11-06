@@ -2772,23 +2772,36 @@ async function verifyChangeEmailOtp(req, res) {
   user.email = nextEmail;
   await user.save();
 
-  const profile = await ensureStudentProfileForUser(user.toObject());
-  const profileDoc = await StudentProfile.findById(profile._id);
-  if (profileDoc) {
-    profileDoc.email = nextEmail;
-    profileDoc.studentId = nextEmail;
-    await profileDoc.save();
+  if (user.role === "student") {
+    const profile = await ensureStudentProfileForUser(user.toObject());
+    const profileDoc = await StudentProfile.findById(profile._id);
+    if (profileDoc) {
+      profileDoc.email = nextEmail;
+      profileDoc.studentId = nextEmail;
+      await profileDoc.save();
+    }
+    await syncStudentEmailReferences(String(user._id), previousEmail, nextEmail);
   }
 
-  await syncStudentEmailReferences(String(user._id), previousEmail, nextEmail);
   await EmailOtp.deleteOne({ _id: otpRecord._id });
 
   const refreshedUser = await User.findById(user._id).lean();
-  const refreshedProfile = await ensureStudentProfileForUser(refreshedUser);
+  let responseProfile = null;
+  if (user.role === "student") {
+    const refreshedProfile = await ensureStudentProfileForUser(refreshedUser);
+    responseProfile = buildMyStudentProfileResponse(refreshedUser, refreshedProfile);
+  } else {
+    responseProfile = {
+      id: String(refreshedUser._id),
+      fullName: refreshedUser.fullName,
+      email: refreshedUser.email,
+      role: refreshedUser.role,
+    };
+  }
 
   return res.status(200).json({
     message: "Email address successfully updated and verified.",
-    profile: buildMyStudentProfileResponse(refreshedUser, refreshedProfile),
+    profile: responseProfile,
   });
 }
 
