@@ -122,4 +122,17 @@ export function saveAuthSession({ accessToken, user, rememberMe } = {}) {
 export function clearAuthSession() {
   clearFromStorage(localStorage);
   clearFromStorage(sessionStorage);
+
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith("student:") || key.startsWith("teacher:") || key.startsWith("admin:"))) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // Ignore storage iteration errors
+  }
 }

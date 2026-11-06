@@ -1,13 +1,19 @@
 import { useEffect, useRef } from "react";
+import { getStoredUser } from "../lib/authSession";
 import {
   sendHeatmapDayKeepalive,
   upsertHeatmapDay,
 } from "../services/studentService";
 
-const STORAGE_KEY = "student:study-heatmap:tracker";
+const BASE_STORAGE_KEY = "student:study-heatmap:tracker";
 const THRESHOLDS_MINUTES = [30, 60, 120];
 const TICK_INTERVAL_MS = 15000;
 const MAX_DELTA_MS = 120000;
+
+function getTrackerStorageKey(userId) {
+  const safeId = String(userId || "").trim();
+  return safeId ? `${BASE_STORAGE_KEY}:${safeId}` : BASE_STORAGE_KEY;
+}
 
 function getLocalDateKey(dateInput = new Date()) {
   const date = new Date(dateInput);
@@ -48,12 +54,13 @@ function createDefaultTrackerState(dateKey = getLocalDateKey()) {
   };
 }
 
-function readTrackerState() {
+function readTrackerState(userId) {
   if (typeof window === "undefined") {
     return createDefaultTrackerState();
   }
 
-  const rawState = window.localStorage.getItem(STORAGE_KEY);
+  const storageKey = getTrackerStorageKey(userId);
+  const rawState = window.localStorage.getItem(storageKey);
   if (!rawState) {
     return createDefaultTrackerState();
   }
@@ -74,12 +81,27 @@ function readTrackerState() {
   }
 }
 
-function writeTrackerState(state) {
+function writeTrackerState(state, userId) {
   if (typeof window === "undefined") {
     return;
   }
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const storageKey = getTrackerStorageKey(userId);
+  window.localStorage.setItem(storageKey, JSON.stringify(state));
+
+  try {
+    window.dispatchEvent(
+      new CustomEvent("study-heatmap:updated", {
+        detail: {
+          date: state.date,
+          minutesSpent: state.minutesSpent,
+          userId,
+        },
+      })
+    );
+  } catch {
+    // Ignore dispatch errors
+  }
 }
 
 async function postHeatmapDay(date, minutesSpent) {
@@ -97,6 +119,9 @@ export function useStudyHeatmapTracker(shouldRecordVisit = false, shouldTrackMin
 
     let disposed = false;
 
+    const currentUser = getStoredUser();
+    const currentUserId = currentUser?.id || currentUser?._id || "";
+
     const syncState = async (state, options = {}) => {
       const { keepalive = false, force = false } = options;
       const safeMinutes = normalizeMinutes(state.minutesSpent, 0);
@@ -108,14 +133,14 @@ export function useStudyHeatmapTracker(shouldRecordVisit = false, shouldTrackMin
       if (keepalive) {
         sendHeatmapDayKeepalive(state.date, safeMinutes);
         state.lastSyncedMinutes = Math.max(state.lastSyncedMinutes, safeMinutes);
-        writeTrackerState(state);
+        writeTrackerState(state, currentUserId);
         return;
       }
 
       try {
         await postHeatmapDay(state.date, safeMinutes);
         state.lastSyncedMinutes = Math.max(state.lastSyncedMinutes, safeMinutes);
-        writeTrackerState(state);
+        writeTrackerState(state, currentUserId);
         return true;
       } catch {
         // Keep local state; next flush will retry.
@@ -131,7 +156,7 @@ export function useStudyHeatmapTracker(shouldRecordVisit = false, shouldTrackMin
       const didSync = await syncState(state, { ...options, force: true });
       if (didSync) {
         state.visitSynced = true;
-        writeTrackerState(state);
+        writeTrackerState(state, currentUserId);
       }
     };
 
@@ -145,7 +170,7 @@ export function useStudyHeatmapTracker(shouldRecordVisit = false, shouldTrackMin
       }
 
       state.sentThresholds = [...state.sentThresholds, ...newlyReached];
-      writeTrackerState(state);
+      writeTrackerState(state, currentUserId);
       await syncState(state);
     };
 
@@ -161,7 +186,7 @@ export function useStudyHeatmapTracker(shouldRecordVisit = false, shouldTrackMin
 
       const nextState = createDefaultTrackerState(today);
       stateRef.current = nextState;
-      writeTrackerState(nextState);
+      writeTrackerState(nextState, currentUserId);
       await ensureVisit(nextState);
     };
 
@@ -183,7 +208,7 @@ export function useStudyHeatmapTracker(shouldRecordVisit = false, shouldTrackMin
 
       const state = stateRef.current;
       state.minutesSpent = normalizeMinutes(state.minutesSpent + deltaMs / 60000, state.minutesSpent);
-      writeTrackerState(state);
+      writeTrackerState(state, currentUserId);
       await markThresholds(state);
     };
 
@@ -202,14 +227,14 @@ export function useStudyHeatmapTracker(shouldRecordVisit = false, shouldTrackMin
       sendHeatmapDayKeepalive(state.date, state.minutesSpent);
     };
 
-    const initialState = readTrackerState();
+    const initialState = readTrackerState(currentUserId);
     if (initialState.date !== getLocalDateKey()) {
       stateRef.current = createDefaultTrackerState(getLocalDateKey());
     } else {
       stateRef.current = initialState;
     }
 
-    writeTrackerState(stateRef.current);
+    writeTrackerState(stateRef.current, currentUserId);
     ensureVisit(stateRef.current);
     lastVisibleAtRef.current = Date.now();
 

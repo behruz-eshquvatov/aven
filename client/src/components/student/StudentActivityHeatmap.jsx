@@ -1,11 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getMyHeatmap } from "../../services/studentService";
+import { getStoredUser } from "../../lib/authSession";
 import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
 
-const TRACKER_STORAGE_KEY = "student:study-heatmap:tracker";
+const BASE_TRACKER_STORAGE_KEY = "student:study-heatmap:tracker";
 const CELL_SIZE = 14;
 const CELL_GAP = 4;
+
+function getTrackerStorageKey(userId) {
+  const safeId = String(userId || "").trim();
+  return safeId ? `${BASE_TRACKER_STORAGE_KEY}:${safeId}` : BASE_TRACKER_STORAGE_KEY;
+}
 
 function getDateKey(dateInput = new Date()) {
   const date = new Date(dateInput);
@@ -47,13 +53,14 @@ function normalizeHeatmapData(entries) {
   return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-function readTrackerDayState() {
+function readTrackerDayState(userId) {
   if (typeof window === "undefined") {
     return null;
   }
 
   try {
-    const raw = window.localStorage.getItem(TRACKER_STORAGE_KEY);
+    const key = getTrackerStorageKey(userId);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return null;
     }
@@ -220,11 +227,14 @@ export function StudentActivityHeatmap({ entries: providedEntries = null }) {
     };
   }, [loadHeatmap, providedEntries]);
 
+  const currentUser = getStoredUser();
+  const currentUserId = currentUser?.id || currentUser?._id || "";
+
   const mergedEntries = useMemo(() => {
     const normalized = normalizeHeatmapData(entries);
     const byDate = new Map(normalized.map((entry) => [entry.date, entry]));
 
-    const trackerState = readTrackerDayState();
+    const trackerState = readTrackerDayState(currentUserId);
     if (trackerState && trackerState.date.startsWith(String(currentYear))) {
       const existing = byDate.get(trackerState.date);
       if (!existing) {
@@ -238,7 +248,7 @@ export function StudentActivityHeatmap({ entries: providedEntries = null }) {
     }
 
     return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
-  }, [currentYear, entries]);
+  }, [currentYear, currentUserId, entries]);
 
   const { columns, cells, monthTicks, gridWidth } = useMemo(
     () => buildHeatmapCalendar(mergedEntries, currentYear),

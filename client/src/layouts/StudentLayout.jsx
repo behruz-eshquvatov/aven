@@ -19,7 +19,10 @@ import {
   respondToMyClassJoinRequest,
 } from "../services/studentService";
 
-const TRACKER_STORAGE_KEY = "student:study-heatmap:tracker";
+function getTrackerStorageKey(userId) {
+  const safeId = String(userId || "").trim();
+  return safeId ? `student:study-heatmap:tracker:${safeId}` : "student:study-heatmap:tracker";
+}
 
 function getDateKey(dateInput = new Date()) {
   const date = new Date(dateInput);
@@ -34,13 +37,14 @@ function formatMinutes(minutesSpent) {
   return String(Number.isFinite(numeric) ? Math.floor(Math.max(numeric, 0)) : 0);
 }
 
-function readTrackerMinutes(todayKey) {
+function readTrackerMinutes(todayKey, userId) {
   if (typeof window === "undefined") {
     return 0;
   }
 
   try {
-    const raw = window.localStorage.getItem(TRACKER_STORAGE_KEY);
+    const key = getTrackerStorageKey(userId);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return 0;
     }
@@ -95,7 +99,7 @@ function isStudyTrackingRoute(pathname = "") {
   return Boolean(section) && mode === "start";
 }
 
-function StudentTodayStudyTime() {
+function StudentTodayStudyTime({ userId }) {
   const { t } = useLanguage();
   const [minutesSpent, setMinutesSpent] = useState(0);
 
@@ -117,7 +121,7 @@ function StudentTodayStudyTime() {
 
       if (!isActive) return;
 
-      const localMinutes = readTrackerMinutes(todayKey);
+      const localMinutes = readTrackerMinutes(todayKey, userId);
       setMinutesSpent(Math.max(serverMinutes, localMinutes));
     }
 
@@ -127,6 +131,11 @@ function StudentTodayStudyTime() {
       const todayKey = getDateKey();
       const updatedDate = String(event?.detail?.date || "");
       if (updatedDate && updatedDate !== todayKey) {
+        return;
+      }
+
+      const eventUserId = String(event?.detail?.userId || "");
+      if (eventUserId && userId && eventUserId !== String(userId)) {
         return;
       }
 
@@ -142,7 +151,7 @@ function StudentTodayStudyTime() {
       isActive = false;
       window.removeEventListener("study-heatmap:updated", handleTrackerUpdate);
     };
-  }, []);
+  }, [userId]);
 
   return (
     <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -468,7 +477,7 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
           </div>
         </div>
         <div className="hidden sm:block absolute left-1/2 -translate-x-1/2">
-          <StudentTodayStudyTime />
+          <StudentTodayStudyTime userId={currentUser?.id || currentUser?._id} />
         </div>
         <div className="flex items-center gap-3">
           <div
@@ -573,19 +582,17 @@ const StudentMainContent = memo(function StudentMainContent({ onOpenMobileMenu =
           {/* Profile Header Link */}
           <NavLink
             to="/student/profile"
-            className={`group flex items-center sm:gap-2.5 p-0 sm:py-1 sm:px-2 rounded-full border transition-all duration-200 ${
-              isProfileActive
-                ? "border-transparent sm:border-emerald-500/40 sm:bg-emerald-50/70 text-emerald-950 sm:shadow-sm"
-                : "border-transparent sm:hover:border-slate-200 sm:hover:bg-slate-100/70 text-slate-700"
-            }`}
+            className={`group flex items-center sm:gap-2.5 p-0 sm:py-1 sm:px-2 rounded-full border transition-all duration-200 ${isProfileActive
+              ? "border-transparent sm:border-slate-200 sm:bg-slate-100/70 text-emerald-950 sm:shadow-sm"
+              : "border-transparent sm:border-slate-200 sm:bg-slate-100/70 text-slate-700"
+              }`}
             title={t(studentTranslations.header.profileTooltip)}
           >
             <span
-              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold uppercase transition-transform group-hover:scale-105 ${
-                isProfileActive
-                  ? "emerald-gradient-fill text-white shadow-sm"
-                  : "bg-slate-200/80 text-slate-700 group-hover:bg-emerald-600 group-hover:text-white"
-              }`}
+              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold uppercase transition-transform group-hover:scale-105 ${isProfileActive
+                ? "emerald-gradient-fill text-white shadow-sm"
+                : "bg-slate-400/80 text-slate-700 group-hover:bg-emerald-600 group-hover:text-white"
+                }`}
             >
               {userInitial}
             </span>
