@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Mail, ShieldCheck, UserCircle } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Mail, ShieldCheck, UserCircle } from "lucide-react";
 import ExamPopup from "../../components/student/exam/ExamPopup";
 import MagneticButton from "../../components/ui/MagneticButton";
 import { getStoredUser, saveAuthSession } from "../../lib/authSession";
@@ -129,6 +129,11 @@ function TeacherProfilePage() {
     newPassword: "",
     confirmNewPassword: "",
   });
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    next: false,
+    confirm: false,
+  });
   const [modalError, setModalError] = useState("");
   const [savingField, setSavingField] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -202,6 +207,11 @@ function TeacherProfilePage() {
         currentPassword: "",
         newPassword: "",
         confirmNewPassword: "",
+      });
+      setShowPasswords({
+        current: false,
+        next: false,
+        confirm: false,
       });
     }
   };
@@ -436,34 +446,66 @@ function TeacherProfilePage() {
               {t("passwordRequirement") || "Use at least 8 characters with at least one letter and one number."}
             </p>
           </div>
-          <input
-            autoFocus
-            className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
-            onChange={(event) =>
-              setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))
-            }
-            placeholder={t("currentPassword") || "Current password"}
-            type="password"
-            value={passwordForm.currentPassword}
-          />
-          <input
-            className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
-            onChange={(event) =>
-              setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))
-            }
-            placeholder={t("newPassword") || "New password"}
-            type="password"
-            value={passwordForm.newPassword}
-          />
-          <input
-            className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
-            onChange={(event) =>
-              setPasswordForm((current) => ({ ...current, confirmNewPassword: event.target.value }))
-            }
-            placeholder={t("confirmNewPassword") || "Confirm new password"}
-            type="password"
-            value={passwordForm.confirmNewPassword}
-          />
+          <div className="relative">
+            <input
+              autoFocus
+              className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
+              onChange={(event) =>
+                setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))
+              }
+              placeholder={t("currentPassword") || "Current password"}
+              type={showPasswords.current ? "text" : "password"}
+              value={passwordForm.currentPassword}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPasswords((prev) => ({ ...prev, current: !prev.current }))}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+              aria-label={showPasswords.current ? "Hide current password" : "Show current password"}
+            >
+              {showPasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+
+          <div className="relative">
+            <input
+              className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
+              onChange={(event) =>
+                setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))
+              }
+              placeholder={t("newPassword") || "New password"}
+              type={showPasswords.next ? "text" : "password"}
+              value={passwordForm.newPassword}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPasswords((prev) => ({ ...prev, next: !prev.next }))}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+              aria-label={showPasswords.next ? "Hide new password" : "Show new password"}
+            >
+              {showPasswords.next ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+
+          <div className="relative">
+            <input
+              className="w-full rounded-none border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
+              onChange={(event) =>
+                setPasswordForm((current) => ({ ...current, confirmNewPassword: event.target.value }))
+              }
+              placeholder={t("confirmNewPassword") || "Confirm new password"}
+              type={showPasswords.confirm ? "text" : "password"}
+              value={passwordForm.confirmNewPassword}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPasswords((prev) => ({ ...prev, confirm: !prev.confirm }))}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+              aria-label={showPasswords.confirm ? "Hide confirmation password" : "Show confirmation password"}
+            >
+              {showPasswords.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {modalError ? <p className="text-sm text-rose-600">{modalError}</p> : null}
           <ModalActions
             isSaving={savingField === "password"}
