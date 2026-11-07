@@ -1834,6 +1834,18 @@ function StudentListeningBlockPage() {
             </button>
             <div className="pt-2"></div>
 
+            {audio && !audio?.exists ? (
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-center">
+                <AlertTriangle className="mx-auto h-6 w-6 text-rose-500 mb-1.5" />
+                <p className="text-xs font-bold text-rose-800">
+                  Ushbu topshiriq uchun audio fayli mavjud emas / Audio file not found
+                </p>
+                <p className="mt-1 text-[11px] text-rose-600">
+                  Iltimos, administratorga murojaat qiling yoki boshqa testni tanlang.
+                </p>
+              </div>
+            ) : null}
+
             <ExamPhoneLockPairing
               sessionId={examSessionId}
               examType="Listening Test"

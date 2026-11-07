@@ -55,9 +55,6 @@ export default function ExamPhoneLockPairing({
   )}&duration=${encodeURIComponent(durationLabel)}&lang=${language}`;
 
   useEffect(() => {
-    // If an external persistent monitor is managing the socket connection, don't create a separate duplicate socket
-    if (externalSocket) return;
-
     let isMounted = true;
     let reconnectTimeout = null;
 
@@ -100,9 +97,6 @@ export default function ExamPhoneLockPairing({
           const data = JSON.parse(event.data);
           if (data.type === "START_EXAM_NOW") {
             setIsPhoneConfirmed(true);
-            if (typeof onPhoneConfirmed === "function") {
-              onPhoneConfirmed();
-            }
           } else if (data.type === "PHONE_BREACH") {
             if (typeof onBreach === "function") {
               onBreach(data.reason);
@@ -135,7 +129,7 @@ export default function ExamPhoneLockPairing({
         socketRef.current = null;
       }
     };
-  }, [sessionId, onBreach, onPhoneConfirmed, externalSocket]);
+  }, [sessionId, onBreach]);
 
   const faqs = {
     uz: {
@@ -296,19 +290,49 @@ export default function ExamPhoneLockPairing({
           </div>
         </div>
       ) : isPhoneConfirmed ? (
-        <div className="py-6 text-center space-y-3">
+        <div className="py-6 text-center space-y-4">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 border-2 border-emerald-500 text-emerald-600 animate-pulse">
             <Check className="h-8 w-8 stroke-[3]" />
           </div>
-          <p className="text-sm font-bold uppercase tracking-wider text-slate-800">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wider text-slate-900">
+              {language === "ru"
+                ? "Телефон успешно заблокирован!"
+                : language === "uz-latn"
+                ? "Telefon muvaffaqiyatli band qilindi!"
+                : language === "en"
+                ? "Phone Locked Successfully!"
+                : "Telefon muvaffaqiyatli band qilindi!"}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {language === "ru"
+                ? "Нажмите кнопку ниже, чтобы войти в полноэкранный режим (F11) и начать тест"
+                : language === "uz-latn"
+                ? "To'liq ekran (F11) rejimiga o'tish va testni boshlash uchun quyidagi tugmani bosing"
+                : language === "en"
+                ? "Click the button below to enter Fullscreen (F11) and begin the test"
+                : "To'liq ekran (F11) rejimiga o'tish va testni boshlash uchun quyidagi tugmani bosing"}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof onPhoneConfirmed === "function") {
+                onPhoneConfirmed();
+              }
+            }}
+            className="mt-2 inline-flex w-full items-center justify-center gap-2 border border-emerald-600 bg-emerald-600 px-6 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-white shadow-lg transition-all hover:bg-emerald-700 active:scale-[0.99] cursor-pointer"
+          >
+            <Maximize2 className="h-4 w-4" />
             {language === "ru"
-              ? "Телефон подключен"
+              ? "Войти в полный экран и начать (F11)"
               : language === "uz-latn"
-              ? "Telefon ulandi"
+              ? "To'liq ekranda boshlash (F11)"
               : language === "en"
-              ? "Phone Connected"
-              : "Telefon ulandi"}
-          </p>
+              ? "Start in Fullscreen (F11)"
+              : "To'liq ekranda boshlash (F11)"}
+          </button>
         </div>
       ) : (
         <>

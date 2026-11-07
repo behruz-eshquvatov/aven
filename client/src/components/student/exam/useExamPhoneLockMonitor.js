@@ -1,9 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function getExamPhoneLockWsUrl() {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const host = window.location.hostname;
-  // If running local Vite dev server on port 5173, backend is on 5000
   if (window.location.port === "5173") {
     return `${protocol}//${host}:5000/ws/exam-phone-lock`;
   }
@@ -16,6 +15,8 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
   const onBreachRef = useRef(onBreach);
   const onPhoneConfirmedRef = useRef(onPhoneConfirmed);
   const reconnectTimeoutRef = useRef(null);
+  const [isPhoneConnected, setIsPhoneConnected] = useState(false);
+  const [isPhoneConfirmed, setIsPhoneConfirmed] = useState(false);
 
   useEffect(() => {
     onBreachRef.current = onBreach;
@@ -69,7 +70,15 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          if (data.type === "START_EXAM_NOW") {
+          if (data.type === "SYNC_STATUS") {
+            setIsPhoneConnected(Boolean(data.phoneConnected));
+            if (data.isConfirmed) {
+              setIsPhoneConfirmed(true);
+            }
+          } else if (data.type === "PHONE_SCANNED") {
+            setIsPhoneConnected(true);
+          } else if (data.type === "START_EXAM_NOW") {
+            setIsPhoneConfirmed(true);
             if (typeof onPhoneConfirmedRef.current === "function") {
               onPhoneConfirmedRef.current();
             }
@@ -78,6 +87,7 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
               onBreachRef.current(data.reason || "Phone switched or left lock screen.");
             }
           } else if (data.type === "PHONE_DISCONNECTED") {
+            setIsPhoneConnected(false);
             if (typeof onBreachRef.current === "function") {
               onBreachRef.current("Phone connection was lost or closed.");
             }
@@ -124,5 +134,9 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
     };
   }, [sessionId, isActive]);
 
-  return socketRef;
+  return {
+    socketRef,
+    isPhoneConnected,
+    isPhoneConfirmed,
+  };
 }
