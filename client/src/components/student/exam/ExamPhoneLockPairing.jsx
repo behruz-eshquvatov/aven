@@ -58,49 +58,82 @@ export default function ExamPhoneLockPairing({
     // If an external persistent monitor is managing the socket connection, don't create a separate duplicate socket
     if (externalSocket) return;
 
-    let wsUrl = "";
-    if (window.location.hostname === "aven.courses" || window.location.hostname.includes("railway.app")) {
-      wsUrl = "wss://aven-server-production.up.railway.app/ws/exam-phone-lock";
-    } else {
+    let isMounted = true;
+    let reconnectTimeout = null;
+
+    function getWsUrl() {
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const host = window.location.hostname;
-      const port = window.location.port === "5173" ? "5000" : window.location.port;
-      wsUrl = `${protocol}//${host}:${port}/ws/exam-phone-lock`;
+      if (window.location.port === "5173") {
+        return `${protocol}//${host}:5000/ws/exam-phone-lock`;
+      }
+      const port = window.location.port ? `:${window.location.port}` : "";
+      return `${protocol}//${host}${port}/ws/exam-phone-lock`;
     }
 
-    const ws = new WebSocket(wsUrl);
-    socketRef.current = ws;
-
-    ws.onopen = () => {
-      ws.send(
-        JSON.stringify({
-          type: "REGISTER",
-          sessionId,
-          role: "pc",
-        })
-      );
-    };
-
-    ws.onmessage = (event) => {
+    function connect() {
+      if (!isMounted) return;
+      let ws;
       try {
-        const data = JSON.parse(event.data);
-        if (data.type === "START_EXAM_NOW") {
-          setIsPhoneConfirmed(true);
-          if (typeof onPhoneConfirmed === "function") {
-            onPhoneConfirmed();
-          }
-        } else if (data.type === "PHONE_BREACH") {
-          if (typeof onBreach === "function") {
-            onBreach(data.reason);
-          }
-        }
+        ws = new WebSocket(getWsUrl());
       } catch (err) {
-        console.error("ws parse error", err);
+        console.warn("[pairing] ws error:", err);
+        scheduleReconnect();
+        return;
       }
-    };
+
+      socketRef.current = ws;
+
+      ws.onopen = () => {
+        if (!isMounted) return;
+        ws.send(
+          JSON.stringify({
+            type: "REGISTER",
+            sessionId,
+            role: "pc",
+          })
+        );
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === "START_EXAM_NOW") {
+            setIsPhoneConfirmed(true);
+            if (typeof onPhoneConfirmed === "function") {
+              onPhoneConfirmed();
+            }
+          } else if (data.type === "PHONE_BREACH") {
+            if (typeof onBreach === "function") {
+              onBreach(data.reason);
+            }
+          }
+        } catch (err) {
+          console.error("ws parse error", err);
+        }
+      };
+
+      ws.onclose = () => {
+        if (!isMounted) return;
+        scheduleReconnect();
+      };
+    }
+
+    function scheduleReconnect() {
+      if (!isMounted) return;
+      if (reconnectTimeout) window.clearTimeout(reconnectTimeout);
+      reconnectTimeout = window.setTimeout(connect, 3000);
+    }
+
+    connect();
 
     return () => {
-      ws.close();
+      isMounted = false;
+      if (reconnectTimeout) window.clearTimeout(reconnectTimeout);
+      if (socketRef.current) {
+        socketRef.current.close();
+        socketRef.current = null;
+      }
     };
   }, [sessionId, onBreach, onPhoneConfirmed, externalSocket]);
 

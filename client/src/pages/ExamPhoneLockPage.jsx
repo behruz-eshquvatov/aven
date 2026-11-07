@@ -5,12 +5,20 @@ import {
   ShieldCheck,
   ShieldAlert,
   AlertTriangle,
-  Lock,
-  CheckCircle2,
-  Maximize2,
+  WifiOff,
   Clock,
-  ArrowDownCircle,
+  RotateCcw,
 } from "lucide-react";
+
+function getExamPhoneLockWsUrl() {
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const host = window.location.hostname;
+  if (window.location.port === "5173") {
+    return `${protocol}//${host}:5000/ws/exam-phone-lock`;
+  }
+  const port = window.location.port ? `:${window.location.port}` : "";
+  return `${protocol}//${host}${port}/ws/exam-phone-lock`;
+}
 
 export default function ExamPhoneLockPage() {
   const { sessionId: paramSessionId } = useParams();
@@ -20,16 +28,33 @@ export default function ExamPhoneLockPage() {
   const durationLabel = searchParams.get("duration") || "timed";
   const language = searchParams.get("lang") || "uz";
 
-  // States: "reading_rules" | "counting" | "locked" | "breached" | "disconnected"
+  // States: "reading_rules" | "counting" | "locked" | "breached" | "disconnected" | "expired"
   const [pageState, setPageState] = useState("reading_rules");
+  const [expiredReason, setExpiredReason] = useState("");
+  const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
+  const [isWsConnected, setIsWsConnected] = useState(false);
   const [countdown, setCountdown] = useState(3);
   const [breachCount, setBreachCount] = useState(0);
   const [lastBreachReason, setLastBreachReason] = useState("");
-  const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
-  const rulesContainerRef = useRef(null);
+
   const socketRef = useRef(null);
   const wakeLockRef = useRef(null);
   const countdownIntervalRef = useRef(null);
+  const reconnectTimeoutRef = useRef(null);
+
+  // Online / Offline Detection
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   // Screen Wake Lock so phone doesn't sleep
   useEffect(() => {
@@ -64,49 +89,81 @@ export default function ExamPhoneLockPage() {
     };
   }, []);
 
-  // Connect WebSocket to Server
+  // Connect WebSocket to Server with Auto-Reconnect
   useEffect(() => {
-    let wsUrl = "";
-    if (window.location.hostname === "aven.courses" || window.location.hostname.includes("railway.app")) {
-      wsUrl = "wss://aven-server-production.up.railway.app/ws/exam-phone-lock";
-    } else {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const host = window.location.hostname;
-      const port = window.location.port === "5173" ? "5000" : window.location.port;
-      wsUrl = `${protocol}//${host}:${port}/ws/exam-phone-lock`;
+    let isMounted = true;
+
+    function connect() {
+      if (!isMounted) return;
+
+      const wsUrl = getExamPhoneLockWsUrl();
+      let ws;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (err) {
+        console.warn("[phone-lock] WebSocket error:", err);
+        scheduleReconnect();
+        return;
+      }
+
+      socketRef.current = ws;
+
+      ws.onopen = () => {
+        if (!isMounted) return;
+        setIsWsConnected(true);
+        ws.send(
+          JSON.stringify({
+            type: "REGISTER",
+            sessionId,
+            role: "phone",
+          })
+        );
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === "PHONE_LOCK_ACTIVE") {
+            setPageState((prev) => (prev === "counting" ? prev : "locked"));
+          } else if (data.type === "SESSION_EXPIRED") {
+            setPageState("expired");
+            setExpiredReason(data.reason || "Ushbu QR-kodning muddati tugagan yoki allaqachon ishlatilgan.");
+          }
+        } catch (err) {
+          console.error("ws message parse error", err);
+        }
+      };
+
+      ws.onclose = () => {
+        if (!isMounted) return;
+        setIsWsConnected(false);
+        setPageState((prev) => (prev === "locked" ? "disconnected" : prev));
+        scheduleReconnect();
+      };
     }
 
-    const ws = new WebSocket(wsUrl);
-    socketRef.current = ws;
-
-    ws.onopen = () => {
-      ws.send(
-        JSON.stringify({
-          type: "REGISTER",
-          sessionId,
-          role: "phone",
-        })
-      );
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === "PHONE_LOCK_ACTIVE") {
-          // Keep state locked if not counting
-          setPageState((prev) => (prev === "counting" ? prev : "locked"));
-        }
-      } catch (err) {
-        console.error("ws message parse error", err);
+    function scheduleReconnect() {
+      if (!isMounted) return;
+      if (reconnectTimeoutRef.current) {
+        window.clearTimeout(reconnectTimeoutRef.current);
       }
-    };
+      reconnectTimeoutRef.current = window.setTimeout(() => {
+        connect();
+      }, 3000);
+    }
 
-    ws.onclose = () => {
-      setPageState((prev) => (prev === "locked" ? "disconnected" : prev));
-    };
+    connect();
 
     return () => {
-      ws.close();
+      isMounted = false;
+      if (reconnectTimeoutRef.current) {
+        window.clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      if (socketRef.current) {
+        socketRef.current.close();
+        socketRef.current = null;
+      }
       if (countdownIntervalRef.current) {
         window.clearInterval(countdownIntervalRef.current);
       }
@@ -138,67 +195,32 @@ export default function ExamPhoneLockPage() {
     };
 
     const handleVisibilityChange = () => {
-      if (document.hidden || document.visibilityState === "hidden") {
-        sendBreach("Phone minimized, switched away, or screen closed");
+      if (document.hidden) {
+        sendBreach("Screen was minimized or another app was opened.");
+      } else {
+        if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+          socketRef.current.send(
+            JSON.stringify({
+              type: "PHONE_RESUMED",
+              sessionId,
+            })
+          );
+        }
       }
     };
 
     const handleWindowBlur = () => {
-      // Any blur means user tapped outside the browser window (e.g. Floating window, Split-screen, or Gemini app)
-      sendBreach("Screen lost focus (floating window or notification opened)");
-    };
-
-    const handleFullscreenChange = () => {
-      const isFullscreen = !!(
-        document.fullscreenElement ||
-        document.webkitFullscreenElement ||
-        document.mozFullScreenElement ||
-        document.msFullscreenElement
-      );
-      if (!isFullscreen) {
-        sendBreach("Full screen mode exited or floating window activated");
-      }
-    };
-
-    // Detect floating windows or split screen by comparing window dimension against screen
-    const checkWindowDimensions = () => {
-      const screenW = window.screen.availWidth || window.screen.width;
-      const screenH = window.screen.availHeight || window.screen.height;
-      const winW = window.innerWidth;
-      const winH = window.innerHeight;
-
-      // If browser width or height drops below 75% of available screen size, it's floating or split
-      if (screenW && winW && winW < screenW * 0.75) {
-        sendBreach("Floating window or split screen detected");
-      } else if (screenH && winH && winH < screenH * 0.55) {
-        sendBreach("Split screen mode detected");
-      }
+      sendBreach("Phone left the active browser view or opened split-screen.");
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleWindowBlur);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
-    window.addEventListener("resize", checkWindowDimensions);
-
-    // Initial dimension check
-    checkWindowDimensions();
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleWindowBlur);
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-      window.removeEventListener("resize", checkWindowDimensions);
     };
   }, [pageState, sessionId]);
-
-  const handleScroll = (e) => {
-    const el = e.target;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) {
-      setHasScrolledToBottom(true);
-    }
-  };
 
   const enterFullscreen = () => {
     try {
@@ -210,16 +232,18 @@ export default function ExamPhoneLockPage() {
       } else if (elem.msRequestFullscreen) {
         elem.msRequestFullscreen().catch(() => {});
       }
-    } catch (e) {
+    } catch {
       // Fullscreen not supported or blocked
     }
   };
 
   const handleUnderstandClick = () => {
-    // Attempt fullscreen on user gesture
+    if (!isOnline || !isWsConnected) {
+      return;
+    }
+
     enterFullscreen();
 
-    // Notify server & PC that the user read the rules and agreed
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
       socketRef.current.send(
         JSON.stringify({
@@ -251,81 +275,86 @@ export default function ExamPhoneLockPage() {
   };
 
   const tr = {
-    en: {
-      attention: "EXAM SECURITY RULES",
-      subtitle: "Official Anti-Cheating Protocol",
-      ruleFull: "1. The test runs strictly in Full Screen (F11). Do not press Esc or attempt to exit full screen.",
-      ruleDevTools: "2. Do NOT press F12, Ctrl+Shift+I, or open Developer Tools / Inspect Element.",
-      rulePrintScreen: "3. Do NOT press PrtSc (Print Screen) or attempt screen recording / captures.",
-      ruleLeave: "4. Do NOT switch tabs, minimize, or open other applications. Doing so triggers instant auto-completion.",
-      rulePhone: "5. This phone must remain face-up on your desk. Do not touch or leave this lock screen.",
-      ruleSplit: "6. Dual-app, split-screen, and browser AI sidebars (Gemini, Copilot) are strictly blocked.",
-      scrollToConfirm: "Scroll down to confirm all rules",
-      iUnderstand: "I Understand & Start Exam",
-      startingIn: "Starting in",
-      phoneLockedTitle: "Phone is Locked",
-      phoneLockedSubtitle: "Exam active on your computer",
-      deskNotice: "Keep your phone screen open on your desk until your test finishes.",
-      breachTitle: "App Switch Detected!",
-      breachDesc: "You left the lock screen. Security alert was sent to your computer exam.",
-    },
     uz: {
       attention: "IMTIHON XAVFSIZLIK QOIDALARI",
-      subtitle: "Rasmiy Qat'iy Qoidalar",
       ruleFull: "1. Test faqat to'liq ekran (F11) rejimida o'tadi. Esc yoki to'liq ekrandan chiqish tugmasini bosmang.",
-      ruleDevTools: "2. F12, Ctrl+Shift+I yoki DevTools (kodni tekshirish) ochish qat'iyan taqiqlanadi.",
-      rulePrintScreen: "3. PrtSc (Print Screen) yoki skrinshot/video yozish tugmalarini bosmang.",
-      ruleLeave: "4. Boshqa sahifaga o'tmang, brauzerni minimallashtirmang. Aks holda test avtomatik topshiriladi.",
-      rulePhone: "5. Ushbu telefon partada ekrani ochiq holda qolishi shart. Telefonga tegmang va ilovadan chiqmang.",
-      ruleSplit: "6. Split-screen (ekranni bo'lish) yoki sun'iy intellekt yon panellari (Gemini, Copilot) qat'iyan taqiqlangan.",
-      scrollToConfirm: "Barcha qoidalarni o'qish uchun pastga tushing",
+      ruleDevTools: "2. F12 yoki DevTools (kod tekshirish) ochish qat'iyan taqiqlanadi.",
+      rulePrintScreen: "3. PrtSc (Print Screen) yoki skrinshot/video yozish taqiqlanadi.",
+      ruleLeave: "4. Boshqa sahifaga o'tmang, brauzerni minimallashtirmang — test avtomatik topshiriladi.",
+      rulePhone: "5. Telefoningiz partada ekranni ochiq qoldirilishi shart. Test oxirigacha tegmang.",
+      ruleSplit: "6. Split-screen (ekranni bo'lish) yoki AI yordamchilari taqiqlanadi.",
       iUnderstand: "Qoidalarni tushundim va boshlash",
+      noInternetNotice: "Internetga ulanmagan yoki server bilan aloqa yo'q. Iltimos internetni yoqing.",
+      connectingNotice: "Server bilan aloqa o'rnatilmoqda...",
       startingIn: "Boshlanadi:",
       phoneLockedTitle: "Telefon Band Qilindi",
       phoneLockedSubtitle: "Test kompyuteringizda davom etmoqda",
       deskNotice: "Test tugagunga qadar telefoningizni partada ekranni ochiq qoldiring.",
       breachTitle: "Ilova almashtirildi!",
       breachDesc: "Siz telefon qulflash oynasidan chiqdingiz. Kompyuteringizga ogohlantirish yuborildi.",
+      expiredTitle: "QR Kod Eskirgan",
     },
     "uz-latn": {
       attention: "İMTİHON XAVFSİZLİK QOİDALARİ",
-      subtitle: "Rasmiy Qat'iy Qoidalar",
       ruleFull: "1. Test faqat töliq ekran (F11) rejimida ötadi. Esc yoki töliq ekrandan çıqış tugmasini bosmang.",
-      ruleDevTools: "2. F12, Ctrl+Shift+I yoki DevTools (kodni tekşiriş) oçiş qat'iyan taqiqlanadi.",
-      rulePrintScreen: "3. PrtSc (Print Screen) yoki skrinşot/video yoziş tugmalarini bosmang.",
-      ruleLeave: "4. Başqa sahifaga ötmang, brauzerni minimallaştirmang. Aks holda test avtomatik topşiriladi.",
-      rulePhone: "5. Uşbu telefon partada ekrani oçiq holda qolişi şart. Telefonga tegmang va ilovadan çıqmang.",
-      ruleSplit: "6. Split-screen (ekranni böliş) yoki sun'iy intellekt yon panellari (Gemini, Copilot) qat'iyan taqiqlangan.",
-      scrollToConfirm: "Barça qoidalarni öqiş uçun pastga tuşing",
+      ruleDevTools: "2. F12 yoki DevTools (kod tekşiriş) oçiş qat'iyan taqiqlanadi.",
+      rulePrintScreen: "3. PrtSc (Print Screen) yoki skrinşot/video yoziş taqiqlanadi.",
+      ruleLeave: "4. Başqa sahifaga ötmang, brauzerni minimallaştirmang — test avtomatik topşiriladi.",
+      rulePhone: "5. Telefoningiz partada ekranni oçiq qoldirilişi şart. Test oxirigacha tegmang.",
+      ruleSplit: "6. Split-screen (ekranni böliş) yoki AI yordamçilari taqiqlanadi.",
       iUnderstand: "Qoidalarni tuşundim va başlaş",
+      noInternetNotice: "İnternetga ulanmagan yoki server bilan aloqa yöq. İltimos internetni yoqing.",
+      connectingNotice: "Server bilan aloqa örnatilmoqda...",
       startingIn: "Başlanadi:",
       phoneLockedTitle: "Telefon Band Qilindi",
       phoneLockedSubtitle: "Test kompyuteringizda davom etmoqda",
       deskNotice: "Test tugagunga qadar telefoningizni partada ekranni oçiq qoldiring.",
       breachTitle: "İlova almaştırıldı!",
       breachDesc: "Siz telefon qulflaş oynasidan çıqdınız. Kompyuteringizga ogohlantiriş yuborildi.",
+      expiredTitle: "QR Kod Eskirgan",
     },
     ru: {
       attention: "ПРАВИЛА БЕЗОПАСНОСТИ ЭКЗАМЕНА",
-      subtitle: "Официальный регламент сдачи",
-      ruleFull: "1. Тест проходит строго в полноэкранном режиме (F11). Не нажимайте Esc и не выходите из полноэкранного режима.",
-      ruleDevTools: "2. НЕ нажимайте F12, Ctrl+Shift+I и не открывайте средства разработчика (DevTools).",
-      rulePrintScreen: "3. НЕ нажимайте PrtSc (Print Screen) и не делайте снимки экрана или запись видео.",
-      ruleLeave: "4. НЕ переключайте вкладки и не сворачивайте окно браузера — задание будет немедленно завершено.",
-      rulePhone: "5. Телефон должен оставаться экраном вверх на столе. Не трогайте его до завершения теста.",
-      ruleSplit: "6. Режим разделения экрана (Split-Screen) и боковые панели ИИ (Gemini, Copilot) строго запрещены.",
-      scrollToConfirm: "Прокрутите вниз для ознакомления со всеми правилами",
+      ruleFull: "1. Тест проходит строго в полноэкранном режиме (F11). Не нажимайте Esc.",
+      ruleDevTools: "2. НЕ нажимайте F12 и не открывайте средства разработчика (DevTools).",
+      rulePrintScreen: "3. НЕ нажимайте PrtSc и не делайте снимки экрана или запись видео.",
+      ruleLeave: "4. НЕ переключайте вкладки и не сворачивайте окно браузера.",
+      rulePhone: "5. Телефон должен оставаться экраном вверх на столе.",
+      ruleSplit: "6. Режим разделения экрана (Split-Screen) и боковые панели ИИ запрещены.",
       iUnderstand: "Я ознакомился(лась) и начать тест",
-      startingIn: "Начало через",
+      noInternetNotice: "Нет подключения к интернету или нет связи с сервером.",
+      connectingNotice: "Подключение к серверу...",
+      startingIn: "Начало через:",
       phoneLockedTitle: "Телефон заблокирован",
       phoneLockedSubtitle: "Экзамен идет на компьютере",
       deskNotice: "Держите экран телефона открытым на столе до завершения теста.",
       breachTitle: "Переключение приложения!",
-      breachDesc: "Вы свернули экран блокировки. Сигнал тревоги отправлен на ваш компьютер.",
+      breachDesc: "Вы свернули экран блокировки. Сигнал тревоги отправлен на компьютер.",
+      expiredTitle: "QR-код устарел",
+    },
+    en: {
+      attention: "EXAM SECURITY RULES",
+      ruleFull: "1. Exam runs strictly in Fullscreen (F11) mode. Do not press Esc.",
+      ruleDevTools: "2. Do NOT open Developer Tools (F12, Inspect).",
+      rulePrintScreen: "3. Do NOT take screenshots or screen recordings.",
+      ruleLeave: "4. Do NOT leave this tab or minimize the browser window.",
+      rulePhone: "5. Keep your phone facing up on the desk throughout the exam.",
+      ruleSplit: "6. Split-screen and browser AI side panels are prohibited.",
+      iUnderstand: "I Understand & Start Exam",
+      noInternetNotice: "No internet connection or disconnected from server.",
+      connectingNotice: "Connecting to server...",
+      startingIn: "Starting in:",
+      phoneLockedTitle: "Phone Locked",
+      phoneLockedSubtitle: "Exam is in progress on your computer",
+      deskNotice: "Keep your phone screen open on your desk until the exam is finished.",
+      breachTitle: "App Switched!",
+      breachDesc: "You minimized or left the lock screen. An alert was sent to your computer.",
+      expiredTitle: "QR Code Expired",
     },
   };
 
   const text = tr[language] || tr.uz;
+  const canStart = isOnline && isWsConnected;
 
   return (
     <main className="flex min-h-screen w-full flex-col justify-between bg-slate-950 p-5 text-white select-none">
@@ -336,7 +365,7 @@ export default function ExamPhoneLockPage() {
           <p className="text-[10px] text-slate-500">{examType}</p>
         </div>
 
-        {pageState !== "reading_rules" ? (
+        {pageState !== "reading_rules" && pageState !== "expired" ? (
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
               pageState === "locked"
@@ -350,11 +379,35 @@ export default function ExamPhoneLockPage() {
       </header>
 
       {/* Main Body */}
-      {pageState === "reading_rules" ? (
+      {pageState === "expired" ? (
+        <div className="my-auto flex flex-col items-center text-center max-w-sm mx-auto">
+          <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-amber-500/10 border border-amber-500/30 shadow-[0_0_50px_-12px_rgba(245,158,11,0.4)]">
+            <Clock className="h-12 w-12 text-amber-400" />
+          </div>
+
+          <h2 className="text-2xl font-bold tracking-tight text-white">{text.expiredTitle}</h2>
+          <p className="mt-4 text-xs leading-relaxed text-slate-400">
+            {expiredReason || "Ushbu QR-kod allaqachon ishlatilgan yoki muddati tugagan. Iltimos, kompyuterdan yangi test boshlang."}
+          </p>
+        </div>
+      ) : pageState === "reading_rules" ? (
         <div className="flex flex-col items-center w-full max-w-sm mx-auto pt-2 pb-4">
           <h1 className="text-xl font-bold tracking-tight text-white">{text.attention}</h1>
 
-          {/* Rules List - Full height, no inner scroll */}
+          {/* Connection warning banner if offline or socket disconnected */}
+          {!isOnline ? (
+            <div className="mt-3 w-full flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <WifiOff className="h-5 w-5 shrink-0 text-rose-400" />
+              <span>{text.noInternetNotice}</span>
+            </div>
+          ) : !isWsConnected ? (
+            <div className="mt-3 w-full flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+              <RotateCcw className="h-4 w-4 shrink-0 text-amber-400 animate-spin" />
+              <span>{text.connectingNotice}</span>
+            </div>
+          ) : null}
+
+          {/* Rules List */}
           <div className="mt-4 w-full divide-y divide-slate-800/60 border-y border-slate-800/80 text-xs leading-relaxed text-slate-300 text-left">
             <p className="py-2.5">{text.ruleFull}</p>
             <p className="py-2.5">{text.ruleDevTools}</p>
@@ -367,8 +420,13 @@ export default function ExamPhoneLockPage() {
           {/* I Understand & Start Exam Button */}
           <button
             type="button"
+            disabled={!canStart}
             onClick={handleUnderstandClick}
-            className="mt-6 w-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-white shadow-[0_16px_40px_-20px_rgba(16,185,129,0.7)] transition active:scale-[0.98]"
+            className={`mt-6 w-full rounded-full py-3.5 text-xs font-black uppercase tracking-[0.18em] text-white shadow-[0_16px_40px_-20px_rgba(16,185,129,0.7)] transition active:scale-[0.98] ${
+              canStart
+                ? "bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 cursor-pointer"
+                : "bg-slate-800 text-slate-500 cursor-not-allowed opacity-60"
+            }`}
           >
             {text.iUnderstand}
           </button>

@@ -1,9 +1,21 @@
 import { useEffect, useRef } from "react";
 
+function getExamPhoneLockWsUrl() {
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const host = window.location.hostname;
+  // If running local Vite dev server on port 5173, backend is on 5000
+  if (window.location.port === "5173") {
+    return `${protocol}//${host}:5000/ws/exam-phone-lock`;
+  }
+  const port = window.location.port ? `:${window.location.port}` : "";
+  return `${protocol}//${host}${port}/ws/exam-phone-lock`;
+}
+
 export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneConfirmed, onBreach }) {
   const socketRef = useRef(null);
   const onBreachRef = useRef(onBreach);
   const onPhoneConfirmedRef = useRef(onPhoneConfirmed);
+  const reconnectTimeoutRef = useRef(null);
 
   useEffect(() => {
     onBreachRef.current = onBreach;
@@ -15,6 +27,10 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
 
   useEffect(() => {
     if (!sessionId || !isActive) {
+      if (reconnectTimeoutRef.current) {
+        window.clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
       if (socketRef.current) {
         socketRef.current.close();
         socketRef.current = null;
@@ -23,58 +39,88 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
     }
 
     let isMounted = true;
-    let wsUrl = "";
-    if (window.location.hostname === "aven.courses" || window.location.hostname.includes("railway.app")) {
-      wsUrl = "wss://aven-server-production.up.railway.app/ws/exam-phone-lock";
-    } else {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const host = window.location.hostname;
-      const port = window.location.port === "5173" ? "5000" : window.location.port;
-      wsUrl = `${protocol}//${host}:${port}/ws/exam-phone-lock`;
+
+    function connect() {
+      if (!isMounted) return;
+
+      const wsUrl = getExamPhoneLockWsUrl();
+      let ws;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (err) {
+        console.warn("[phone-monitor] WebSocket constructor error:", err);
+        scheduleReconnect();
+        return;
+      }
+
+      socketRef.current = ws;
+
+      ws.onopen = () => {
+        if (!isMounted) return;
+        ws.send(
+          JSON.stringify({
+            type: "REGISTER",
+            sessionId,
+            role: "pc",
+          })
+        );
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === "START_EXAM_NOW") {
+            if (typeof onPhoneConfirmedRef.current === "function") {
+              onPhoneConfirmedRef.current();
+            }
+          } else if (data.type === "PHONE_BREACH") {
+            if (typeof onBreachRef.current === "function") {
+              onBreachRef.current(data.reason || "Phone switched or left lock screen.");
+            }
+          } else if (data.type === "PHONE_DISCONNECTED") {
+            if (typeof onBreachRef.current === "function") {
+              onBreachRef.current("Phone connection was lost or closed.");
+            }
+          }
+        } catch (err) {
+          console.error("ws parse error in monitor", err);
+        }
+      };
+
+      ws.onerror = (err) => {
+        console.warn("[phone-monitor] WebSocket error:", err);
+      };
+
+      ws.onclose = () => {
+        if (!isMounted) return;
+        scheduleReconnect();
+      };
     }
 
-    const ws = new WebSocket(wsUrl);
-    socketRef.current = ws;
-
-    ws.onopen = () => {
+    function scheduleReconnect() {
       if (!isMounted) return;
-      ws.send(
-        JSON.stringify({
-          type: "REGISTER",
-          sessionId,
-          role: "pc",
-        })
-      );
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === "START_EXAM_NOW") {
-          if (typeof onPhoneConfirmedRef.current === "function") {
-            onPhoneConfirmedRef.current();
-          }
-        } else if (data.type === "PHONE_BREACH") {
-          if (typeof onBreachRef.current === "function") {
-            onBreachRef.current(data.reason || "Phone switched or left lock screen.");
-          }
-        } else if (data.type === "PHONE_DISCONNECTED") {
-          // If phone was disconnected / closed during active exam
-          if (typeof onBreachRef.current === "function") {
-            onBreachRef.current("Phone connection was lost or closed.");
-          }
-        }
-      } catch (err) {
-        console.error("ws parse error in monitor", err);
+      if (reconnectTimeoutRef.current) {
+        window.clearTimeout(reconnectTimeoutRef.current);
       }
-    };
+      reconnectTimeoutRef.current = window.setTimeout(() => {
+        connect();
+      }, 3000);
+    }
+
+    connect();
 
     return () => {
       isMounted = false;
-      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
-        ws.close();
+      if (reconnectTimeoutRef.current) {
+        window.clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
       }
-      socketRef.current = null;
+      if (socketRef.current) {
+        if (socketRef.current.readyState === WebSocket.OPEN || socketRef.current.readyState === WebSocket.CONNECTING) {
+          socketRef.current.close();
+        }
+        socketRef.current = null;
+      }
     };
   }, [sessionId, isActive]);
 
