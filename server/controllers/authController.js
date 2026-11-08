@@ -280,7 +280,7 @@ async function login(req, res) {
   const user = await User.findOne({ email }).select("+password +refreshTokenHash");
   if (!user || !user.isActive) {
     return res.status(401).json({
-      message: "Invalid email or password.",
+      message: "Ushbu email ro'yxatdan o'tmagan. Iltimos, avval ro'yxatdan o'ting / This email is not registered.",
     });
   }
 
@@ -293,7 +293,7 @@ async function login(req, res) {
   const isPasswordValid = await user.comparePassword(password);
   if (!isPasswordValid) {
     return res.status(401).json({
-      message: "Invalid email or password.",
+      message: "Parol noto'g'ri kiritildi / Incorrect password.",
     });
   }
 
