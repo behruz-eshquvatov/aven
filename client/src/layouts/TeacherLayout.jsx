@@ -69,7 +69,6 @@ function TeacherLayout() {
       items: [
         { label: t("layout", "classes") || "Classes", to: "/teacher/classes", icon: Users },
         { label: t("layout", "students") || "Students", to: "/teacher/students", icon: GraduationCap },
-        { label: t("layout", "profile") || "Profile", to: "/teacher/profile", icon: UserCircle },
       ],
     },
   ];
