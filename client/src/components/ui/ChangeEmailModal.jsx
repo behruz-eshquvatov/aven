@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import AppInput from "./AppInput";
-import MagneticButton from "./MagneticButton";
 import ExamPopup from "../student/exam/ExamPopup";
 import { requestChangeEmailOtp, verifyChangeEmailOtp } from "../../services/studentService";
 import { useLanguage } from "../../context/LanguageContext";
@@ -235,13 +234,13 @@ export default function ChangeEmailModal({
             >
               {text.cancel}
             </button>
-            <MagneticButton
+            <button
               type="submit"
-              className="rounded-full"
-              innerClassName="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm"
+              disabled={isLoading}
+              className="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm transition hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
               <span>{isLoading ? text.sending : text.sendCode}</span>
-            </MagneticButton>
+            </button>
           </div>
         </form>
       ) : (
@@ -285,13 +284,13 @@ export default function ChangeEmailModal({
               >
                 {text.cancel}
               </button>
-              <MagneticButton
+              <button
                 type="submit"
-                className="rounded-full"
-                innerClassName="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm"
+                disabled={isLoading}
+                className="emerald-gradient-fill inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm transition hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
                 <span>{isLoading ? text.verifying : text.verifySave}</span>
-              </MagneticButton>
+              </button>
             </div>
           </div>
         </form>
