@@ -429,11 +429,7 @@ function TeacherProfilePage() {
             value={passwordForm.currentPassword}
           />
 
-          <div className="relative my-1">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-          </div>
+          <hr className="my-2 border-slate-300" />
 
           <AppInput
             onChange={(event) =>
