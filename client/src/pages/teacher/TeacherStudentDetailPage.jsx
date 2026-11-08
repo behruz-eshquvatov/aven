@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useParams } from "react-router-dom";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Send, X, ExternalLink, CheckCircle2, XCircle, Clock, BookOpen, Smartphone, AlertTriangle, ShieldCheck } from "lucide-react";
 import { PanelShell, SectionTitle } from "../../components/teacher/TeacherPanelPrimitives";
@@ -999,8 +1000,9 @@ function TeacherStudentDetailPage() {
 
       {/* Attempt Detail Modal */}
       {/* Phone Exemption Modal */}
-      {isExemptionModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4">
+      {isExemptionModalOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/40 backdrop-blur-xl px-4">
           <div className="w-full max-w-lg border border-slate-200 bg-white p-6 shadow-2xl text-left">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2 text-slate-900 font-bold text-base">
@@ -1132,11 +1134,13 @@ function TeacherStudentDetailPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
 
-      {isDetailModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-xl">
+      {isDetailModalOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-xl">
           <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col border border-slate-200 bg-white shadow-2xl">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-950 bg-slate-950 px-6 py-4">
@@ -1428,7 +1432,7 @@ function TeacherStudentDetailPage() {
             {/* Modal Footer */}
             <div className="flex justify-end border-t border-slate-200 bg-slate-50 px-6 py-3">
               <button
-                className="border border-slate-950 bg-slate-950 px-5 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-slate-800"
+                className="border border-slate-950 bg-slate-950 px-5 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-slate-800 cursor-pointer"
                 onClick={() => {
                   setIsDetailModalOpen(false);
                   setSelectedAttemptDetail(null);
@@ -1439,7 +1443,8 @@ function TeacherStudentDetailPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </div>
   );
