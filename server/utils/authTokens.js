@@ -1,10 +1,13 @@
 const jwt = require("jsonwebtoken");
+const { validateJwtSecrets } = require("../config/jwtValidation");
 
 const ACCESS_TOKEN_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || "15m";
 const REFRESH_TOKEN_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || "7d";
 const REFRESH_TOKEN_EXPIRES_IN_SESSION = process.env.JWT_REFRESH_EXPIRES_IN_SESSION || "12h";
-const ACCESS_TOKEN_SECRET = process.env.JWT_ACCESS_SECRET || "dev-access-secret-change-me";
-const REFRESH_TOKEN_SECRET = process.env.JWT_REFRESH_SECRET || "dev-refresh-secret-change-me";
+
+function getActiveSecrets() {
+  return validateJwtSecrets(process.env);
+}
 
 function createTokenPayload(user, options = {}) {
   const rememberMe = options.rememberMe !== false;
@@ -18,25 +21,29 @@ function createTokenPayload(user, options = {}) {
 }
 
 function signAccessToken(user) {
-  return jwt.sign(createTokenPayload(user), ACCESS_TOKEN_SECRET, {
+  const { accessSecret } = getActiveSecrets();
+  return jwt.sign(createTokenPayload(user), accessSecret, {
     expiresIn: ACCESS_TOKEN_EXPIRES_IN,
   });
 }
 
 function signRefreshToken(user, options = {}) {
+  const { refreshSecret } = getActiveSecrets();
   const rememberMe = options.rememberMe !== false;
 
-  return jwt.sign(createTokenPayload(user, { rememberMe }), REFRESH_TOKEN_SECRET, {
+  return jwt.sign(createTokenPayload(user, { rememberMe }), refreshSecret, {
     expiresIn: rememberMe ? REFRESH_TOKEN_EXPIRES_IN : REFRESH_TOKEN_EXPIRES_IN_SESSION,
   });
 }
 
 function verifyAccessToken(token) {
-  return jwt.verify(token, ACCESS_TOKEN_SECRET);
+  const { accessSecret } = getActiveSecrets();
+  return jwt.verify(token, accessSecret);
 }
 
 function verifyRefreshToken(token) {
-  return jwt.verify(token, REFRESH_TOKEN_SECRET);
+  const { refreshSecret } = getActiveSecrets();
+  return jwt.verify(token, refreshSecret);
 }
 
 function getRefreshCookieOptions(options = {}) {

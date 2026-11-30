@@ -4,6 +4,7 @@ import { HelpCircle, ChevronDown, Check, ThumbsUp, ThumbsDown, QrCode, AlertTria
 import { useLanguage } from "../../../context/LanguageContext";
 import { getMyProfile } from "../../../services/studentService";
 import { ShieldCheck } from "lucide-react";
+import { isMobileDevice } from "../../../utils/device";
 
 /**
  * Clean, sharp, angular (no rounded corners) QR Pairing Component.
@@ -23,7 +24,20 @@ export default function ExamPhoneLockPairing({
   const [isExempt, setIsExempt] = useState(false);
   const [isCheckingExemption, setIsCheckingExemption] = useState(true);
   const [isPhoneConfirmed, setIsPhoneConfirmed] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => isMobileDevice());
   const socketRef = useRef(null);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(isMobileDevice());
+    };
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -55,6 +69,11 @@ export default function ExamPhoneLockPairing({
   )}&duration=${encodeURIComponent(durationLabel)}&lang=${language}`;
 
   useEffect(() => {
+    // When opened from phone or when managed by external socket, skip internal socket
+    if (isMobile || externalSocket) {
+      return;
+    }
+
     let isMounted = true;
     let reconnectTimeout = null;
 
@@ -129,7 +148,7 @@ export default function ExamPhoneLockPairing({
         socketRef.current = null;
       }
     };
-  }, [sessionId, onBreach]);
+  }, [sessionId, onBreach, isMobile, externalSocket]);
 
   const faqs = {
     uz: {
@@ -146,14 +165,18 @@ export default function ExamPhoneLockPairing({
       yes: "Ha",
       no: "Yo'q",
       thankYou: "Rahmat!",
+      mobileNotice: "Imtihon xavfsizlik qoidalari",
+      mobileSubtitle: "Imtihon qoidalari bilan tanishing va testni boshlang",
       exemptNotice: "O'qituvchi tomonidan telefonsiz topshirishga ruxsat berilgan",
       exemptSubtitle: "Imtihon qoidalari bilan tanishing va testni boshlang",
       rulesDocumentTitle: "RASMIY IMTIHON XAVFSIZLIK QOIDALARI",
       ruleFull: "Test faqat to'liq ekran (F11) rejimida o'tadi. Esc yoki to'liq ekrandan chiqish tugmasini bosmang.",
+      ruleFullMobile: "Test to'liq ekran rejimida o'tadi. Sahifadan yoki brauzerdan chiqmang.",
       ruleDevTools: "F12, Ctrl+Shift+I yoki DevTools (kod tekshirish) ochish qat'iyan taqiqlanadi — test bekor qilinadi.",
       rulePrintScreen: "PrtSc (Print Screen) yoki skrinshot/video yozish taqiqlanadi.",
       ruleLeave: "Boshqa sahifaga o'tmang, brauzerni minimallashtirmang. Aks holda test avtomatik topshiriladi.",
       ruleSplit: "Split-screen (ekranni bo'lish) yoki brauzer sun'iy intellekt yon panellari (Gemini, Copilot) taqiqlanadi.",
+      ruleSplitMobile: "Split-screen (ekranni bo'lish), suzuvchi oynalar yoki boshqa ilovalarga o'tish taqiqlanadi.",
       iUnderstand: "Tushundim va Testni boshlash",
     },
     "uz-latn": {
@@ -170,14 +193,18 @@ export default function ExamPhoneLockPairing({
       yes: "Ha",
       no: "Yöq",
       thankYou: "Rahmat!",
+      mobileNotice: "İmtihon xavfsizlik qoidaları",
+      mobileSubtitle: "İmtihon qoidalari bilan tanişing va testni başlang",
       exemptNotice: "Öqituvçi tomonidan telefonsiz topşirişga ruxsat berilgan",
       exemptSubtitle: "İmtihon qoidalari bilan tanişing va testni başlang",
       rulesDocumentTitle: "RASMİY İMTİHON XAVFSİZLİK QOİDALARİ",
       ruleFull: "Test faqat töliq ekran (F11) rejimida ötadi. Esc yoki töliq ekrandan çıqış tugmasini bosmang.",
+      ruleFullMobile: "Test töliq ekran rejimida ötadi. Sahifadan yoki brauzerdan çiqmang.",
       ruleDevTools: "F12, Ctrl+Shift+I yoki DevTools (kod tekşiriş) oçiş qat'iyan taqiqlanadi — test bekor qilinadi.",
       rulePrintScreen: "PrtSc (Print Screen) yoki skrinşot/video yoziş taqiqlanadi.",
       ruleLeave: "Başqa sahifaga ötmang, brauzerni minimallaştirmang. Aks holda test avtomatik topşiriladi.",
       ruleSplit: "Split-screen (ekranni böliş) yoki brauzer sun'iy intellekt yon panellari (Gemini, Copilot) taqiqlanadi.",
+      ruleSplitMobile: "Split-screen (ekranni böliş), suzuvçi oynalar yoki başqa ilovalarga ötiş taqiqlanadi.",
       iUnderstand: "Tuşundim va Testni başlaş",
     },
     ru: {
@@ -194,14 +221,18 @@ export default function ExamPhoneLockPairing({
       yes: "Да",
       no: "Нет",
       thankYou: "Спасибо!",
+      mobileNotice: "Регламент безопасности экзамена",
+      mobileSubtitle: "Ознакомьтесь с правилами экзамена перед началом",
       exemptNotice: "Преподаватель предоставил допуск без телефона",
       exemptSubtitle: "Ознакомьтесь с правилами экзамена перед началом",
       rulesDocumentTitle: "ОФИЦИАЛЬНЫЙ РЕГЛАМЕНТ БЕЗОПАСНОСТИ ЭКЗАМЕНА",
       ruleFull: "Тест проходит строго в полноэкранном режиме (F11). Не нажимайте Esc и не выходите из полноэкранного режима.",
+      ruleFullMobile: "Тест проходит в полноэкранном режиме. Не сворачивайте браузер и не переключайте приложения.",
       ruleDevTools: "НЕ нажимайте F12, Ctrl+Shift+I и не открывайте средства разработчика — тест будет аннулирован.",
       rulePrintScreen: "НЕ нажимайте PrtSc (Print Screen) и не делайте снимки экрана или запись видео.",
       ruleLeave: "НЕ переключайте вкладки и не сворачивайте браузер — задание будет автоматически завершено.",
       ruleSplit: "Режим разделения экрана (Split-Screen) и боковые панели ИИ (Gemini, Copilot) строго запрещены.",
+      ruleSplitMobile: "Разделение экрана (Split-Screen), всплывающие окна и переключение приложений строго запрещены.",
       iUnderstand: "Я ознакомился(лась) и начать тест",
     },
     en: {
@@ -218,14 +249,18 @@ export default function ExamPhoneLockPairing({
       yes: "Yes",
       no: "No",
       thankYou: "Thank you!",
+      mobileNotice: "Exam Security Protocol",
+      mobileSubtitle: "Review the exam security protocol to begin",
       exemptNotice: "Exempted from phone requirement by your teacher",
       exemptSubtitle: "Review the exam security protocol to begin",
       rulesDocumentTitle: "OFFICIAL EXAM SECURITY PROTOCOL",
       ruleFull: "The test runs strictly in Full Screen (F11). Do not press Esc or attempt to exit full screen.",
+      ruleFullMobile: "The test runs in full screen mode. Do not leave the browser or switch applications.",
       ruleDevTools: "Do NOT press F12, Ctrl+Shift+I, or open Developer Tools — the exam will be auto-submitted.",
       rulePrintScreen: "Do NOT press PrtSc (Print Screen) or attempt screen captures / recordings.",
       ruleLeave: "Do NOT switch tabs or minimize the browser window. Doing so immediately completes the task.",
       ruleSplit: "Split-screen modes, dual windows, and browser AI sidebars (Gemini, Copilot) are strictly blocked.",
+      ruleSplitMobile: "Split-screen mode, floating windows, and app switching are strictly prohibited.",
       iUnderstand: "I Understand & Start Exam",
     },
   };
@@ -234,27 +269,31 @@ export default function ExamPhoneLockPairing({
 
   return (
     <div className="w-full text-center">
-      {isExempt ? (
+      {isMobile || isExempt ? (
         <div className="py-2 text-left space-y-4 max-w-lg mx-auto">
           {/* Header */}
           <div className="text-center space-y-1">
             <div className="mx-auto inline-flex items-center gap-1.5 border border-emerald-600/30 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>{f.exemptNotice}</span>
+              {isMobile ? (
+                <Smartphone className="h-4 w-4 text-emerald-600" />
+              ) : (
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              )}
+              <span>{isMobile ? f.mobileNotice : f.exemptNotice}</span>
             </div>
             <h2 className="text-lg font-black tracking-tight text-slate-900 pt-1">
               {f.rulesDocumentTitle}
             </h2>
             <p className="text-xs text-slate-500">
-              {f.exemptSubtitle}
+              {isMobile ? f.mobileSubtitle : f.exemptSubtitle}
             </p>
           </div>
 
           {/* Document of Rules */}
-          <div className="border border-slate-200 bg-slate-50/80 p-4 space-y-3 text-xs leading-relaxed text-slate-700 shadow-inner max-h-[300px] overflow-y-auto">
+          <div className="border border-slate-200 bg-slate-50/80 p-4 space-y-3 text-xs leading-relaxed text-slate-700 shadow-inner max-h-[280px] sm:max-h-[300px] overflow-y-auto">
             <div className="flex items-start gap-2.5">
               <Maximize2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-              <p>{f.ruleFull}</p>
+              <p>{isMobile ? f.ruleFullMobile : f.ruleFull}</p>
             </div>
             <div className="flex items-start gap-2.5">
               <ShieldAlert className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
@@ -270,7 +309,7 @@ export default function ExamPhoneLockPairing({
             </div>
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-              <p>{f.ruleSplit}</p>
+              <p>{isMobile ? f.ruleSplitMobile : f.ruleSplit}</p>
             </div>
           </div>
 
@@ -283,7 +322,7 @@ export default function ExamPhoneLockPairing({
                   onPhoneConfirmed();
                 }
               }}
-              className="inline-flex w-full items-center justify-center border border-emerald-600 bg-emerald-600 py-3 text-xs font-black uppercase tracking-[0.18em] text-white transition-colors hover:bg-emerald-700 shadow-sm"
+              className="inline-flex w-full items-center justify-center border border-emerald-600 bg-emerald-600 py-3 text-xs font-black uppercase tracking-[0.18em] text-white transition-colors hover:bg-emerald-700 shadow-sm cursor-pointer active:scale-[0.99]"
             >
               {f.iUnderstand}
             </button>
@@ -354,106 +393,108 @@ export default function ExamPhoneLockPairing({
         </>
       )}
 
-      {/* Interactive FAQ Links */}
-      <div className="mx-auto mt-6 max-w-md space-y-2 text-left">
-        {/* Item 1: Don't have a phone? */}
-        <div className="border border-slate-200 bg-slate-50/70">
-          <button
-            type="button"
-            onClick={() => setActiveFaq(activeFaq === "no_phone" ? null : "no_phone")}
-            className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-800 hover:text-emerald-700 transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <HelpCircle className="h-3.5 w-3.5 text-slate-500" />
-              {f.noPhoneQ}
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-slate-400 transition-transform ${
-                activeFaq === "no_phone" ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-          {activeFaq === "no_phone" ? (
-            <div className="border-t border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
-              <p>{f.noPhoneA}</p>
-              <div className="mt-3 flex items-center gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
-                <span>{f.wasHelpful}</span>
-                {feedbackGiven ? (
-                  <span className="font-semibold text-emerald-600 flex items-center gap-1">
-                    <Check className="h-3 w-3" /> {f.thankYou}
-                  </span>
-                ) : (
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setFeedbackGiven("yes")}
-                      className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
-                    >
-                      <ThumbsUp className="h-3 w-3" /> {f.yes}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFeedbackGiven("no")}
-                      className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
-                    >
-                      <ThumbsDown className="h-3 w-3" /> {f.no}
-                    </button>
-                  </div>
-                )}
+      {/* Interactive FAQ Links (Only shown on desktop when scanning is needed) */}
+      {!isMobile && !isExempt && !isPhoneConfirmed ? (
+        <div className="mx-auto mt-6 max-w-md space-y-2 text-left">
+          {/* Item 1: Don't have a phone? */}
+          <div className="border border-slate-200 bg-slate-50/70">
+            <button
+              type="button"
+              onClick={() => setActiveFaq(activeFaq === "no_phone" ? null : "no_phone")}
+              className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-800 hover:text-emerald-700 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <HelpCircle className="h-3.5 w-3.5 text-slate-500" />
+                {f.noPhoneQ}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 text-slate-400 transition-transform ${
+                  activeFaq === "no_phone" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {activeFaq === "no_phone" ? (
+              <div className="border-t border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+                <p>{f.noPhoneA}</p>
+                <div className="mt-3 flex items-center gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                  <span>{f.wasHelpful}</span>
+                  {feedbackGiven ? (
+                    <span className="font-semibold text-emerald-600 flex items-center gap-1">
+                      <Check className="h-3 w-3" /> {f.thankYou}
+                    </span>
+                  ) : (
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackGiven("yes")}
+                        className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
+                      >
+                        <ThumbsUp className="h-3 w-3" /> {f.yes}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackGiven("no")}
+                        className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
+                      >
+                        <ThumbsDown className="h-3 w-3" /> {f.no}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+          </div>
 
-        {/* Item 2: Why scanning? */}
-        <div className="border border-slate-200 bg-slate-50/70">
-          <button
-            type="button"
-            onClick={() => setActiveFaq(activeFaq === "why_scan" ? null : "why_scan")}
-            className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-800 hover:text-emerald-700 transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <HelpCircle className="h-3.5 w-3.5 text-slate-500" />
-              {f.whyScanQ}
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-slate-400 transition-transform ${
-                activeFaq === "why_scan" ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-          {activeFaq === "why_scan" ? (
-            <div className="border-t border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
-              <p>{f.whyScanA}</p>
-              <div className="mt-3 flex items-center gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
-                <span>{f.wasHelpful}</span>
-                {feedbackGiven ? (
-                  <span className="font-semibold text-emerald-600 flex items-center gap-1">
-                    <Check className="h-3 w-3" /> {f.thankYou}
-                  </span>
-                ) : (
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setFeedbackGiven("yes")}
-                      className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
-                    >
-                      <ThumbsUp className="h-3 w-3" /> {f.yes}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFeedbackGiven("no")}
-                      className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
-                    >
-                      <ThumbsDown className="h-3 w-3" /> {f.no}
-                    </button>
-                  </div>
-                )}
+          {/* Item 2: Why scanning? */}
+          <div className="border border-slate-200 bg-slate-50/70">
+            <button
+              type="button"
+              onClick={() => setActiveFaq(activeFaq === "why_scan" ? null : "why_scan")}
+              className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-800 hover:text-emerald-700 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <HelpCircle className="h-3.5 w-3.5 text-slate-500" />
+                {f.whyScanQ}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 text-slate-400 transition-transform ${
+                  activeFaq === "why_scan" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {activeFaq === "why_scan" ? (
+              <div className="border-t border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+                <p>{f.whyScanA}</p>
+                <div className="mt-3 flex items-center gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                  <span>{f.wasHelpful}</span>
+                  {feedbackGiven ? (
+                    <span className="font-semibold text-emerald-600 flex items-center gap-1">
+                      <Check className="h-3 w-3" /> {f.thankYou}
+                    </span>
+                  ) : (
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackGiven("yes")}
+                        className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
+                      >
+                        <ThumbsUp className="h-3 w-3" /> {f.yes}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackGiven("no")}
+                        className="inline-flex items-center gap-1 border border-slate-300 px-2 py-0.5 hover:bg-slate-100 hover:text-slate-800"
+                      >
+                        <ThumbsDown className="h-3 w-3" /> {f.no}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

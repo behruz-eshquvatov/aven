@@ -1,0 +1,54 @@
+# Staging Docker Compose Override (Option B - Isolated Staging MongoDB Container with Authentication)
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.staging.yml config
+#   docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
+services:
+  mongo:
+    image: mongo:7-jammy
+    container_name: ielts-mongo-staging
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${STAGING_MONGO_USER:?STAGING_MONGO_USER is required}
+      - MONGO_INITDB_ROOT_PASSWORD=${STAGING_MONGO_PASSWORD:?STAGING_MONGO_PASSWORD is required}
+      - MONGO_INITDB_DATABASE=english_staging
+    volumes:
+      - mongo-staging-data:/data/db
+    healthcheck:
+      test:
+        - "CMD"
+        - "mongosh"
+        - "-u"
+        - "${STAGING_MONGO_USER}"
+        - "-p"
+        - "${STAGING_MONGO_PASSWORD}"
+        - "--authenticationDatabase"
+        - "admin"
+        - "--eval"
+        - "db.adminCommand('ping')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - app-network
+
+  server:
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      - MONGO_URI=mongodb://${STAGING_MONGO_USER:?STAGING_MONGO_USER is required}:${STAGING_MONGO_PASSWORD:?STAGING_MONGO_PASSWORD is required}@mongo:27017/english_staging?authSource=admin
+
+  backend:
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      - MONGO_URI=mongodb://${STAGING_MONGO_USER:?STAGING_MONGO_USER is required}:${STAGING_MONGO_PASSWORD:?STAGING_MONGO_PASSWORD is required}@mongo:27017/english_staging?authSource=admin
+      - MONGODB_URL=mongodb://${STAGING_MONGO_USER:?STAGING_MONGO_USER is required}:${STAGING_MONGO_PASSWORD:?STAGING_MONGO_PASSWORD is required}@mongo:27017/english_staging?authSource=admin
+      - MONGO_DB_NAME=english_staging
+
+volumes:
+  mongo-staging-data:

@@ -120,10 +120,20 @@ async function issueSession(res, userDoc, options = {}) {
   const refreshToken = signRefreshToken(userDoc, { rememberMe });
   const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
 
-  await User.updateOne(
-    { _id: userDoc._id },
+  // Compare-and-set update: if userDoc already had a refreshTokenHash, ensure it has not been concurrently cleared or rotated
+  const updateFilter = { _id: userDoc._id };
+  if (userDoc.refreshTokenHash) {
+    updateFilter.refreshTokenHash = userDoc.refreshTokenHash;
+  }
+
+  const result = await User.updateOne(
+    updateFilter,
     { $set: { refreshTokenHash } },
   );
+
+  if (userDoc.refreshTokenHash && result.matchedCount === 0) {
+    throw new Error("Session concurrently modified or revoked.");
+  }
 
   setRefreshCookie(res, refreshToken, rememberMe);
 
@@ -356,6 +366,27 @@ async function logout(req, res) {
         { _id: payload.sub },
         { $set: { refreshTokenHash: "" } },
       );
+
+      // Cross-backend invalidation: revoke any active FastAPI refresh_sessions for this user
+      if (payload.sub && mongoose.connection?.collection) {
+        try {
+          const userQuery = mongoose.Types.ObjectId.isValid(payload.sub)
+            ? { $in: [String(payload.sub), new mongoose.Types.ObjectId(payload.sub)] }
+            : String(payload.sub);
+          await mongoose.connection.collection("refresh_sessions").updateMany(
+            { user_id: userQuery, is_revoked: { $ne: true } },
+            {
+              $set: {
+                is_revoked: true,
+                revoked_reason: "express_logout",
+                updated_at: new Date(),
+              },
+            }
+          );
+        } catch (dbErr) {
+          // Non-blocking: collection might not exist yet or connection closed
+        }
+      }
     } catch (error) {
       // Silent: cookie may already be invalid, but logout should still succeed.
     }

@@ -1,0 +1,13 @@
+{
+  "name": "ielts-reverse-proxy",
+  "version": "1.0.0",
+  "description": "Zero-dependency reverse proxy gateway for IELTS Modular Monolith Strangler-Fig migration",
+  "main": "gateway.js",
+  "scripts": {
+    "start": "node gateway.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": ["reverse-proxy", "strangler-fig", "fastapi", "express"],
+  "author": "",
+  "license": "ISC"
+}

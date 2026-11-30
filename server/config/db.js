@@ -3,11 +3,19 @@ const mongoose = require("mongoose");
 const DEFAULT_MONGO_URI = "mongodb://127.0.0.1:27017/english";
 
 const connectDB = async () => {
-  const mongoUri = process.env.MONGO_URI || DEFAULT_MONGO_URI;
+  const isProduction =
+    String(process.env.NODE_ENV || process.env.ENVIRONMENT || "").toLowerCase() === "production";
+  const mongoUri = (process.env.MONGO_URI || "").trim();
+
+  if (isProduction && (!mongoUri || mongoUri === DEFAULT_MONGO_URI)) {
+    throw new Error("FATAL CONFIGURATION ERROR: Explicit non-default MONGO_URI is required in production.");
+  }
+
+  const targetUri = mongoUri || DEFAULT_MONGO_URI;
 
   try {
-    await mongoose.connect(mongoUri);
-    const sanitizedUri = mongoUri.replace(/\/\/[^:]+:[^@]+@/, "//***:***@");
+    await mongoose.connect(targetUri);
+    const sanitizedUri = targetUri.replace(/\/\/[^:]+:[^@]+@/, "//***:***@");
     console.log(`MongoDB connected at ${sanitizedUri}`);
   } catch (error) {
     console.error("MongoDB connection failed", error);

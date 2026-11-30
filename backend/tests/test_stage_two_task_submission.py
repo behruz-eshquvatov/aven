@@ -1,0 +1,240 @@
+import asyncio
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+from bson import ObjectId
+from httpx import AsyncClient
+
+from app.core.security import create_access_token
+from app.infrastructure.database import db_manager
+
+PATH = "/api/v1/students/me/daily-tasks/attempts"
+
+
+def _headers(user: str, role: str = "student", key: str | None = None) -> dict[str, str]:
+    token = create_access_token(user, f"{user}@test.com", role)
+    headers = {"Authorization": f"Bearer {token}"}
+    if key:
+        headers["Idempotency-Key"] = key
+    return headers
+
+
+async def test_daily_submission_uses_server_time_and_allocates_attempt_numbers(
+    async_client: AsyncClient,
+):
+    db = db_manager.get_database()
+    student, unit, future = (ObjectId() for _ in range(3))
+    now = datetime.now(UTC)
+    task_ref = f"reading-{student}"
+    task = {"taskType": "reading", "taskRefId": task_ref}
+    await db["users"].insert_one(
+        {"_id": student, "role": "student", "email": f"{student}@test.com", "createdAt": now}
+    )
+    await db["daily_task_units"].insert_many(
+        [
+            {"_id": unit, "title": "First", "status": "published", "order": 1, "tasks": [task]},
+            {
+                "_id": future,
+                "title": "Future",
+                "status": "published",
+                "order": 2,
+                "tasks": [{**task, "taskRefId": f"future-{student}"}],
+            },
+        ]
+    )
+    try:
+        headers = _headers(str(student))
+        assert (await async_client.post(PATH, headers=headers, json={})).status_code == 400
+        assert (
+            await async_client.post(
+                PATH, headers=_headers(f"teacher-{student}", "teacher"), json=task
+            )
+        ).status_code == 403
+        assert (
+            await async_client.post(
+                PATH,
+                headers=headers,
+                json={**task, "taskRefId": f"future-{student}", "attemptCategory": "daily"},
+            )
+        ).status_code == 403
+        assert (
+            await async_client.post(
+                PATH,
+                headers=headers,
+                json={**task, "taskRefId": "missing", "attemptCategory": "daily"},
+            )
+        ).status_code == 404
+        sent = {
+            **task,
+            "score": {"band": 6.7, "percentage": 80},
+            "submitReason": "page-hide",
+            "submittedAt": "2000-01-01T00:00:00.000Z",
+            "totalTimeSpentSeconds": 300,
+        }
+        first = await async_client.post(PATH, headers=headers, json=sent)
+        assert first.status_code == 201, first.text
+        response = first.json()
+        attempt = response["attempt"]
+        assert response["message"] == "Task attempt saved successfully."
+        assert attempt["attemptCategory"] == "daily"
+        assert attempt["unitId"] == str(unit)
+        assert attempt["score"]["band"] == 6.5
+        assert attempt["isAutoSubmitted"] is True
+        assert datetime.fromisoformat(attempt["submittedAt"]) >= now - timedelta(milliseconds=1)
+        assert (
+            next(item for item in response["units"] if item["unitId"] == str(unit))["status"]
+            == "completed"
+        )
+        replay = await async_client.post(PATH, headers=headers, json=sent)
+        assert replay.json()["attempt"]["id"] == attempt["id"]
+
+        unique = await asyncio.gather(
+            *[
+                async_client.post(
+                    PATH, headers=_headers(str(student), key=f"attempt-{index}"), json=task
+                )
+                for index in range(5)
+            ]
+        )
+        assert all(result.status_code == 201 for result in unique)
+        assert sorted(result.json()["attempt"]["attemptNumber"] for result in unique) == [
+            2,
+            3,
+            4,
+            5,
+            6,
+        ]
+        conflicting = await async_client.post(
+            PATH,
+            headers=_headers(str(student), key="attempt-0"),
+            json={**task, "taskLabel": "changed"},
+        )
+        assert conflicting.status_code == 409
+        saved = await db["student_unit_progress"].find_one(
+            {"studentUserId": str(student), "unitId": str(unit)}
+        )
+        assert saved["attemptsCount"] == 6
+        assert (
+            await db["student_task_attempts"].count_documents({"studentUserId": str(student)}) == 6
+        )
+    finally:
+        await db["daily_task_units"].delete_many({"_id": {"$in": [unit, future]}})
+
+
+async def test_practice_sequence_and_verified_writing_band(async_client: AsyncClient):
+    db = db_manager.get_database()
+    student = f"student-{uuid4().hex}"
+    other = f"student-{uuid4().hex}"
+    first, last, unrelated = (ObjectId() for _ in range(3))
+    report, wrong_report = (ObjectId() for _ in range(2))
+    passages = [f"passage-{uuid4().hex}" for _ in range(2)]
+    blocks = [f"block-{passage}" for passage in passages]
+    start = datetime(1970, 1, 1, tzinfo=UTC)
+    await db["reading_passages"].insert_many(
+        [
+            {
+                "_id": ref,
+                "status": "published",
+                "book": 0,
+                "test": 0,
+                "passageNumber": index,
+                "createdAt": start,
+            }
+            for index, ref in enumerate(passages, 1)
+        ]
+    )
+    await db["reading_blocks"].insert_many(
+        [
+            {
+                "_id": block,
+                "passageId": ref,
+                "status": "published",
+                "questionFamily": "binary_judgement",
+            }
+            for block, ref in zip(blocks, passages, strict=True)
+        ]
+    )
+    await db["writing_task1_items"].insert_many(
+        [
+            {
+                "_id": ref,
+                "status": "published",
+                "visualType": f"kind-{student}",
+                "createdAt": start + timedelta(days=index),
+            }
+            for index, ref in enumerate([first, last, unrelated])
+        ]
+    )
+    await db["writing_task1_analyses"].insert_many(
+        [
+            {
+                "_id": report,
+                "studentUserId": student,
+                "taskRefId": str(first),
+                "status": "completed",
+                "overallBand": 6,
+            },
+            {
+                "_id": wrong_report,
+                "studentUserId": other,
+                "taskRefId": str(first),
+                "status": "completed",
+                "overallBand": 9,
+            },
+        ]
+    )
+    headers = _headers(student)
+    practice = {
+        "taskType": "reading",
+        "attemptCategory": "additional",
+        "sourceType": "reading_question_family",
+        "payload": {"submission": {"practiceKey": "tfng"}},
+    }
+    writing = {
+        "taskType": "writing_task1",
+        "attemptCategory": "additional",
+        "sourceType": "writing_task1_extra",
+        "score": {"band": 9},
+    }
+    try:
+        second_practice = {**practice, "taskRefId": passages[1]}
+        assert (
+            await async_client.post(PATH, headers=headers, json=second_practice)
+        ).status_code == 403
+        unlock = await async_client.post(
+            PATH, headers=headers, json={**practice, "taskRefId": passages[0]}
+        )
+        assert unlock.status_code == 201, unlock.text
+        assert set(unlock.json()) == {"message", "attempt"}
+        assert (
+            await async_client.post(PATH, headers=headers, json=second_practice)
+        ).status_code == 201
+        assert (
+            await async_client.post(
+                PATH, headers=headers, json={**practice, "taskRefId": "missing"}
+            )
+        ).status_code == 404
+
+        first_prompt = {**writing, "taskRefId": str(first)}
+        last_prompt = {**writing, "taskRefId": str(last)}
+        assert (await async_client.post(PATH, headers=headers, json=last_prompt)).status_code == 403
+        unverified = await async_client.post(
+            PATH,
+            headers=headers,
+            json={**first_prompt, "sourceRefs": {"writingTask1AnalysisId": str(wrong_report)}},
+        )
+        assert unverified.status_code == 201, unverified.text
+        assert unverified.json()["attempt"]["score"]["band"] == 0
+        assert (await async_client.post(PATH, headers=headers, json=last_prompt)).status_code == 403
+        verified = await async_client.post(
+            PATH,
+            headers=headers,
+            json={**first_prompt, "sourceRefs": {"writingTask1AnalysisId": str(report)}},
+        )
+        assert verified.status_code == 201, verified.text
+        assert verified.json()["attempt"]["score"]["band"] == 6
+        assert (await async_client.post(PATH, headers=headers, json=last_prompt)).status_code == 201
+    finally:
+        await db["reading_passages"].delete_many({"_id": {"$in": passages}})
+        await db["reading_blocks"].delete_many({"_id": {"$in": blocks}})
+        await db["writing_task1_items"].delete_many({"_id": {"$in": [first, last, unrelated]}})

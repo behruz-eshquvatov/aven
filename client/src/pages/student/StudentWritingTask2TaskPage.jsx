@@ -9,6 +9,9 @@ import WritingAttemptTimerCard from "../../components/student/WritingAttemptTime
 import { apiRequest } from "../../lib/apiClient";
 import ExamPopup from "../../components/student/exam/ExamPopup";
 import ExamLeaveWarningModal from "../../components/student/exam/ExamLeaveWarningModal";
+import ExamPhoneBreachWarningModal from "../../components/student/exam/ExamPhoneBreachWarningModal";
+import ExamProctoringOverlay from "../../components/student/exam/ExamProctoringOverlay";
+import { useExamProctoringWarnings } from "../../components/student/exam/useExamProctoringWarnings";
 import useBodyScrollLock from "../../hooks/useBodyScrollLock";
 import useExamCopyBlocker from "../../hooks/useExamCopyBlocker";
 import useExamLeaveProtection from "../../hooks/useExamLeaveProtection";
@@ -16,6 +19,7 @@ import { SkeletonText } from "../../components/ui/Skeleton";
 import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
 import { enterExamFullscreen, exitExamFullscreen, isExamFullscreen } from "../../utils/fullscreen";
+import { isMobileDevice } from "../../utils/device";
 
 const DEFAULT_DURATION_SECONDS = 40 * 60;
 const FALLBACK_MINIMUM_WORDS = 250;
@@ -179,6 +183,9 @@ function StudentWritingTask2TaskPage() {
   const [shouldProceedAfterResult, setShouldProceedAfterResult] = useState(false);
   const [isCountdownRunning, setIsCountdownRunning] = useState(false);
   const [countdownValue, setCountdownValue] = useState(null);
+  const [phoneBreachCount, setPhoneBreachCount] = useState(0);
+  const [isPhoneBreachModalOpen, setIsPhoneBreachModalOpen] = useState(false);
+  const [phoneBreachReason, setPhoneBreachReason] = useState("");
   const countdownIntervalRef = useRef(null);
 
   const clearCountdownInterval = useCallback(() => {
@@ -612,61 +619,60 @@ function StudentWritingTask2TaskPage() {
     },
   });
 
-  const isExamPhoneLockActive = !isSubmitted;
+  const isMobile = isMobileDevice();
+  const isExamPhoneLockActive = !isSubmitted && !isMobile;
+
+  const handlePhoneBreach = useCallback(
+    (reason) => {
+      if (!isAttemptStarted || isSubmitted) {
+        return;
+      }
+
+      setPhoneBreachCount((prev) => {
+        const nextCount = prev + 1;
+        if (nextCount >= 2) {
+          setIsPhoneBreachModalOpen(false);
+          handleSubmitAttempt("phone-lock-breach");
+          return nextCount;
+        }
+
+        setPhoneBreachReason(reason || "Phone switched or left lock screen.");
+        setIsPhoneBreachModalOpen(true);
+        return nextCount;
+      });
+    },
+    [handleSubmitAttempt, isAttemptStarted, isSubmitted],
+  );
+
+  const handleDismissPhoneBreach = useCallback(() => {
+    setIsPhoneBreachModalOpen(false);
+  }, []);
+
+  const handlePhoneResumed = useCallback(() => {
+    if (isPhoneBreachModalOpen) {
+      setIsPhoneBreachModalOpen(false);
+    }
+  }, [isPhoneBreachModalOpen]);
+
+  const handlePhoneBreachAutoDisqualify = useCallback(() => {
+    setIsPhoneBreachModalOpen(false);
+    handleSubmitAttempt("phone-lock-breach");
+  }, [handleSubmitAttempt]);
+
   useExamPhoneLockMonitor({
     sessionId: examSessionId,
     isActive: isExamPhoneLockActive,
     onPhoneConfirmed: handleUnderstandStart,
-    onBreach: (reason) => {
-      if (isAttemptStarted && !isSubmitted) {
-        handleSubmitAttempt("phone-lock-breach");
-      }
-    },
+    onBreach: handlePhoneBreach,
+    onPhoneResumed: handlePhoneResumed,
   });
 
-  useEffect(() => {
-    if (isSubmitted || !isAttemptStarted) {
-      return undefined;
-    }
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        handleSubmitAttempt("tab-hidden");
-      }
-    };
-
-    const handlePageHide = () => {
-      handleSubmitAttempt("page-hide");
-    };
-
-    const handleWindowBlur = () => {
-      handleSubmitAttempt("browser-blur");
-    };
-
-    const handleFullscreenChange = () => {
-      if (!isExamFullscreen()) {
-        handleSubmitAttempt("fullscreen-exit");
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
-    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
-    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
-    window.addEventListener("blur", handleWindowBlur);
-    window.addEventListener("pagehide", handlePageHide);
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
-      window.removeEventListener("blur", handleWindowBlur);
-      window.removeEventListener("pagehide", handlePageHide);
-    };
-  }, [handleSubmitAttempt, isAttemptStarted, isSubmitted]);
+  const proctoring = useExamProctoringWarnings({
+    isActive: !isSubmitted && isAttemptStarted,
+    isMobile,
+    maxWarnings: 3,
+    onAutoComplete: (_msg, trigger) => handleSubmitAttempt(trigger),
+  });
 
   const handleStayOnExamPage = useCallback(() => {
     setIsRouteLeaveSubmitting(false);
@@ -932,7 +938,7 @@ function StudentWritingTask2TaskPage() {
           onClick={handleStartOverlayClose}
         >
           <div
-            className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7"
+            className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7 max-h-[92vh] overflow-y-auto"
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -951,11 +957,7 @@ function StudentWritingTask2TaskPage() {
               durationLabel="40 min"
               onPhoneConfirmed={handleUnderstandStart}
               externalSocket={true}
-              onBreach={(reason) => {
-                if (isAttemptStarted && !isSubmitted) {
-                  handleSubmitAttempt("phone-lock-breach");
-                }
-              }}
+              onBreach={handlePhoneBreach}
             />
 
             {isCountdownRunning && Number.isFinite(countdownValue) ? (
@@ -976,6 +978,15 @@ function StudentWritingTask2TaskPage() {
         onLeave={handleConfirmLeavePage}
         onStay={handleStayOnExamPage}
       />
+      <ExamPhoneBreachWarningModal
+        isOpen={isPhoneBreachModalOpen}
+        reason={phoneBreachReason}
+        breachCount={phoneBreachCount}
+        maxBreaches={2}
+        onDismiss={handleDismissPhoneBreach}
+        onAutoDisqualify={handlePhoneBreachAutoDisqualify}
+      />
+      <ExamProctoringOverlay {...proctoring} />
     </div>
   );
 }

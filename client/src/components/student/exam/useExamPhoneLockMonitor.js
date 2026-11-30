@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isMobileDevice } from "../../../utils/device";
 
 function getExamPhoneLockWsUrl() {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -10,10 +11,11 @@ function getExamPhoneLockWsUrl() {
   return `${protocol}//${host}${port}/ws/exam-phone-lock`;
 }
 
-export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneConfirmed, onBreach }) {
+export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneConfirmed, onBreach, onPhoneResumed }) {
   const socketRef = useRef(null);
   const onBreachRef = useRef(onBreach);
   const onPhoneConfirmedRef = useRef(onPhoneConfirmed);
+  const onPhoneResumedRef = useRef(onPhoneResumed);
   const reconnectTimeoutRef = useRef(null);
   const [isPhoneConnected, setIsPhoneConnected] = useState(false);
   const [isPhoneConfirmed, setIsPhoneConfirmed] = useState(false);
@@ -27,7 +29,11 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
   }, [onPhoneConfirmed]);
 
   useEffect(() => {
-    if (!sessionId || !isActive) {
+    onPhoneResumedRef.current = onPhoneResumed;
+  }, [onPhoneResumed]);
+
+  useEffect(() => {
+    if (!sessionId || !isActive || isMobileDevice()) {
       if (reconnectTimeoutRef.current) {
         window.clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = null;
@@ -85,6 +91,10 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
           } else if (data.type === "PHONE_BREACH") {
             if (typeof onBreachRef.current === "function") {
               onBreachRef.current(data.reason || "Phone switched or left lock screen.");
+            }
+          } else if (data.type === "PHONE_RESUMED") {
+            if (typeof onPhoneResumedRef.current === "function") {
+              onPhoneResumedRef.current();
             }
           } else if (data.type === "PHONE_DISCONNECTED") {
             setIsPhoneConnected(false);

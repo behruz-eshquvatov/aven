@@ -8,6 +8,7 @@ const cors = require("cors");
 const morgan = require("morgan");
 const cookieParser = require("cookie-parser");
 require("dotenv").config({ path: path.resolve(__dirname, ".env") });
+const { validateJwtSecrets } = require("./config/jwtValidation");
 const connectDB = require("./config/db");
 const apiRoutes = require("./routes");
 
@@ -89,6 +90,9 @@ app.use((error, req, res, next) => {
 
 async function startServer() {
   try {
+    // Fail-closed startup assertion: halts immediately if production secrets are missing or insecure
+    validateJwtSecrets(process.env);
+
     await connectDB();
 
     const server = http.createServer(app);

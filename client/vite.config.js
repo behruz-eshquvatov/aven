@@ -9,7 +9,7 @@ export default defineConfig({
     host: process.env.VITE_HOST || "localhost",
     port: 5173,
     proxy: {
-      "/api": "http://localhost:5000",
+      "/api": process.env.VITE_API_PROXY_TARGET || "http://localhost:8080",
     },
   },
 });

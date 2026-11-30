@@ -6,18 +6,74 @@ services:
     container_name: ielts-server
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     env_file:
-      - ./server/.env
+      - path: ./server/.env
+        required: false
     environment:
       - NODE_ENV=production
+      - ENVIRONMENT=production
       - PORT=5000
+      - MONGO_URI=${STAGING_MONGO_URI:?STAGING_MONGO_URI is required}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/api/v1/system/health"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 15s
+    networks:
+      - app-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ielts-backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      - ENVIRONMENT=production
+      - NODE_ENV=production
+      - PORT=8000
+      - MONGO_URI=${STAGING_MONGO_URI:?STAGING_MONGO_URI is required}
+      - MONGODB_URL=${STAGING_MONGO_URI:?STAGING_MONGO_URI is required}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/system/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - app-network
+
+  proxy:
+    image: node:20-alpine
+    container_name: ielts-proxy
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./proxy:/app
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - NODE_ENV=production
+      - ENVIRONMENT=production
+      - PROXY_PORT=8080
+      - EXPRESS_UPSTREAM_URL=http://server:5000
+      - FASTAPI_UPSTREAM_URL=http://backend:8000
+      - PILOT_WRITING_TARGET=fastapi
+      - STUDENT_RESULTS_TARGET=${STUDENT_RESULTS_TARGET:-fastapi}
+      - PROXY_ADMIN_SECRET=${PROXY_ADMIN_SECRET:?PROXY_ADMIN_SECRET is required}
+    command: ["node", "gateway.js"]
+    depends_on:
+      server:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
     networks:
       - app-network
 
@@ -30,8 +86,8 @@ services:
     ports:
       - "80:80"
     depends_on:
-      server:
-        condition: service_healthy
+      proxy:
+        condition: service_started
     networks:
       - app-network
 

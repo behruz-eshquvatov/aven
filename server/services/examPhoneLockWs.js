@@ -53,6 +53,7 @@ function setupExamPhoneLockWs(server) {
           if (!session) {
             session = {
               pcSocket: null,
+              pcSockets: new Set(),
               phoneSocket: null,
               isLocked: false,
               isConfirmed: false,
@@ -60,10 +61,27 @@ function setupExamPhoneLockWs(server) {
               expiresAt: Date.now() + SESSION_TTL_MS,
             };
             examSessions.set(sessionId, session);
+          } else if (!session.pcSockets) {
+            session.pcSockets = new Set();
+          }
+
+          function sendToPc(payload) {
+            if (!session?.pcSockets) return;
+            const msg = JSON.stringify(payload);
+            for (const s of session.pcSockets) {
+              if (s && s.readyState === s.OPEN) {
+                try {
+                  s.send(msg);
+                } catch (e) {
+                  console.warn("[ws] sendToPc error:", e);
+                }
+              }
+            }
           }
 
           if (role === "pc") {
             session.pcSocket = ws;
+            session.pcSockets.add(ws);
             ws.send(
               JSON.stringify({
                 type: "SYNC_STATUS",
@@ -98,15 +116,11 @@ function setupExamPhoneLockWs(server) {
             session.phoneSocket = ws;
 
             // Notify PC that phone has scanned and opened the page
-            if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
-              session.pcSocket.send(
-                JSON.stringify({
-                  type: "PHONE_SCANNED",
-                  sessionId,
-                  timestamp: Date.now(),
-                })
-              );
-            }
+            sendToPc({
+              type: "PHONE_SCANNED",
+              sessionId,
+              timestamp: Date.now(),
+            });
 
             ws.send(
               JSON.stringify({
@@ -132,15 +146,17 @@ function setupExamPhoneLockWs(server) {
             session.isConfirmed = true;
             session.isLocked = true;
 
-            // Signal PC to begin exam immediately
-            if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
-              session.pcSocket.send(
-                JSON.stringify({
-                  type: "START_EXAM_NOW",
-                  sessionId,
-                  timestamp: Date.now(),
-                })
-              );
+            const msg = JSON.stringify({
+              type: "START_EXAM_NOW",
+              sessionId,
+              timestamp: Date.now(),
+            });
+            if (session.pcSockets) {
+              for (const s of session.pcSockets) {
+                if (s && s.readyState === s.OPEN) s.send(msg);
+              }
+            } else if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
+              session.pcSocket.send(msg);
             }
 
             ws.send(
@@ -153,24 +169,34 @@ function setupExamPhoneLockWs(server) {
         } else if (type === "PHONE_BREACH") {
           // Phone reported focus loss, minimize, tab switch, or split screen
           const session = examSessions.get(sessionId || clientSessionId);
-          if (session?.pcSocket && session.pcSocket.readyState === ws.OPEN) {
-            session.pcSocket.send(
-              JSON.stringify({
-                type: "PHONE_BREACH",
-                reason: data.reason || "Phone screen was minimized or switched away.",
-                timestamp: Date.now(),
-              })
-            );
+          if (session) {
+            const breachMsg = JSON.stringify({
+              type: "PHONE_BREACH",
+              reason: data.reason || "Phone screen was minimized or switched away.",
+              timestamp: Date.now(),
+            });
+            if (session.pcSockets) {
+              for (const s of session.pcSockets) {
+                if (s && s.readyState === s.OPEN) s.send(breachMsg);
+              }
+            } else if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
+              session.pcSocket.send(breachMsg);
+            }
           }
         } else if (type === "PHONE_RESUMED") {
           const session = examSessions.get(sessionId || clientSessionId);
-          if (session?.pcSocket && session.pcSocket.readyState === ws.OPEN) {
-            session.pcSocket.send(
-              JSON.stringify({
-                type: "PHONE_RESUMED",
-                timestamp: Date.now(),
-              })
-            );
+          if (session) {
+            const resumeMsg = JSON.stringify({
+              type: "PHONE_RESUMED",
+              timestamp: Date.now(),
+            });
+            if (session.pcSockets) {
+              for (const s of session.pcSockets) {
+                if (s && s.readyState === s.OPEN) s.send(resumeMsg);
+              }
+            } else if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
+              session.pcSocket.send(resumeMsg);
+            }
           }
         } else if (type === "PING") {
           ws.send(JSON.stringify({ type: "PONG" }));
@@ -189,19 +215,30 @@ function setupExamPhoneLockWs(server) {
             if (!session.isConfirmed) {
               session.isLocked = false;
             }
-            if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
-              session.pcSocket.send(
-                JSON.stringify({
-                  type: "PHONE_DISCONNECTED",
-                  timestamp: Date.now(),
-                })
-              );
+            const discMsg = JSON.stringify({
+              type: "PHONE_DISCONNECTED",
+              timestamp: Date.now(),
+            });
+            if (session.pcSockets) {
+              for (const s of session.pcSockets) {
+                if (s && s.readyState === s.OPEN) s.send(discMsg);
+              }
+            } else if (session.pcSocket && session.pcSocket.readyState === ws.OPEN) {
+              session.pcSocket.send(discMsg);
             }
           } else if (clientRole === "pc") {
-            session.pcSocket = null;
+            if (session.pcSockets) {
+              session.pcSockets.delete(ws);
+            }
+            if (session.pcSocket === ws) {
+              session.pcSocket = session.pcSockets && session.pcSockets.size > 0
+                ? session.pcSockets.values().next().value
+                : null;
+            }
           }
 
-          if (!session.pcSocket && !session.phoneSocket) {
+          const hasPc = Boolean(session.pcSockets ? session.pcSockets.size > 0 : session.pcSocket);
+          if (!hasPc && !session.phoneSocket) {
             examSessions.delete(clientSessionId);
           }
         }

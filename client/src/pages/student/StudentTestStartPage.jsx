@@ -1,4 +1,6 @@
 import ExamResolutionBlocker, { useExamScreenResolutionCheck } from "../../components/student/exam/ExamResolutionBlocker";
+import ExamProctoringOverlay from "../../components/student/exam/ExamProctoringOverlay";
+import { useExamProctoringWarnings } from "../../components/student/exam/useExamProctoringWarnings";
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ShieldBan, X } from "lucide-react";
@@ -8,6 +10,7 @@ import { SkeletonText } from "../../components/ui/Skeleton";
 import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
 import { enterExamFullscreen, exitExamFullscreen, isExamFullscreen } from "../../utils/fullscreen";
+import { isMobileDevice } from "../../utils/device";
 import useBodyScrollLock from "../../hooks/useBodyScrollLock";
 import {
   createWritingTask2Analysis,
@@ -452,49 +455,12 @@ function StudentTestStartPage() {
     }
   }, [blocker]);
 
-  useEffect(() => {
-    if (testId !== "writingTask2-opinion" || isSubmitted || !isAttemptStarted) {
-      return undefined;
-    }
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        handleSubmitAttempt("tab-hidden");
-      }
-    };
-
-    const handleWindowBlur = () => {
-      handleSubmitAttempt("browser-blur");
-    };
-
-    const handlePageHide = () => {
-      handleSubmitAttempt("page-hide");
-    };
-
-    const handleFullscreenChange = () => {
-      if (!isExamFullscreen()) {
-        handleSubmitAttempt("fullscreen-exit");
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
-    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
-    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
-    window.addEventListener("blur", handleWindowBlur);
-    window.addEventListener("pagehide", handlePageHide);
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
-      window.removeEventListener("blur", handleWindowBlur);
-      window.removeEventListener("pagehide", handlePageHide);
-    };
-  }, [handleSubmitAttempt, isAttemptStarted, isSubmitted, testId]);
+  const proctoring = useExamProctoringWarnings({
+    isActive: testId === "writingTask2-opinion" && !isSubmitted && isAttemptStarted,
+    isMobile: isMobileDevice(),
+    maxWarnings: 3,
+    onAutoComplete: (_msg, trigger) => handleSubmitAttempt(trigger),
+  });
 
   useEffect(() => {
     if (testId !== "writingTask2-opinion" || !setId || !isSubmissionHydrated || !isSubmitted || isCheckingEssay) {
@@ -726,6 +692,7 @@ function StudentTestStartPage() {
           This is the live exam environment. Analytics and navigation are limited here.
         </p>
       </header>
+      <ExamProctoringOverlay {...proctoring} />
     </div>
   );
 }

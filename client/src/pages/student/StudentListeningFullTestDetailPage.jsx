@@ -13,10 +13,14 @@ import useExamCopyBlocker from "../../hooks/useExamCopyBlocker";
 import useExamLeaveProtection from "../../hooks/useExamLeaveProtection";
 import useTextHighlighting from "../../hooks/useTextHighlighting";
 import ExamLeaveWarningModal from "../../components/student/exam/ExamLeaveWarningModal";
+import ExamPhoneBreachWarningModal from "../../components/student/exam/ExamPhoneBreachWarningModal";
+import ExamProctoringOverlay from "../../components/student/exam/ExamProctoringOverlay";
+import { useExamProctoringWarnings } from "../../components/student/exam/useExamProctoringWarnings";
 import { TestPageSkeleton } from "../../components/ui/Skeleton";
 import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
 import { enterExamFullscreen, exitExamFullscreen, isExamFullscreen } from "../../utils/fullscreen";
+import { isMobileDevice } from "../../utils/device";
 
 const START_COUNTDOWN_SECONDS = 3;
 const GOOD_SCORE_THRESHOLD_PERCENT = 70;
@@ -969,6 +973,9 @@ function StudentListeningFullTestDetailPage() {
   const [finalResult, setFinalResult] = useState(null);
   const [isRouteLeaveSubmitting, setIsRouteLeaveSubmitting] = useState(false);
   const [shouldProceedAfterResult, setShouldProceedAfterResult] = useState(false);
+  const [phoneBreachCount, setPhoneBreachCount] = useState(0);
+  const [isPhoneBreachModalOpen, setIsPhoneBreachModalOpen] = useState(false);
+  const [phoneBreachReason, setPhoneBreachReason] = useState("");
 
   const audioRef = useRef(null);
   const instructionRef = useRef(null);
@@ -1007,6 +1014,9 @@ function StudentListeningFullTestDetailPage() {
       setCountdownValue(null);
       setHasExamStarted(false);
       setIsAudioPlaying(false);
+      setPhoneBreachCount(0);
+      setIsPhoneBreachModalOpen(false);
+      setPhoneBreachReason("");
 
       submittedBlockIdsRef.current.clear();
       resultByBlockIdRef.current.clear();
@@ -1808,16 +1818,64 @@ function StudentListeningFullTestDetailPage() {
     },
   });
 
-  const isExamPhoneLockActive = !isFinalModalOpen && !isFinalizingRef.current;
+  const isMobile = isMobileDevice();
+  const isExamPhoneLockActive = !isFinalModalOpen && !isFinalizingRef.current && !isMobile;
+
+  const handlePhoneBreach = useCallback(
+    (reason) => {
+      if (!hasExamStarted || isFinalModalOpen || isFinalizingRef.current) {
+        return;
+      }
+
+      setPhoneBreachCount((prev) => {
+        const nextCount = prev + 1;
+        if (nextCount >= 2) {
+          setIsPhoneBreachModalOpen(false);
+          forceCompleteExam("Repeated phone lock breach. Test automatically stopped.", "phone-lock-breach");
+          return nextCount;
+        }
+
+        allowManualPauseRef.current = true;
+        const audioElement = audioRef.current;
+        if (audioElement) {
+          audioElement.pause();
+        }
+        setIsAudioPlaying(false);
+        setPhoneBreachReason(reason || "Phone switched or left lock screen.");
+        setIsPhoneBreachModalOpen(true);
+        return nextCount;
+      });
+    },
+    [forceCompleteExam, hasExamStarted, isFinalModalOpen],
+  );
+
+  const handleDismissPhoneBreach = useCallback(() => {
+    setIsPhoneBreachModalOpen(false);
+    allowManualPauseRef.current = false;
+    const audioElement = audioRef.current;
+    if (audioElement && hasExamStarted && !isFinalModalOpen) {
+      audioElement.play().catch(() => {});
+      setIsAudioPlaying(true);
+    }
+  }, [hasExamStarted, isFinalModalOpen]);
+
+  const handlePhoneResumed = useCallback(() => {
+    if (isPhoneBreachModalOpen) {
+      handleDismissPhoneBreach();
+    }
+  }, [handleDismissPhoneBreach, isPhoneBreachModalOpen]);
+
+  const handlePhoneBreachAutoDisqualify = useCallback(() => {
+    setIsPhoneBreachModalOpen(false);
+    forceCompleteExam("Phone lock breach unresolved. Test automatically stopped.", "phone-lock-breach");
+  }, [forceCompleteExam]);
+
   useExamPhoneLockMonitor({
     sessionId: examSessionId,
     isActive: isExamPhoneLockActive,
     onPhoneConfirmed: handleUnderstandStart,
-    onBreach: (reason) => {
-      if (hasExamStarted && !isFinalModalOpen) {
-        forceCompleteExam(reason || "Phone switched or left lock screen.", "phone-lock-breach");
-      }
-    },
+    onBreach: handlePhoneBreach,
+    onPhoneResumed: handlePhoneResumed,
   });
   const leaveProtection = useExamLeaveProtection({
     isEnabled: isExamSessionActive,
@@ -1892,43 +1950,12 @@ function StudentListeningFullTestDetailPage() {
     isFinalModalOpen,
     isStartModalOpen,
   ]);
-  useEffect(() => {
-    if (!hasExamStarted || isFinalModalOpen) {
-      return undefined;
-    }
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        forceCompleteExam("You switched tab/browser. Test auto-completed.", "tab-hidden");
-      }
-    };
-
-    const handlePageHide = () => {
-      forceCompleteExam("You left or refreshed the page. Test auto-completed.", "page-hide");
-    };
-
-    const handleFullscreenChange = () => {
-      if (!isExamFullscreen()) {
-        forceCompleteExam("You exited full screen (F11). Test auto-completed.", "fullscreen-exit");
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
-    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
-    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
-    window.addEventListener("pagehide", handlePageHide);
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
-      window.removeEventListener("pagehide", handlePageHide);
-    };
-  }, [forceCompleteExam, hasExamStarted, isFinalModalOpen]);
+  const proctoring = useExamProctoringWarnings({
+    isActive: hasExamStarted && !isFinalModalOpen,
+    isMobile,
+    maxWarnings: 3,
+    onAutoComplete: forceCompleteExam,
+  });
 
   useEffect(() => {
     return () => {
@@ -2415,7 +2442,7 @@ function StudentListeningFullTestDetailPage() {
         >
           <Motion.div
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7"
+            className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7 max-h-[92vh] overflow-y-auto"
             initial={{ opacity: 0, scale: 0.96, y: 18 }}
             onClick={(event) => event.stopPropagation()}
             transition={{ duration: 0.34, ease: "easeOut", delay: 0.05 }}
@@ -2436,11 +2463,7 @@ function StudentListeningFullTestDetailPage() {
               durationLabel="4 Parts"
               onPhoneConfirmed={handleUnderstandStart}
               externalSocket={true}
-              onBreach={(reason) => {
-                if (hasExamStarted && !isFinalModalOpen) {
-                  forceCompleteExam(reason || "Phone switched or left lock screen.", "phone-lock-breach");
-                }
-              }}
+              onBreach={handlePhoneBreach}
             />
 
             {isCountdownRunning && Number.isFinite(countdownValue) ? (
@@ -2461,6 +2484,15 @@ function StudentListeningFullTestDetailPage() {
         onLeave={handleConfirmLeavePage}
         onStay={handleStayOnExamPage}
       />
+      <ExamPhoneBreachWarningModal
+        isOpen={isPhoneBreachModalOpen}
+        reason={phoneBreachReason}
+        breachCount={phoneBreachCount}
+        maxBreaches={2}
+        onDismiss={handleDismissPhoneBreach}
+        onAutoDisqualify={handlePhoneBreachAutoDisqualify}
+      />
+      <ExamProctoringOverlay {...proctoring} />
     </div>
   );
 }

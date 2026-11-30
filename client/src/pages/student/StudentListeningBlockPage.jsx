@@ -13,10 +13,14 @@ import useExamCopyBlocker from "../../hooks/useExamCopyBlocker";
 import useExamLeaveProtection from "../../hooks/useExamLeaveProtection";
 import useTextHighlighting from "../../hooks/useTextHighlighting";
 import ExamLeaveWarningModal from "../../components/student/exam/ExamLeaveWarningModal";
+import ExamPhoneBreachWarningModal from "../../components/student/exam/ExamPhoneBreachWarningModal";
+import ExamProctoringOverlay from "../../components/student/exam/ExamProctoringOverlay";
+import { useExamProctoringWarnings } from "../../components/student/exam/useExamProctoringWarnings";
 import { TestPageSkeleton } from "../../components/ui/Skeleton";
 import { useLanguage } from "../../context/LanguageContext";
 import { studentTranslations } from "../../data/studentTranslations";
 import { enterExamFullscreen, exitExamFullscreen, isExamFullscreen } from "../../utils/fullscreen";
+import { isMobileDevice } from "../../utils/device";
 
 const START_COUNTDOWN_SECONDS = 3;
 const AUTO_COMPLETE_KEY_PREFIX = "student:listening:auto-complete:";
@@ -787,8 +791,12 @@ function StudentListeningBlockPage() {
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [isRouteLeaveSubmitting, setIsRouteLeaveSubmitting] = useState(false);
   const [shouldProceedAfterResult, setShouldProceedAfterResult] = useState(false);
+  const [phoneBreachCount, setPhoneBreachCount] = useState(0);
+  const [isPhoneBreachModalOpen, setIsPhoneBreachModalOpen] = useState(false);
+  const [phoneBreachReason, setPhoneBreachReason] = useState("");
 
   const audioRef = useRef(null);
+  const isBreachPausedRef = useRef(false);
   const gapInputRefs = useRef(new Map());
   const countdownIntervalRef = useRef(null);
   const instructionRef = useRef(null);
@@ -1261,16 +1269,66 @@ function StudentListeningBlockPage() {
     },
   });
 
-  const isExamPhoneLockActive = !isResultModalOpen && !isSubmittingAttempt && !isAutoCompleted;
+  const isMobile = isMobileDevice();
+  const isExamPhoneLockActive = !isResultModalOpen && !isSubmittingAttempt && !isAutoCompleted && !isMobile;
+
+  const handlePhoneBreach = useCallback(
+    (reason) => {
+      if (!hasAttemptStarted || isResultModalOpen || isAutoCompleted) {
+        return;
+      }
+
+      setPhoneBreachCount((prev) => {
+        const nextCount = prev + 1;
+        if (nextCount >= 2) {
+          setIsPhoneBreachModalOpen(false);
+          isBreachPausedRef.current = false;
+          autoCompleteAttempt("Repeated phone lock breach. Test automatically stopped.", "phone-lock-breach");
+          return nextCount;
+        }
+
+        isBreachPausedRef.current = true;
+        const audioElement = audioRef.current;
+        if (audioElement) {
+          audioElement.pause();
+        }
+        setIsAudioPlaying(false);
+        setPhoneBreachReason(reason || "Phone switched or left lock screen.");
+        setIsPhoneBreachModalOpen(true);
+        return nextCount;
+      });
+    },
+    [autoCompleteAttempt, hasAttemptStarted, isAutoCompleted, isResultModalOpen],
+  );
+
+  const handleDismissPhoneBreach = useCallback(() => {
+    setIsPhoneBreachModalOpen(false);
+    isBreachPausedRef.current = false;
+    const audioElement = audioRef.current;
+    if (audioElement && hasAttemptStarted && !isAutoCompleted) {
+      audioElement.play().catch(() => {});
+      setIsAudioPlaying(true);
+    }
+  }, [hasAttemptStarted, isAutoCompleted]);
+
+  const handlePhoneResumed = useCallback(() => {
+    if (isPhoneBreachModalOpen) {
+      handleDismissPhoneBreach();
+    }
+  }, [handleDismissPhoneBreach, isPhoneBreachModalOpen]);
+
+  const handlePhoneBreachAutoDisqualify = useCallback(() => {
+    setIsPhoneBreachModalOpen(false);
+    isBreachPausedRef.current = false;
+    autoCompleteAttempt("Phone lock breach unresolved. Test automatically stopped.", "phone-lock-breach");
+  }, [autoCompleteAttempt]);
+
   useExamPhoneLockMonitor({
     sessionId: examSessionId,
     isActive: isExamPhoneLockActive,
     onPhoneConfirmed: handleUnderstandStart,
-    onBreach: (reason) => {
-      if (hasAttemptStarted && !isResultModalOpen) {
-        autoCompleteAttempt(reason || "Phone switched or left lock screen.", "phone-lock-breach");
-      }
-    },
+    onBreach: handlePhoneBreach,
+    onPhoneResumed: handlePhoneResumed,
   });
   const persistBeforeUnloadState = useCallback(() => {
     if (!isExamSessionActive) {
@@ -1347,49 +1405,12 @@ function StudentListeningBlockPage() {
     setIsStartModalOpen(true);
   }, [autoCompleteStorageKey, block, blockId, clearAllHighlights, clearCountdownInterval, error, isLoading, orderedGapIds]);
 
-  useEffect(() => {
-    if (!hasAttemptStarted || isAutoCompleted) {
-      return undefined;
-    }
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        autoCompleteAttempt("You switched tab/browser. This task was auto-completed.", "tab-hidden");
-      }
-    };
-
-    const handlePageHide = () => {
-      autoCompleteAttempt("You refreshed or left the page. This task was auto-completed.", "page-hide");
-    };
-
-    const handleWindowBlur = () => {
-      autoCompleteAttempt("You did not follow the rule. This task was auto-completed.", "window-blur");
-    };
-
-    const handleFullscreenChange = () => {
-      if (!isExamFullscreen()) {
-        autoCompleteAttempt("You exited full screen (F11). This task was auto-completed.", "fullscreen-exit");
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
-    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
-    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
-    window.addEventListener("pagehide", handlePageHide);
-    window.addEventListener("blur", handleWindowBlur);
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
-      window.removeEventListener("pagehide", handlePageHide);
-      window.removeEventListener("blur", handleWindowBlur);
-    };
-  }, [autoCompleteAttempt, hasAttemptStarted, isAutoCompleted]);
+  const proctoring = useExamProctoringWarnings({
+    isActive: hasAttemptStarted && !isAutoCompleted,
+    isMobile,
+    maxWarnings: 3,
+    onAutoComplete: autoCompleteAttempt,
+  });
 
   const handleStartOverlayClose = useCallback(() => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -1401,7 +1422,7 @@ function StudentListeningBlockPage() {
   }, [backLink, navigate]);
 
   const handleAudioPause = useCallback(() => {
-    if (!hasAttemptStarted || isAutoCompleted) {
+    if (!hasAttemptStarted || isAutoCompleted || isBreachPausedRef.current) {
       return;
     }
 
@@ -1502,6 +1523,10 @@ function StudentListeningBlockPage() {
     setIsAutoCompleted(false);
     setAutoCompleteReason("");
     setHasAttemptStarted(false);
+    setPhoneBreachCount(0);
+    setIsPhoneBreachModalOpen(false);
+    setPhoneBreachReason("");
+    isBreachPausedRef.current = false;
     setIsStartModalOpen(true);
     setIsCountdownRunning(false);
     setCountdownValue(null);
@@ -1819,7 +1844,7 @@ function StudentListeningBlockPage() {
         >
           <Motion.div
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7"
+            className="relative w-full max-w-xl border border-slate-200 bg-white p-6 text-center shadow-2xl sm:p-7 max-h-[92vh] overflow-y-auto"
             initial={{ opacity: 0, scale: 0.96, y: 18 }}
             onClick={(event) => event.stopPropagation()}
             transition={{ duration: 0.34, ease: "easeOut", delay: 0.05 }}
@@ -1852,11 +1877,7 @@ function StudentListeningBlockPage() {
               durationLabel="Audio timed"
               onPhoneConfirmed={handleUnderstandStart}
               externalSocket={true}
-              onBreach={(reason) => {
-                if (hasAttemptStarted && !isResultModalOpen) {
-                  autoCompleteAttempt(reason || "Phone switched or left lock screen.", "phone-lock-breach");
-                }
-              }}
+              onBreach={handlePhoneBreach}
             />
 
             {isCountdownRunning && Number.isFinite(countdownValue) ? (
@@ -1878,6 +1899,15 @@ function StudentListeningBlockPage() {
         onLeave={handleConfirmLeavePage}
         onStay={handleStayOnExamPage}
       />
+      <ExamPhoneBreachWarningModal
+        isOpen={isPhoneBreachModalOpen}
+        reason={phoneBreachReason}
+        breachCount={phoneBreachCount}
+        maxBreaches={2}
+        onDismiss={handleDismissPhoneBreach}
+        onAutoDisqualify={handlePhoneBreachAutoDisqualify}
+      />
+      <ExamProctoringOverlay {...proctoring} />
     </div>
   );
 }
