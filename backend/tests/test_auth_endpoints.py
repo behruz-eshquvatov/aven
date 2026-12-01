@@ -217,7 +217,7 @@ async def test_refresh_token_rotation_and_reuse_detection(async_client: AsyncCli
 
 
 @pytest.mark.asyncio
-async def test_logout_and_cookie_clearance(async_client: AsyncClient):
+async def test_logout_clears_cookie_and_allows_login_again(async_client: AsyncClient):
     unique_email = f"logout_{uuid.uuid4().hex[:8]}@example.com"
     password = "LogoutPassword123!"
 
@@ -246,6 +246,15 @@ async def test_logout_and_cookie_clearance(async_client: AsyncClient):
         cookies={"refreshToken": refresh_token},
     )
     assert refresh_res.status_code == 401
+
+    login_res = await async_client.post(
+        "/api/v1/auth/login",
+        json={"email": unique_email, "password": password, "rememberMe": True},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["user"]["email"] == unique_email
+    assert login_res.cookies.get("refreshToken") != refresh_token
+    assert login_res.cookies.get("refreshToken")
 
 
 @pytest.mark.asyncio

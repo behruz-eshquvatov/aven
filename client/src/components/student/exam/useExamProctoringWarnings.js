@@ -20,6 +20,7 @@ export function useExamProctoringWarnings({
 }) {
   const [warningCount, setWarningCount] = useState(0);
   const [isFullscreenRequired, setIsFullscreenRequired] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
   const [ruleWarning, setRuleWarning] = useState(null);
 
   const warningCountRef = useRef(0);
@@ -48,6 +49,7 @@ export function useExamProctoringWarnings({
       wasFullscreenRef.current = false;
       setWarningCount(0);
       setIsFullscreenRequired(false);
+      setFullscreenError(false);
       setRuleWarning(null);
       return;
     }
@@ -175,26 +177,27 @@ export function useExamProctoringWarnings({
   }, [isActive, isMobile, recordStrike]);
 
   const handleContinueFullscreen = useCallback(async () => {
-    setIsFullscreenRequired(false);
+    onUserGestureResumeRef.current?.();
     await enterExamFullscreen();
-    if (isExamFullscreen()) {
+    const entered = isExamFullscreen();
+    setFullscreenError(!entered);
+    if (entered) {
       wasFullscreenRef.current = true;
-    }
-    if (typeof onUserGestureResumeRef.current === "function") {
-      onUserGestureResumeRef.current();
+      setIsFullscreenRequired(false);
     }
   }, []);
 
   const handleDismissRuleWarning = useCallback(async () => {
     setRuleWarning(null);
+    onUserGestureResumeRef.current?.();
     if (!isMobile && !isExamFullscreen()) {
       await enterExamFullscreen();
       if (isExamFullscreen()) {
         wasFullscreenRef.current = true;
+      } else {
+        setFullscreenError(true);
+        setIsFullscreenRequired(true);
       }
-    }
-    if (typeof onUserGestureResumeRef.current === "function") {
-      onUserGestureResumeRef.current();
     }
   }, [isMobile]);
 
@@ -202,6 +205,7 @@ export function useExamProctoringWarnings({
     warningCount,
     maxWarnings,
     isFullscreenRequired,
+    fullscreenError,
     ruleWarning,
     handleContinueFullscreen,
     handleDismissRuleWarning,

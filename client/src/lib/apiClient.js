@@ -26,7 +26,8 @@ async function parseResponseBody(response) {
 }
 
 function toApiError(response, body) {
-  const error = new Error(body?.message || "Request failed.");
+  const message = body?.message || body?.error?.message;
+  const error = new Error(typeof message === "string" && message ? message : "Request failed.");
   error.status = response.status;
   error.body = body;
   error.errors = body?.errors || [];

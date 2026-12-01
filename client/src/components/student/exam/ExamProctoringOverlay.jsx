@@ -7,17 +7,18 @@ import { AlertTriangle } from "lucide-react";
  */
 export default function ExamProctoringOverlay({
   isFullscreenRequired,
+  fullscreenError,
   ruleWarning,
   warningCount,
   maxWarnings = 3,
-  onContinueFullscreen,
-  onDismissRuleWarning,
+  handleContinueFullscreen,
+  handleDismissRuleWarning,
 }) {
   if (isFullscreenRequired) {
     return (
       <button
         type="button"
-        onClick={onContinueFullscreen}
+        onClick={handleContinueFullscreen}
         className="fixed inset-0 z-[120] flex h-full w-full cursor-pointer select-none flex-col items-center justify-center bg-black/90 px-6 text-center text-white backdrop-blur-sm focus:outline-none"
       >
         <span className="max-w-lg text-lg font-medium tracking-wide text-white sm:text-xl">
@@ -32,6 +33,11 @@ export default function ExamProctoringOverlay({
             Click anywhere to enter fullscreen mode and continue
           </span>
         )}
+        {fullscreenError ? (
+          <span role="status" className="mt-3 text-sm text-amber-300">
+            The browser blocked fullscreen. Allow fullscreen or open the exam in a browser tab, then try again.
+          </span>
+        ) : null}
       </button>
     );
   }
@@ -57,7 +63,7 @@ export default function ExamProctoringOverlay({
         </p>
         <button
           type="button"
-          onClick={onDismissRuleWarning}
+          onClick={handleDismissRuleWarning}
           className="mt-5 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
         >
           Click to Continue

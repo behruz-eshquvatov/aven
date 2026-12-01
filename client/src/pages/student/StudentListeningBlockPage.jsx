@@ -1407,17 +1407,21 @@ function StudentListeningBlockPage() {
     setIsStartModalOpen(true);
   }, [autoCompleteStorageKey, block, blockId, clearAllHighlights, clearCountdownInterval, error, isLoading, orderedGapIds]);
 
+  const resumeAudio = () => {
+    const audioElement = audioRef.current;
+    if (audioElement && audioElement.paused && !audioElement.ended && !isBreachPausedRef.current) {
+      audioElement.play().catch(() => {
+        setAudioError("Audio could not start. Click Play audio to retry.");
+      });
+    }
+  };
+
   const proctoring = useExamProctoringWarnings({
     isActive: hasAttemptStarted && !isAutoCompleted,
     isMobile,
     maxWarnings: 3,
     onAutoComplete: autoCompleteAttempt,
-    onUserGestureResume: () => {
-      const audioElement = audioRef.current;
-      if (audioElement && audioElement.paused && !audioElement.ended && !isBreachPausedRef.current) {
-        audioElement.play().then(() => setIsAudioPlaying(true)).catch(() => {});
-      }
-    },
+    onUserGestureResume: resumeAudio,
   });
 
   const handleStartOverlayClose = useCallback(() => {
@@ -1531,6 +1535,7 @@ function StudentListeningBlockPage() {
     setIsAutoCompleted(false);
     setAutoCompleteReason("");
     setHasAttemptStarted(false);
+    phoneBreachCountRef.current = 0;
     setPhoneBreachCount(0);
     setIsPhoneBreachModalOpen(false);
     setPhoneBreachReason("");
@@ -1727,6 +1732,9 @@ function StudentListeningBlockPage() {
           {audioError ? (
             <p className="rounded-none border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600">
               {audioError}
+              <button type="button" onClick={resumeAudio} className="ml-2 font-semibold underline">
+                Play audio
+              </button>
             </p>
           ) : null}
 

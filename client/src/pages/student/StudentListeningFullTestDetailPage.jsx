@@ -967,6 +967,7 @@ function StudentListeningFullTestDetailPage() {
   const [hasExamStarted, setHasExamStarted] = useState(false);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [audioError, setAudioError] = useState("");
+  const phoneBreachCountRef = useRef(0);
   const [submitError, setSubmitError] = useState("");
 
   const [isFinalModalOpen, setIsFinalModalOpen] = useState(false);
@@ -1014,6 +1015,7 @@ function StudentListeningFullTestDetailPage() {
       setCountdownValue(null);
       setHasExamStarted(false);
       setIsAudioPlaying(false);
+      phoneBreachCountRef.current = 0;
       setPhoneBreachCount(0);
       setIsPhoneBreachModalOpen(false);
       setPhoneBreachReason("");
@@ -1821,8 +1823,6 @@ function StudentListeningFullTestDetailPage() {
   const isMobile = isMobileDevice();
   const isExamPhoneLockActive = !isFinalModalOpen && !isFinalizingRef.current && !isMobile;
 
-  const phoneBreachCountRef = useRef(0);
-
   const handlePhoneBreach = useCallback(
     (reason) => {
       if (!hasExamStarted || isFinalModalOpen || isFinalizingRef.current) {
@@ -1952,17 +1952,21 @@ function StudentListeningFullTestDetailPage() {
     isFinalModalOpen,
     isStartModalOpen,
   ]);
+  const resumeAudio = () => {
+    const audioElement = audioRef.current;
+    if (audioElement && audioElement.paused && !audioElement.ended && !allowManualPauseRef.current) {
+      audioElement.play().catch(() => {
+        setAudioError("Audio could not start. Click Play audio to retry.");
+      });
+    }
+  };
+
   const proctoring = useExamProctoringWarnings({
     isActive: hasExamStarted && !isFinalModalOpen,
     isMobile,
     maxWarnings: 3,
     onAutoComplete: forceCompleteExam,
-    onUserGestureResume: () => {
-      const audioElement = audioRef.current;
-      if (audioElement && audioElement.paused && !audioElement.ended) {
-        audioElement.play().then(() => setIsAudioPlaying(true)).catch(() => {});
-      }
-    },
+    onUserGestureResume: resumeAudio,
   });
 
   useEffect(() => {
@@ -2203,7 +2207,12 @@ function StudentListeningFullTestDetailPage() {
         <p className="rounded-none border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600">{submitError}</p>
       ) : null}
       {audioError ? (
-        <p className="rounded-none border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600">{audioError}</p>
+        <p className="rounded-none border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600">
+          {audioError}
+          <button type="button" onClick={resumeAudio} className="ml-2 font-semibold underline">
+            Play audio
+          </button>
+        </p>
       ) : null}
 
       {!isLoadingTest && !isLoadingBlocks && !error && currentBlock ? (

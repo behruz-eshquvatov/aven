@@ -137,7 +137,9 @@ export default function ExamPhoneLockPage() {
       ws.onclose = () => {
         if (!isMounted) return;
         setIsWsConnected(false);
-        setPageState((prev) => (prev === "locked" ? "disconnected" : prev));
+        setPageState((prev) =>
+          prev === "locked" || prev === "breached" ? "disconnected" : prev,
+        );
         scheduleReconnect();
       };
     }
@@ -170,16 +172,16 @@ export default function ExamPhoneLockPage() {
     };
   }, [sessionId]);
 
-  // Monitor visibility, blur, fullscreen and window resize events on the phone once locked
-  useEffect(() => {
-    if (pageState !== "locked" && pageState !== "breached") return;
+  const isMonitoring = pageState === "locked" || pageState === "breached";
 
-    let lastBreachSentAt = 0;
+  useEffect(() => {
+    if (!isMonitoring) return;
+
+    let isAway = false;
 
     const sendBreach = (reason) => {
-      const now = Date.now();
-      if (now - lastBreachSentAt < 1500) return;
-      lastBreachSentAt = now;
+      if (isAway) return;
+      isAway = true;
       setPageState("breached");
       setBreachCount((prev) => prev + 1);
       setLastBreachReason(reason);
@@ -195,18 +197,20 @@ export default function ExamPhoneLockPage() {
       }
     };
 
+    const handleReturn = () => {
+      if (!isAway || document.hidden) return;
+      isAway = false;
+      setPageState("locked");
+      if (socketRef.current?.readyState === WebSocket.OPEN) {
+        socketRef.current.send(JSON.stringify({ type: "PHONE_RESUMED", sessionId }));
+      }
+    };
+
     const handleVisibilityChange = () => {
       if (document.hidden) {
         sendBreach("Screen was minimized or another app was opened.");
       } else {
-        if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-          socketRef.current.send(
-            JSON.stringify({
-              type: "PHONE_RESUMED",
-              sessionId,
-            })
-          );
-        }
+        handleReturn();
       }
     };
 
@@ -216,12 +220,14 @@ export default function ExamPhoneLockPage() {
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleReturn);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleReturn);
     };
-  }, [pageState, sessionId]);
+  }, [isMonitoring, sessionId]);
 
   const enterFullscreen = () => {
     try {

@@ -46,6 +46,13 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
     }
 
     let isMounted = true;
+    let isPhoneAway = false;
+
+    function reportBreach(reason) {
+      if (isPhoneAway) return;
+      isPhoneAway = true;
+      onBreachRef.current?.(reason);
+    }
 
     function connect() {
       if (!isMounted) return;
@@ -89,18 +96,13 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
               onPhoneConfirmedRef.current();
             }
           } else if (data.type === "PHONE_BREACH") {
-            if (typeof onBreachRef.current === "function") {
-              onBreachRef.current(data.reason || "Phone switched or left lock screen.");
-            }
+            reportBreach(data.reason || "Phone switched or left lock screen.");
           } else if (data.type === "PHONE_RESUMED") {
-            if (typeof onPhoneResumedRef.current === "function") {
-              onPhoneResumedRef.current();
-            }
+            isPhoneAway = false;
+            onPhoneResumedRef.current?.();
           } else if (data.type === "PHONE_DISCONNECTED") {
             setIsPhoneConnected(false);
-            if (typeof onBreachRef.current === "function") {
-              onBreachRef.current("Phone connection was lost or closed.");
-            }
+            reportBreach("Phone connection was lost or closed.");
           }
         } catch (err) {
           console.error("ws parse error in monitor", err);

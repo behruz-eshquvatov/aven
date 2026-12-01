@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from bson import ObjectId
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 
 from app.core.security import create_access_token
 from app.infrastructure.database import db_manager
@@ -17,6 +17,52 @@ def _headers(user: str, role: str = "student", key: str | None = None) -> dict[s
     if key:
         headers["Idempotency-Key"] = key
     return headers
+
+
+async def test_daily_tasks_unlock_in_order(async_client: AsyncClient):
+    db = db_manager.get_database()
+    student, unit = ObjectId(), ObjectId()
+    email = f"{student}@test.com"
+    first = {"taskType": "reading", "taskRefId": f"reading-{unit}"}
+    second = {"taskType": "listening", "taskRefId": f"listening-{unit}"}
+    await db["users"].insert_one(
+        {"_id": student, "role": "student", "email": email, "createdAt": datetime.now(UTC)}
+    )
+    await db["daily_task_units"].insert_one(
+        {
+            "_id": unit,
+            "title": "Sequential tasks",
+            "status": "published",
+            "order": 0,
+            "tasks": [first, second],
+        }
+    )
+    headers = _headers(str(student))
+
+    def statuses(response: Response) -> list[str]:
+        current = next(item for item in response.json()["units"] if item["unitId"] == str(unit))
+        return [task["status"] for task in current["tasks"]]
+
+    try:
+        initial = await async_client.get(PATH.removesuffix("/attempts"), headers=headers)
+        assert initial.status_code == 200, initial.text
+        assert statuses(initial) == ["pending", "locked"]
+
+        locked = await async_client.post(PATH, headers=headers, json=second)
+        assert locked.status_code == 403, locked.text
+
+        completed_first = await async_client.post(PATH, headers=headers, json=first)
+        assert completed_first.status_code == 201, completed_first.text
+        assert statuses(completed_first) == ["completed", "pending"]
+
+        completed_second = await async_client.post(PATH, headers=headers, json=second)
+        assert completed_second.status_code == 201, completed_second.text
+        assert statuses(completed_second) == ["completed", "completed"]
+    finally:
+        await db["student_task_attempts"].delete_many({"studentUserId": str(student)})
+        await db["student_unit_progress"].delete_many({"studentUserId": str(student)})
+        await db["daily_task_units"].delete_one({"_id": unit})
+        await db["users"].delete_one({"_id": student})
 
 
 async def test_daily_submission_uses_server_time_and_allocates_attempt_numbers(
