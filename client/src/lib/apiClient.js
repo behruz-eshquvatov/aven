@@ -66,7 +66,7 @@ export async function apiRequest(path, options = {}, retried = false) {
   const finalHeaders = { ...headers };
   const token = getAccessToken();
 
-  if (auth && token) {
+  if ((auth || String(path || "").startsWith("/admin")) && token) {
     finalHeaders.Authorization = `Bearer ${token}`;
   }
 

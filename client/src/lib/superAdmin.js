@@ -29,8 +29,9 @@ export function buildSuperAdminPagePath(password, pathSuffix = "") {
   return `/super-admin/${encodeURIComponent(String(password || ""))}${normalizePathSuffix(pathSuffix)}`;
 }
 
-export function buildSuperAdminApiPath(password, pathSuffix = "") {
-  return `/super-admin/${encodeURIComponent(String(password || ""))}${normalizePathSuffix(pathSuffix)}`;
+export function buildSuperAdminApiPath(_password, pathSuffix = "") {
+  const suffix = normalizePathSuffix(pathSuffix);
+  return suffix ? `/admin${suffix}` : "/admin/status";
 }
 
 export function buildListeningStreamUrl(password, audioId) {
