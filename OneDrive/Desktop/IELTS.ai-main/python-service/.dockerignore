@@ -1,0 +1,6 @@
+models/
+model/
+__pycache__/
+*.pyc
+*.pt
+*.pkl
