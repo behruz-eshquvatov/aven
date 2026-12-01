@@ -1821,30 +1821,32 @@ function StudentListeningFullTestDetailPage() {
   const isMobile = isMobileDevice();
   const isExamPhoneLockActive = !isFinalModalOpen && !isFinalizingRef.current && !isMobile;
 
+  const phoneBreachCountRef = useRef(0);
+
   const handlePhoneBreach = useCallback(
     (reason) => {
       if (!hasExamStarted || isFinalModalOpen || isFinalizingRef.current) {
         return;
       }
 
-      setPhoneBreachCount((prev) => {
-        const nextCount = prev + 1;
-        if (nextCount >= 2) {
-          setIsPhoneBreachModalOpen(false);
-          forceCompleteExam("Repeated phone lock breach. Test automatically stopped.", "phone-lock-breach");
-          return nextCount;
-        }
+      const nextCount = phoneBreachCountRef.current + 1;
+      phoneBreachCountRef.current = nextCount;
+      setPhoneBreachCount(nextCount);
 
-        allowManualPauseRef.current = true;
-        const audioElement = audioRef.current;
-        if (audioElement) {
-          audioElement.pause();
-        }
-        setIsAudioPlaying(false);
-        setPhoneBreachReason(reason || "Phone switched or left lock screen.");
-        setIsPhoneBreachModalOpen(true);
-        return nextCount;
-      });
+      if (nextCount >= 2) {
+        setIsPhoneBreachModalOpen(false);
+        forceCompleteExam("Repeated phone lock breach. Test automatically stopped.", "phone-lock-breach");
+        return;
+      }
+
+      allowManualPauseRef.current = true;
+      const audioElement = audioRef.current;
+      if (audioElement) {
+        audioElement.pause();
+      }
+      setIsAudioPlaying(false);
+      setPhoneBreachReason(reason || "Phone switched or left lock screen.");
+      setIsPhoneBreachModalOpen(true);
     },
     [forceCompleteExam, hasExamStarted, isFinalModalOpen],
   );
@@ -1955,6 +1957,12 @@ function StudentListeningFullTestDetailPage() {
     isMobile,
     maxWarnings: 3,
     onAutoComplete: forceCompleteExam,
+    onUserGestureResume: () => {
+      const audioElement = audioRef.current;
+      if (audioElement && audioElement.paused && !audioElement.ended) {
+        audioElement.play().then(() => setIsAudioPlaying(true)).catch(() => {});
+      }
+    },
   });
 
   useEffect(() => {

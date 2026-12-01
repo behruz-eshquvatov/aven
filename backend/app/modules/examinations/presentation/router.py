@@ -248,6 +248,7 @@ async def list_student_history(
 
 
 @router.get("/audio/{audio_id}")
+@router.head("/audio/{audio_id}")
 async def stream_examination_audio(
     audio_id: str,
     request: Request,

@@ -172,13 +172,14 @@ export default function ExamPhoneLockPage() {
 
   // Monitor visibility, blur, fullscreen and window resize events on the phone once locked
   useEffect(() => {
-    if (pageState !== "locked") return;
+    if (pageState !== "locked" && pageState !== "breached") return;
 
-    let hasBreached = false;
+    let lastBreachSentAt = 0;
 
     const sendBreach = (reason) => {
-      if (hasBreached) return;
-      hasBreached = true;
+      const now = Date.now();
+      if (now - lastBreachSentAt < 1500) return;
+      lastBreachSentAt = now;
       setPageState("breached");
       setBreachCount((prev) => prev + 1);
       setLastBreachReason(reason);

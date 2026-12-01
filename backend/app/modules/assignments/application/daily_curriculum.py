@@ -390,10 +390,25 @@ class GetDailyCurriculum:
             )
             previous_completed = previous_completed and status == "completed"
             calendar_date = anchor + timedelta(days=index - 1)
-            tasks = [
-                _task_view(key, titles[key[0]].get(key[1], ""), position, status, key in history)
-                for position, key in enumerate(unit.keys, 1)
-            ]
+            tasks = []
+            previous_task_completed = True
+            for position, key in enumerate(unit.keys, 1):
+                task_done = key in history
+                task_status: UnitStatus = (
+                    "locked"
+                    if status == "locked" or (not task_done and not previous_task_completed)
+                    else status
+                )
+                tasks.append(
+                    _task_view(
+                        key,
+                        titles[key[0]].get(key[1], ""),
+                        position,
+                        task_status,
+                        task_done,
+                    )
+                )
+                previous_task_completed = previous_task_completed and task_done
             lock_hint = ""
             if status == "locked":
                 lock_hint = (

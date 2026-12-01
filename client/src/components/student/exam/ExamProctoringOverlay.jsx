@@ -15,25 +15,24 @@ export default function ExamProctoringOverlay({
 }) {
   if (isFullscreenRequired) {
     return (
-      <div
-        role="button"
-        tabIndex={0}
+      <button
+        type="button"
         onClick={onContinueFullscreen}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onContinueFullscreen();
-          }
-        }}
-        className="fixed inset-0 z-[120] flex cursor-pointer select-none flex-col items-center justify-center bg-black/90 px-6 text-center text-white backdrop-blur-sm"
+        className="fixed inset-0 z-[120] flex h-full w-full cursor-pointer select-none flex-col items-center justify-center bg-black/90 px-6 text-center text-white backdrop-blur-sm focus:outline-none"
       >
-        <p className="max-w-lg text-lg font-medium tracking-wide text-white sm:text-xl">
+        <span className="max-w-lg text-lg font-medium tracking-wide text-white sm:text-xl">
           This assessment requires fullscreen. Click to continue.
-        </p>
-        <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-amber-400">
-          Warning {warningCount} of {maxWarnings} — continuing to break rules will auto-submit your test
-        </p>
-      </div>
+        </span>
+        {warningCount > 0 ? (
+          <span className="mt-3 text-xs font-semibold uppercase tracking-widest text-amber-400">
+            Warning {warningCount} of {maxWarnings} — continuing to break rules will auto-submit your test
+          </span>
+        ) : (
+          <span className="mt-3 text-xs font-medium tracking-wide text-slate-300">
+            Click anywhere to enter fullscreen mode and continue
+          </span>
+        )}
+      </button>
     );
   }
 

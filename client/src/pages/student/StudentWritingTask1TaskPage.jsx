@@ -615,24 +615,26 @@ function StudentWritingTask1TaskPage() {
   const isMobile = isMobileDevice();
   const isExamPhoneLockActive = !isSubmitted && !isMobile;
 
+  const phoneBreachCountRef = useRef(0);
+
   const handlePhoneBreach = useCallback(
     (reason) => {
       if (!isAttemptStarted || isSubmitted) {
         return;
       }
 
-      setPhoneBreachCount((prev) => {
-        const nextCount = prev + 1;
-        if (nextCount >= 2) {
-          setIsPhoneBreachModalOpen(false);
-          handleSubmitAttempt("phone-lock-breach");
-          return nextCount;
-        }
+      const nextCount = phoneBreachCountRef.current + 1;
+      phoneBreachCountRef.current = nextCount;
+      setPhoneBreachCount(nextCount);
 
-        setPhoneBreachReason(reason || "Phone switched or left lock screen.");
-        setIsPhoneBreachModalOpen(true);
-        return nextCount;
-      });
+      if (nextCount >= 2) {
+        setIsPhoneBreachModalOpen(false);
+        handleSubmitAttempt("phone-lock-breach");
+        return;
+      }
+
+      setPhoneBreachReason(reason || "Phone switched or left lock screen.");
+      setIsPhoneBreachModalOpen(true);
     },
     [handleSubmitAttempt, isAttemptStarted, isSubmitted],
   );

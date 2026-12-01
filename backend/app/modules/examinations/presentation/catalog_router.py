@@ -245,6 +245,7 @@ async def list_listening_practice_blocks(
 
 
 @legacy_listening_blocks_router.get("/{block_id}/audio")
+@legacy_listening_blocks_router.head("/{block_id}/audio")
 async def legacy_stream_listening_block_audio(
     block_id: str,
     request: Request,

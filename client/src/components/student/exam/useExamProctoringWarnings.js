@@ -4,14 +4,19 @@ import { enterExamFullscreen, isExamFullscreen } from "../../../utils/fullscreen
 const VIOLATION_COOLDOWN_MS = 600;
 
 /**
- * Shared proctoring hook that issues warnings on fullscreen exit, tab switch,
- * or window blur and only auto-completes the exam after `maxWarnings` strikes.
+ * Shared proctoring hook that:
+ * 1. Prompts with a non-punitive fullscreen overlay on start if the browser
+ *    blocked non-gesture fullscreen (e.g. after WebSocket phone pairing), so
+ *    the student's click enters F11 fullscreen and unlocks audio playback.
+ * 2. Issues warnings on fullscreen exit, tab switch, or window blur and only
+ *    auto-completes the exam after `maxWarnings` strikes.
  */
 export function useExamProctoringWarnings({
   isActive,
   isMobile = false,
   maxWarnings = 3,
   onAutoComplete,
+  onUserGestureResume,
 }) {
   const [warningCount, setWarningCount] = useState(0);
   const [isFullscreenRequired, setIsFullscreenRequired] = useState(false);
@@ -20,11 +25,17 @@ export function useExamProctoringWarnings({
   const warningCountRef = useRef(0);
   const lastViolationAtRef = useRef(0);
   const isFullscreenRequiredRef = useRef(false);
+  const wasFullscreenRef = useRef(false);
   const onAutoCompleteRef = useRef(onAutoComplete);
+  const onUserGestureResumeRef = useRef(onUserGestureResume);
 
   useEffect(() => {
     onAutoCompleteRef.current = onAutoComplete;
   }, [onAutoComplete]);
+
+  useEffect(() => {
+    onUserGestureResumeRef.current = onUserGestureResume;
+  }, [onUserGestureResume]);
 
   useEffect(() => {
     isFullscreenRequiredRef.current = isFullscreenRequired;
@@ -34,11 +45,22 @@ export function useExamProctoringWarnings({
     if (!isActive) {
       warningCountRef.current = 0;
       lastViolationAtRef.current = 0;
+      wasFullscreenRef.current = false;
       setWarningCount(0);
       setIsFullscreenRequired(false);
       setRuleWarning(null);
+      return;
     }
-  }, [isActive]);
+
+    if (!isMobile) {
+      if (isExamFullscreen()) {
+        wasFullscreenRef.current = true;
+      } else {
+        // Ask for a real user click to enter F11 fullscreen (0 strikes).
+        setIsFullscreenRequired(true);
+      }
+    }
+  }, [isActive, isMobile]);
 
   const recordStrike = useCallback(
     (autoSubmitMessage, reasonCode) => {
@@ -102,12 +124,18 @@ export function useExamProctoringWarnings({
     };
 
     const handleFullscreenChange = () => {
-      if (isMobile || isExamFullscreen()) {
-        if (isExamFullscreen()) {
-          setIsFullscreenRequired(false);
-        }
+      if (isMobile) {
         return;
       }
+      if (isExamFullscreen()) {
+        wasFullscreenRef.current = true;
+        setIsFullscreenRequired(false);
+        return;
+      }
+      if (!wasFullscreenRef.current) {
+        return;
+      }
+      wasFullscreenRef.current = false;
       const res = recordStrike(
         "Repeated fullscreen exits detected. This task was auto-submitted.",
         "fullscreen-exit",
@@ -147,16 +175,26 @@ export function useExamProctoringWarnings({
   }, [isActive, isMobile, recordStrike]);
 
   const handleContinueFullscreen = useCallback(async () => {
+    setIsFullscreenRequired(false);
     await enterExamFullscreen();
-    if (isMobile || isExamFullscreen()) {
-      setIsFullscreenRequired(false);
+    if (isExamFullscreen()) {
+      wasFullscreenRef.current = true;
     }
-  }, [isMobile]);
+    if (typeof onUserGestureResumeRef.current === "function") {
+      onUserGestureResumeRef.current();
+    }
+  }, []);
 
   const handleDismissRuleWarning = useCallback(async () => {
     setRuleWarning(null);
     if (!isMobile && !isExamFullscreen()) {
       await enterExamFullscreen();
+      if (isExamFullscreen()) {
+        wasFullscreenRef.current = true;
+      }
+    }
+    if (typeof onUserGestureResumeRef.current === "function") {
+      onUserGestureResumeRef.current();
     }
   }, [isMobile]);
 

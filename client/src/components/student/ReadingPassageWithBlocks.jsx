@@ -1849,24 +1849,26 @@ function ReadingPassageWithBlocks({
   const isMobile = isMobileDevice();
   const isExamPhoneLockActive = !isResultModalOpen && !isSubmittingAttempt && !isMobile;
 
+  const phoneBreachCountRef = useRef(0);
+
   const handlePhoneBreach = useCallback(
     (reason) => {
       if (!hasAttemptStarted || isResultModalOpen) {
         return;
       }
 
-      setPhoneBreachCount((prev) => {
-        const nextCount = prev + 1;
-        if (nextCount >= 2) {
-          setIsPhoneBreachModalOpen(false);
-          autoCompleteAttempt("Repeated phone lock breach. Test automatically stopped.", "phone-lock-breach");
-          return nextCount;
-        }
+      const nextCount = phoneBreachCountRef.current + 1;
+      phoneBreachCountRef.current = nextCount;
+      setPhoneBreachCount(nextCount);
 
-        setPhoneBreachReason(reason || "Phone switched or left lock screen.");
-        setIsPhoneBreachModalOpen(true);
-        return nextCount;
-      });
+      if (nextCount >= 2) {
+        setIsPhoneBreachModalOpen(false);
+        autoCompleteAttempt("Repeated phone lock breach. Test automatically stopped.", "phone-lock-breach");
+        return;
+      }
+
+      setPhoneBreachReason(reason || "Phone switched or left lock screen.");
+      setIsPhoneBreachModalOpen(true);
     },
     [autoCompleteAttempt, hasAttemptStarted, isResultModalOpen],
   );
