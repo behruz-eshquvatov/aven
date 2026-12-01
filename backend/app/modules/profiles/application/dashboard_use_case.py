@@ -6,7 +6,12 @@ from pymongo.asynchronous.database import AsyncDatabase
 from app.modules.assignments.public import AssignmentService, IAssignmentService
 from app.modules.classrooms.public import ClassroomService, IClassroomService
 from app.modules.enrollment.public import EnrollmentService, IEnrollmentService
-from app.modules.examinations.public import ExaminationService, IExaminationService
+from app.modules.examinations.public import (
+    ExaminationCatalogService,
+    ExaminationService,
+    IExaminationService,
+)
+from app.modules.writing.public import WritingCatalogService
 from app.modules.identity.public import IdentityService, IIdentityService
 from app.modules.profiles.application.dashboard_dtos import (
     ActiveClassroomDTO,
@@ -188,9 +193,29 @@ class GetStudentDashboardUseCase:
                 )
             )
 
-        # 5. Build Daily Tasks Units
+        # 5. Build Daily Tasks Units from published 30-day curriculum (with classroom assignment fallback)
         daily_units: list[DailyTasksUnitDTO] = []
-        if today_tasks:
+        student_user = await self.identity_service.get_user_by_id(student_id)
+        try:
+            curriculum = await AssignmentService.list_daily_curriculum(
+                self.db,
+                student_id=student_id,
+                email=student_user.email if student_user else student_email,
+                created_at=student_user.created_at if student_user else None,
+                status_filter=None,
+                examinations=ExaminationCatalogService(self.db),
+                writing=WritingCatalogService(self.db),
+            )
+            for idx, unit in enumerate(curriculum.units, start=1):
+                unit_dict = unit.model_dump(by_alias=True) if hasattr(unit, "model_dump") else dict(unit)
+                unit_dict.setdefault("unitNumber", unit_dict.get("dayNumber") or unit_dict.get("order") or idx)
+                unit_dict.setdefault("title", unit_dict.get("unitTitle") or "")
+                unit_dict.setdefault("completed", False)
+                daily_units.append(DailyTasksUnitDTO.model_validate(unit_dict))
+        except Exception:
+            daily_units = []
+
+        if not daily_units and today_tasks:
             daily_units.append(
                 DailyTasksUnitDTO(
                     unitId="unit_assignments",

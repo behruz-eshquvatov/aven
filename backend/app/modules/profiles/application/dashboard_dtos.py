@@ -45,7 +45,7 @@ class RecentAttemptsWrapperDTO(BaseModel):
 
 
 class DailyTasksUnitDTO(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="allow")
 
     unit_id: str = Field(..., alias="unitId")
     unit_number: int = Field(1, alias="unitNumber")
