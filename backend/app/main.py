@@ -63,6 +63,7 @@ from app.modules.writing.presentation.admin_router import (
     router as admin_writing_router,
 )
 from app.modules.writing.presentation.router import (
+    get_eval_provider,
     init_writing_module,
 )
 from app.modules.writing.presentation.admin_router import (
@@ -86,7 +87,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await init_writing_module(db_manager.get_database())
 
     # Start background Writing evaluation worker service
-    writing_worker = WritingEvaluationWorkerService(db_manager.get_database())
+    writing_worker = WritingEvaluationWorkerService(
+        db_manager.get_database(), eval_provider=get_eval_provider()
+    )
     await writing_worker.start()
 
     # Connect to Redis

@@ -99,7 +99,9 @@ class EssayScorer:
         if self.info["model_name"] != "roberta-base":
             raise RuntimeError(f"This service only knows 'roberta-base', but the model was trained from {self.info['model_name']}.")
         self.model = FusionRegressor(roberta_base_config(), len(FEATURE_NAMES), use_features=self.info["use_features"])
-        state = torch.load(os.path.join(model_dir, "best_model.pt"), map_location="cpu")
+        state = torch.load(
+            os.path.join(model_dir, "best_model.pt"), map_location="cpu", weights_only=True
+        )
         missing, unexpected = self.model.load_state_dict(state, strict=False)
         # "position_ids" is a buffer that some library versions save and others do not: harmless
         missing = [k for k in missing if not k.endswith("position_ids")]

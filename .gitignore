@@ -2,3 +2,5 @@
 *.env
 server/.env
 client/.env
+python-service/model/
+python-service/models/

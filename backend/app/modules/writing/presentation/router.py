@@ -42,6 +42,7 @@ from app.modules.writing.infrastructure.catalog_repository import (
 from app.modules.writing.infrastructure.evaluators.mock_evaluator import (
     MockWritingEvaluator,
 )
+from app.modules.writing.infrastructure.evaluators.task2_scorer import Task2Scorer
 from app.modules.writing.infrastructure.job_dispatcher import (
     ImmediateEvaluationJobDispatcher,
 )
@@ -74,7 +75,11 @@ def get_eval_provider() -> IAIEvaluationProvider:
             raise RuntimeError(
                 "MockWritingEvaluator is prohibited in production without ALLOW_MOCK_EVALUATION=true."
             )
-        return MockWritingEvaluator()
+        provider = MockWritingEvaluator()
+        scorer_url = settings.WRITING_TASK2_SCORER_URL.strip()
+        if scorer_url:
+            return Task2Scorer(scorer_url, provider)
+        return provider
     raise ValueError(
         f"Unsupported or unconfigured WRITING_EVALUATOR_PROVIDER: '{settings.WRITING_EVALUATOR_PROVIDER}'. "
         f"Must be explicitly implemented before enabling in {settings.ENVIRONMENT}."

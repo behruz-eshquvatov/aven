@@ -51,6 +51,7 @@ class Settings(BaseSettings):
 
     # Writing Evaluation Service Configuration
     WRITING_EVALUATOR_PROVIDER: str = Field(default="mock")
+    WRITING_TASK2_SCORER_URL: str = Field(default="")
     ALLOW_MOCK_EVALUATION: bool = Field(default=False)
     WRITING_JOB_LOCK_TIMEOUT_SECONDS: int = Field(default=300)
     WRITING_JOB_MAX_ATTEMPTS: int = Field(default=3)
