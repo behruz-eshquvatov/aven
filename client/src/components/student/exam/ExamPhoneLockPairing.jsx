@@ -1,3 +1,4 @@
+import { getExamPhoneLockWsUrl } from "../../../utils/examPhoneLock";
 import { useState, useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { HelpCircle, ChevronDown, Check, ThumbsUp, ThumbsDown, QrCode, AlertTriangle, ShieldAlert, Maximize2, Clock, Smartphone, FileText } from "lucide-react";
@@ -77,21 +78,11 @@ export default function ExamPhoneLockPairing({
     let isMounted = true;
     let reconnectTimeout = null;
 
-    function getWsUrl() {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const host = window.location.hostname;
-      if (window.location.port === "5173") {
-        return `${protocol}//${host}:5000/ws/exam-phone-lock`;
-      }
-      const port = window.location.port ? `:${window.location.port}` : "";
-      return `${protocol}//${host}${port}/ws/exam-phone-lock`;
-    }
-
     function connect() {
       if (!isMounted) return;
       let ws;
       try {
-        ws = new WebSocket(getWsUrl());
+        ws = new WebSocket(getExamPhoneLockWsUrl());
       } catch (err) {
         console.warn("[pairing] ws error:", err);
         scheduleReconnect();

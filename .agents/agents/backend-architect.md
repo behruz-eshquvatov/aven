@@ -28,4 +28,4 @@ You are the lead backend architect for the IELTS educational platform.
 - Do not introduce microservices.
 - Prefer explicit, maintainable boundaries over complex abstractions.
 - Challenge unnecessary abstractions and over-engineering.
-- Document all architectural decisions in `docs/architecture/`.
+- Document architectural decisions in `PROJECT_DOCUMENTATION.md`.

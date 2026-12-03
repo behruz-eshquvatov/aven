@@ -13,7 +13,9 @@ RUN npm run build
 FROM nginx:alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+ENV AVEN_API_UPSTREAM=https://aven-server-production.up.railway.app
+ENV NGINX_ENVSUBST_FILTER=^AVEN_API_UPSTREAM$
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 80
 

@@ -2,7 +2,7 @@
 
 > **Last Updated:** November 2026  
 > **Status:** Active Development & Operational MVP  
-> **Stack:** React 19, Vite, Tailwind CSS, Node.js, Express.js, MongoDB (Mongoose), WebSockets, OpenRouter AI
+> **Stack:** React 19, Vite, Tailwind CSS, Python, FastAPI, MongoDB (PyMongo), WebSockets, OpenRouter AI
 
 ---
 
@@ -54,8 +54,8 @@ flowchart TB
         Nginx["Nginx (Client Static Host & Proxy)"]
     end
 
-    subgraph ServerLayer ["Backend Layer (Node.js + Express)"]
-        ExpressApp["Express REST API (/api/v1)"]
+    subgraph ServerLayer ["Backend Layer (Python + FastAPI)"]
+        FastAPIApp["FastAPI REST API (/api/v1)"]
         AuthMiddleware["JWT Auth & Role Authorization"]
         WSGateway["WebSocket Gateway (/ws/exam-phone-lock)"]
         subgraph Services ["Core Services"]
@@ -72,10 +72,10 @@ flowchart TB
     end
 
     ClientLayer <--> Nginx
-    Nginx <--> ExpressApp
+    Nginx <--> FastAPIApp
     WSClient <--> WSGateway
-    ExpressApp --> AuthMiddleware
-    ExpressApp --> Services
+    FastAPIApp --> AuthMiddleware
+    FastAPIApp --> Services
     Services --> MongoDB
     AIVal --> OpenRouterAPI
 ```
@@ -85,7 +85,7 @@ flowchart TB
 | Layer | Technologies Used | Key Libraries & Tools |
 | :--- | :--- | :--- |
 | **Frontend** | React 19, Vite, Tailwind CSS | `react-router-dom`, `lucide-react`, `recharts`, `qrcode.react`, `canvas-confetti`, `clsx`, `tailwind-merge` |
-| **Backend** | Node.js, Express.js | `mongoose`, `jsonwebtoken`, `bcrypt`, `cors`, `cookie-parser`, `morgan`, `ws` (WebSockets), `dotenv` |
+| **Backend** | Python, FastAPI | PyMongo, Pydantic, Uvicorn, WebSockets |
 | **Database** | MongoDB (v6/v7) | Mongoose schemas with indexed querying, aggregate analytics, embedded subdocuments |
 | **AI Integration** | OpenRouter AI Gateway | Models: `openai/gpt-4.1-mini` for Writing Task 1 & 2 evaluation; OCR/Multimodal for SuperAdmin content ingestion |
 | **Infrastructure** | Docker, Nginx | Multi-stage Docker builds, `docker-compose.yml`, health checks, PWA Service Worker |
@@ -126,39 +126,12 @@ english/
 │   ├── package.json
 │   └── vite.config.js
 │
-├── server/                     # Backend API & WebSocket Server
-│   ├── config/
-│   │   └── db.js               # MongoDB connection logic with DNS fallback
-│   ├── controllers/            # Route request handlers
-│   │   ├── authController.js   # JWT sign-in, sign-up, OTP verification, password reset
-│   │   ├── studentController.js# Dashboard, daily tasks, heatmap, analytics
-│   │   ├── teacherClassController.js        # Class CRUD, student invitations, messaging
-│   │   ├── teacherStudentDirectoryController.js # Teacher student audits & phone exemptions
-│   │   ├── readingController.js             # Reading tests, passage retrieval, grading
-│   │   ├── listeningTestController.js       # Listening full tests & part handling
-│   │   ├── listeningBlockController.js      # Listening question blocks & audio streaming
-│   │   ├── writingTask1Controller.js        # Visual prompt retrieval & storage
-│   │   ├── writingTask1AnalysisController.js# Task 1 AI grading integration
-│   │   ├── writingTask2Controller.js        # Task 2 prompt management
-│   │   ├── writingTask2AnalysisController.js# Task 2 AI grading integration
-│   │   ├── superAdminController.js          # Ingestion, OCR parsing, audio uploads
-│   │   └── organizationController.js        # School / multi-tenant management
-│   ├── middleware/
-│   │   └── authMiddleware.js   # JWT authentication, role authorization, ownership checks
-│   ├── models/                 # Mongoose schema definitions (25 models)
-│   ├── routes/                 # Express route definitions
-│   ├── services/               # Core business logic
-│   │   ├── writingAiEvaluationService.js    # OpenRouter IELTS grading engine
-│   │   ├── examPhoneLockWs.js               # WebSocket server for mobile pairing & lock
-│   │   ├── riskAnalysisService.js           # Anti-cheat signal detection & scoring
-│   │   ├── studentAnalyticsService.js       # Performance aggregation & heatmap crunching
-│   │   └── teacherClassHomeworkService.js   # Class homework tracking & progress metrics
-│   ├── utils/                  # Audio streaming, auth tokens, study heatmap normalization
-│   ├── server.js               # HTTP + WebSocket server initialization
-│   └── package.json
-│
-├── cleaner.py                  # Python ETL pipeline for IELTS Writing datasets
-├── clean_wt2.json / .csv       # Processed dataset of Writing Task 2 essays & criteria
+├── backend/                    # FastAPI and WebSocket server
+│   ├── app/main.py             # Application entry point
+│   ├── app/core/               # Configuration and authentication
+│   ├── app/modules/            # Domain modules and HTTP routes
+│   └── tests/                  # Backend tests
+├── python-service/             # Writing Task 2 model inference
 ├── docker-compose.yml          # Containerized orchestration for Client & Server
 └── project-proposal.md         # Original foundational design specification
 ```

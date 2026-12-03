@@ -1,6 +1,9 @@
 .env
 *.env
-server/.env
 client/.env
 python-service/model/
 python-service/models/
+
+node_modules/
+__pycache__/
+*.pyc

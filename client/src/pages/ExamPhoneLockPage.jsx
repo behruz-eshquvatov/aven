@@ -1,3 +1,4 @@
+import { getExamPhoneLockWsUrl } from "../utils/examPhoneLock";
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
@@ -9,16 +10,6 @@ import {
   Clock,
   RotateCcw,
 } from "lucide-react";
-
-function getExamPhoneLockWsUrl() {
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const host = window.location.hostname;
-  if (window.location.port === "5173") {
-    return `${protocol}//${host}:5000/ws/exam-phone-lock`;
-  }
-  const port = window.location.port ? `:${window.location.port}` : "";
-  return `${protocol}//${host}${port}/ws/exam-phone-lock`;
-}
 
 export default function ExamPhoneLockPage() {
   const { sessionId: paramSessionId } = useParams();

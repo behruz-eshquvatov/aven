@@ -27,62 +27,46 @@ your-ielts-project/
 │   ├── skills/                 # Shared domain skills (FastAPI, Modular Monolith, MongoDB, etc.)
 │   ├── agents/                 # Specialized agent personas (Architects, Security, Testing)
 │   └── mcp_config.json         # MCP server tooling configuration
-├── docs/
-│   └── architecture/           # Architecture diagrams, specifications, and contracts
-├── client/                     # Active React 19 + Vite frontend application
-├── server/                     # Active Node.js + Express + WebSocket backend API
-├── backend/                    # Backend directory specification
-├── frontend/                   # Frontend directory specification
-├── docker-compose.yml          # Container orchestration for Client & Server
-├── PROJECT_DOCUMENTATION.md    # Comprehensive system & route documentation
-└── cleaner.py                  # IELTS dataset cleaning & formatting utility
+├── client/                     # React frontend
+├── backend/                    # FastAPI backend and WebSocket server
+├── python-service/             # Writing Task 2 scoring service
+├── docker-compose.yml          # Frontend and backend containers
+└── PROJECT_DOCUMENTATION.md    # System and route documentation
 ```
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Environment Configuration
-Ensure `.env` files exist in both `client/` and `server/`:
+### 1. Environment configuration
 
-In `server/.env`:
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/english
-CLIENT_ORIGIN=http://localhost:5173
-JWT_SECRET=your_jwt_secret_here
-OPENROUTER_API_KEY_V2=your_openrouter_api_key
-OPENROUTER_MODEL=openai/gpt-4.1-mini
-```
-
-In `client/.env`:
-```env
-VITE_API_URL=http://localhost:5000/api/v1
-VITE_WS_URL=ws://localhost:5000/ws/exam-phone-lock
-```
+Copy `backend/.env.example` to `backend/.env` and set your MongoDB connection and JWT secrets.
 
 ### 2. Run with Docker Compose
+
+Set `STAGING_MONGO_URI` in the project root `.env` to a database the backend container can reach. Set `ALLOW_MOCK_EVALUATION=true` in `backend/.env` for a local demo. Docker Compose runs the backend in production mode and requires distinct JWT secrets at least 32 bytes long.
+
 ```bash
 docker compose up --build
 ```
 
-### 3. Or Run Locally
+### 3. Run locally without containers
 
-**Backend:**
+Start the backend from the `backend/` directory:
+
 ```bash
-cd server
-npm install
+pip install -e .
+python -m uvicorn app.main:app --port 8000
+```
+
+Start the frontend from the `client/` directory:
+
+```bash
+npm ci
 npm run dev
 ```
 
-**Frontend:**
-```bash
-cd client
-npm install
-npm run dev
-```
-
-The frontend will run at `http://localhost:5173` and the backend at `http://localhost:5000`.
+Open `http://localhost:5173`. Vite forwards API and WebSocket traffic to FastAPI on port 8000.
 
 ---
 
