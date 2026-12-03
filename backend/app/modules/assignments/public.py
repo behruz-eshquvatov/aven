@@ -6,6 +6,12 @@ from typing import Any
 
 from pymongo.asynchronous.database import AsyncDatabase
 
+from app.modules.assignments.application.additional_progression import (
+    get_additional_statuses,
+)
+from app.modules.assignments.application.additional_progression import (
+    resolve_practice_key as resolve_practice_key,
+)
 from app.modules.assignments.application.daily_curriculum import (
     DailyCurriculumResponse as DailyCurriculumResponse,
 )
@@ -168,6 +174,34 @@ class AssignmentService(IAssignmentService):
         attempts = PyMongoStudentTaskAttemptRepository(db)
         return TeacherTaskAttemptHistory(
             attempts, ResultsCenter(attempts, examinations, writing), writing_analysis
+        )
+
+    @staticmethod
+    async def get_practice_statuses(
+        db: AsyncDatabase,
+        student_id: str,
+        task_type: str,
+        source: str,
+        refs: list[str],
+        practice_key: str = "",
+    ) -> dict[str, str]:
+        return await get_additional_statuses(
+            PyMongoStudentTaskAttemptRepository(db),
+            student_id,
+            task_type,
+            source,
+            refs,
+            practice_key,
+        )
+
+    @staticmethod
+    async def record_practice_exam_attempt(
+        db: AsyncDatabase, exam_attempt_id: str, attempt: dict[str, Any]
+    ) -> dict[str, Any]:
+        return await PyMongoStudentTaskAttemptRepository(db).save_general_attempt(
+            {**attempt, "attemptCategory": "additional", "status": "completed"},
+            f"graded-exam:{exam_attempt_id}",
+            exam_attempt_id,
         )
 
     @staticmethod

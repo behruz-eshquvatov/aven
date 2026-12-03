@@ -1035,7 +1035,8 @@ function StudentListeningFullTestDetailPage() {
       }
 
       try {
-        const response = await apiRequest(`/listening-tests/${encodeURIComponent(testId)}`);
+        const partQuery = isPartMode ? `?partNumber=${encodeURIComponent(activePartNumber)}` : "";
+        const response = await apiRequest(`/listening-tests/${encodeURIComponent(testId)}${partQuery}`);
         if (!isMounted) {
           return;
         }
@@ -1044,7 +1045,7 @@ function StudentListeningFullTestDetailPage() {
         const progressStatus = String(nextTest?.progressStatus || nextTest?.progression?.status || "available")
           .trim()
           .toLowerCase();
-        if (!isDailyMode && !isPartMode && progressStatus === "locked") {
+        if (!isDailyMode && progressStatus === "locked") {
           setTest(null);
           setError("This task is locked. Complete the previous additional task first.");
           return;

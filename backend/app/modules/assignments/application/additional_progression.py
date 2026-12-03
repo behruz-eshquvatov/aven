@@ -1,7 +1,7 @@
 from typing import Any, Protocol
 
 from app.modules.assignments.application.daily_completion import DailyCompletionError
-from app.modules.assignments.application.task_attempts import _number, _source_type
+from app.modules.assignments.application.task_attempts import _source_type
 
 _READING_FAMILIES = {
     key: (key,)
@@ -75,7 +75,7 @@ class AdditionalProgressReader(Protocol):
     ) -> list[dict[str, Any]]: ...
 
 
-def _practice_key(task_type: str, payload: Any) -> tuple[str, tuple[str, ...]]:
+def resolve_practice_key(task_type: str, payload: Any) -> tuple[str, tuple[str, ...]]:
     if not isinstance(payload, dict):
         return "", ()
     submission = payload.get("submission")
@@ -87,6 +87,35 @@ def _practice_key(task_type: str, payload: Any) -> tuple[str, tuple[str, ...]]:
         aliases, families = _LISTENING_ALIASES, _LISTENING_FAMILIES
     key = aliases.get(key, key)
     return (key, families[key]) if key in families else ("", ())
+
+
+async def get_additional_statuses(
+    attempts: AdditionalProgressReader,
+    student_id: str,
+    task_type: str,
+    source: str,
+    refs: list[str],
+    practice_key: str = "",
+) -> dict[str, str]:
+    if not refs:
+        return {}
+    records = await attempts.list_additional_completions(student_id, task_type, refs)
+    writing = task_type in {"writing_task1", "writing_task2"}
+    completed = {
+        record["taskRefId"]
+        for record in records
+        if _source_type(record.get("sourceType")) == source
+        and (
+            not practice_key
+            or resolve_practice_key(task_type, record.get("payload"))[0] == practice_key
+        )
+        and (not writing or (record.get("score") or {}).get("band") is not None)
+    }
+    next_ref = next((ref for ref in refs if ref not in completed), None)
+    return {
+        ref: "completed" if ref in completed else "available" if ref == next_ref else "locked"
+        for ref in refs
+    }
 
 
 class AdditionalTaskProgression:
@@ -112,7 +141,7 @@ class AdditionalTaskProgression:
         elif source in _EXAM_SEQUENCES.get(task_type, ()):
             families: tuple[str, ...] = ()
             if source.endswith("_question_family"):
-                practice_key, families = _practice_key(task_type, payload)
+                practice_key, families = resolve_practice_key(task_type, payload)
             refs = await self.examinations.list_additional_task_refs(source, families)
         else:
             return
@@ -122,22 +151,10 @@ class AdditionalTaskProgression:
             raise DailyCompletionError(
                 404, "Additional task is not part of the active progression sequence."
             )
-        refs = list(dict.fromkeys(refs))
-        attempts = await self.attempts.list_additional_completions(student_id, task_type, refs)
-        completed = {
-            attempt["taskRefId"]
-            for attempt in attempts
-            if _source_type(attempt.get("sourceType")) == source
-            and (
-                not practice_key
-                or _practice_key(task_type, attempt.get("payload"))[0] == practice_key
-            )
-            and (not writing or (_number(attempt.get("score") or {}, "band") or 0) >= 5)
-        }
-        if (
-            task_ref not in completed
-            and next((ref for ref in refs if ref not in completed), None) != task_ref
-        ):
+        statuses = await get_additional_statuses(
+            self.attempts, student_id, task_type, source, refs, practice_key
+        )
+        if statuses[task_ref] == "locked":
             raise DailyCompletionError(
                 403, "This additional task is locked. Complete the previous task first."
             )

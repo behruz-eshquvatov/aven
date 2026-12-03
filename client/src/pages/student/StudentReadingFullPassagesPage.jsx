@@ -48,7 +48,7 @@ function StudentReadingFullPassagesPage() {
       setError("");
 
       try {
-        const response = await getReadingFullTestById(testId, { swr: true });
+        const response = await getReadingFullTestById(testId, { force: true });
         if (!isMounted) {
           return;
         }

@@ -9,8 +9,10 @@ from app.core.dependencies import (
     AuthenticatedUser,
     get_current_user,
     get_db,
+    get_optional_user,
     require_roles,
 )
+from app.modules.assignments.public import AssignmentService
 from app.modules.writing.application.dtos import (
     SubmitEssayCommand,
     TeacherReviewCommand,
@@ -126,7 +128,7 @@ async def _handle_submit_essay(
     current_user: AuthenticatedUser,
     db: AsyncDatabase,
 ) -> WritingAnalysisEnvelopeResponse:
-    _, _, _, _, _, submit_uc, get_analysis_uc, _, _ = _get_services(db)
+    _, _, _, _, catalog, submit_uc, get_analysis_uc, _, _ = _get_services(db)
 
     task_type = default_task_type
     if req.task_type:
@@ -134,6 +136,20 @@ async def _handle_submit_essay(
             task_type = WritingTaskType(req.task_type)
         except ValueError:
             task_type = default_task_type
+
+    if current_user.role == "student" and req.attempt_category == "additional":
+        task_number = 2 if task_type == WritingTaskType.TASK_2 else 1
+        source = f"writing_task{task_number}_extra"
+        if req.source_type == source:
+            task_ref = req.set_id.strip()
+            refs = await catalog.list_additional_task_refs(task_number, task_ref)
+            statuses = await AssignmentService.get_practice_statuses(
+                db, current_user.id, f"writing_task{task_number}", source, refs
+            )
+            if statuses.get(task_ref, "locked") == "locked":
+                raise HTTPException(
+                    status_code=403, detail="Complete the previous practice task first."
+                )
 
     try:
         source = SubmissionSource(req.source)
@@ -291,6 +307,33 @@ async def get_writing_task2_opinion_analysis(
 # ---------------------------------------------------------------------------
 
 
+async def _set_writing_progress(
+    db: AsyncDatabase,
+    catalog: PyMongoWritingCatalogRepository,
+    user: AuthenticatedUser | None,
+    task_number: int,
+    items: list[dict],
+) -> None:
+    if not user or user.role != "student":
+        return
+    category_field = "visualType" if task_number == 1 else "essayType"
+    statuses: dict[str, str] = {}
+    categories = set()
+    task_type = f"writing_task{task_number}"
+    for item in items:
+        category = item.get(category_field)
+        if category not in categories:
+            categories.add(category)
+            refs = await catalog.list_additional_task_refs(task_number, item["_id"])
+            statuses.update(
+                await AssignmentService.get_practice_statuses(
+                    db, user.id, task_type, f"{task_type}_extra", refs
+                )
+            )
+    for item in items:
+        item["progressStatus"] = statuses.get(item["_id"], "locked")
+
+
 @router.get(
     "/writing-task1/items",
     response_model=WritingTask1CatalogListResponse,
@@ -302,12 +345,14 @@ async def list_writing_task1_items(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     _, _, _, _, cat_repo, _, _, _, _ = _get_services(db)
     skip = (page - 1) * limit
     items, total = await cat_repo.list_task1_items(
         visual_type=visualType, status=status_param, limit=limit, skip=skip
     )
+    await _set_writing_progress(db, cat_repo, user, 1, items)
     total_pages = math.ceil(total / limit) if limit else 1
     safe_page = min(page, total_pages) if total_pages > 0 else 1
     pagination = CatalogPagination(
@@ -336,6 +381,7 @@ async def list_writing_task1_items(
 async def get_writing_task1_item(
     item_id: str,
     db: AsyncDatabase = Depends(get_db),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     safe_id = item_id.strip()
     if not safe_id:
@@ -355,6 +401,7 @@ async def get_writing_task1_item(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Writing Task 1 item '{safe_id}' not found.",
         )
+    await _set_writing_progress(db, cat_repo, user, 1, [item])
     return {"item": item}
 
 
@@ -390,12 +437,14 @@ async def list_writing_task2_items(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     _, _, _, _, cat_repo, _, _, _, _ = _get_services(db)
     skip = (page - 1) * limit
     items, total = await cat_repo.list_task2_items(
         essay_type=essayType, status=status_param, limit=limit, skip=skip
     )
+    await _set_writing_progress(db, cat_repo, user, 2, items)
     total_pages = math.ceil(total / limit) if limit else 1
     safe_page = min(page, total_pages) if total_pages > 0 else 1
     pagination = CatalogPagination(
@@ -424,6 +473,7 @@ async def list_writing_task2_items(
 async def get_writing_task2_item(
     item_id: str,
     db: AsyncDatabase = Depends(get_db),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     safe_id = item_id.strip()
     if not safe_id:
@@ -443,6 +493,7 @@ async def get_writing_task2_item(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Writing Task 2 item '{safe_id}' not found.",
         )
+    await _set_writing_progress(db, cat_repo, user, 2, [item])
     return {"item": item}
 
 

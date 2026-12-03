@@ -42,7 +42,7 @@ function StudentReadingFullTestsPage() {
       setError("");
 
       try {
-        const response = await getReadingFullTests({ swr: true });
+        const response = await getReadingFullTests({ force: true });
         if (!isMounted) {
           return;
         }

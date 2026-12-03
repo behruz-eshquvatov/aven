@@ -1,7 +1,7 @@
 from typing import Any, Literal
 
 from bson import ObjectId
-from pymongo import ASCENDING, DESCENDING
+from pymongo import ASCENDING
 from pymongo.asynchronous.database import AsyncDatabase
 
 
@@ -94,7 +94,7 @@ class PyMongoWritingCatalogRepository:
         total = await self.task1_items_col.count_documents(query)
         cursor = (
             self.task1_items_col.find(query)
-            .sort([("updatedAt", DESCENDING), ("_id", ASCENDING)])
+            .sort([("createdAt", ASCENDING), ("_id", ASCENDING)])
             .skip(skip)
             .limit(limit)
         )
@@ -135,7 +135,7 @@ class PyMongoWritingCatalogRepository:
         total = await self.task2_items_col.count_documents(query)
         cursor = (
             self.task2_items_col.find(query)
-            .sort([("updatedAt", DESCENDING), ("_id", ASCENDING)])
+            .sort([("createdAt", ASCENDING), ("_id", ASCENDING)])
             .skip(skip)
             .limit(limit)
         )

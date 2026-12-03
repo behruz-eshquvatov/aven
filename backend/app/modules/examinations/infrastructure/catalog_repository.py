@@ -214,12 +214,7 @@ class PyMongoCatalogRepository:
 
         total = await collection.count_documents(query)
         skip = (page - 1) * limit
-        cursor = (
-            collection.find(query)
-            .sort([("updatedAt", -1), ("createdAt", -1), ("_id", 1)])
-            .skip(skip)
-            .limit(limit)
-        )
+        cursor = collection.find(query).sort([("createdAt", 1), ("_id", 1)]).skip(skip).limit(limit)
 
         tests: list[dict[str, Any]] = []
         async for doc in cursor:

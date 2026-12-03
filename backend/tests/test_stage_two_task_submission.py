@@ -218,7 +218,7 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
                 "studentUserId": student,
                 "taskRefId": str(first),
                 "status": "completed",
-                "overallBand": 6,
+                "overallBand": 4.5,
             },
             {
                 "_id": wrong_report,
@@ -243,6 +243,16 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
         "score": {"band": 9},
     }
     try:
+        reading_catalog = (
+            "/api/v1/reading/practice?questionFamilies=binary_judgement&practiceKey=tfng"
+        )
+        reading_before = await async_client.get(reading_catalog, headers=headers)
+        assert reading_before.status_code == 200, reading_before.text
+        reading_statuses = {
+            item["passageId"]: item["progressStatus"] for item in reading_before.json()["groups"]
+        }
+        assert [reading_statuses[ref] for ref in passages] == ["available", "locked"]
+
         second_practice = {**practice, "taskRefId": passages[1]}
         assert (
             await async_client.post(PATH, headers=headers, json=second_practice)
@@ -252,6 +262,11 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
         )
         assert unlock.status_code == 201, unlock.text
         assert set(unlock.json()) == {"message", "attempt"}
+        reading_after = await async_client.get(reading_catalog, headers=headers)
+        reading_statuses = {
+            item["passageId"]: item["progressStatus"] for item in reading_after.json()["groups"]
+        }
+        assert [reading_statuses[ref] for ref in passages] == ["completed", "available"]
         assert (
             await async_client.post(PATH, headers=headers, json=second_practice)
         ).status_code == 201
@@ -263,6 +278,14 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
 
         first_prompt = {**writing, "taskRefId": str(first)}
         last_prompt = {**writing, "taskRefId": str(last)}
+        writing_catalog = f"/api/v1/writing-task1/items?visualType=kind-{student}"
+        writing_before = await async_client.get(writing_catalog, headers=headers)
+        assert writing_before.status_code == 200, writing_before.text
+        assert [item["progressStatus"] for item in writing_before.json()["items"]] == [
+            "available",
+            "locked",
+            "locked",
+        ]
         assert (await async_client.post(PATH, headers=headers, json=last_prompt)).status_code == 403
         unverified = await async_client.post(
             PATH,
@@ -278,7 +301,19 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
             json={**first_prompt, "sourceRefs": {"writingTask1AnalysisId": str(report)}},
         )
         assert verified.status_code == 201, verified.text
-        assert verified.json()["attempt"]["score"]["band"] == 6
+        assert verified.json()["attempt"]["score"]["band"] == 4.5
+        writing_after = await async_client.get(writing_catalog, headers=headers)
+        assert [item["progressStatus"] for item in writing_after.json()["items"]] == [
+            "completed",
+            "available",
+            "locked",
+        ]
+        other_student = await async_client.get(writing_catalog, headers=_headers(other))
+        assert [item["progressStatus"] for item in other_student.json()["items"]] == [
+            "available",
+            "locked",
+            "locked",
+        ]
         assert (await async_client.post(PATH, headers=headers, json=last_prompt)).status_code == 201
     finally:
         await db["reading_passages"].delete_many({"_id": {"$in": passages}})

@@ -415,7 +415,7 @@ function StudentWritingTask2TaskPage() {
     const source = normalizeText(submissionPayload?.source).toLowerCase() || "manual";
     const resolvedBand = Number(analysisPayload?.overallBand);
 
-    void apiRequest("/students/me/daily-tasks/attempts", {
+    return apiRequest("/students/me/daily-tasks/attempts", {
       method: "POST",
       body: {
         taskType: "writing_task2",
@@ -499,7 +499,7 @@ function StudentWritingTask2TaskPage() {
       setResultPayload(nextResultPayload);
       void exitExamFullscreen();
       setIsResultModalOpen(true);
-      persistDailyTaskAttempt(submissionWithAnalysisId, analysis, analysisError);
+      await persistDailyTaskAttempt(submissionWithAnalysisId, analysis, analysisError);
 
       if (options.navigateAfterSubmit) {
         navigate(feedbackPagePath, {

@@ -825,6 +825,38 @@ async def test_legacy_listening_submit_endpoint_compatibility(
     assert data["evaluation"]["totalQuestions"] == 40
 
 
+async def test_listening_full_completion_unlocks_next_practice_test(async_client: AsyncClient):
+    db = db_manager.get_database()
+    suffix = uuid.uuid4().hex
+    student_id = f"student-{suffix}"
+    token = create_access_token(student_id, f"{student_id}@test.com", "student")
+    headers = {"Authorization": f"Bearer {token}"}
+    catalog = "/api/v1/listening-tests"
+    source = await db["listening_tests"].find_one({"_id": "lc_cmbr_10_1"})
+    first, second = f"00-first-{suffix}", f"01-second-{suffix}"
+    await db["listening_tests"].insert_many(
+        [{**source, "_id": test_id, "createdAt": None} for test_id in (first, second)]
+    )
+    payload = {
+        "attemptCategory": "additional",
+        "sourceType": "listening_full",
+        "answers": {"q1": "Ardleigh"},
+    }
+    try:
+        locked = await async_client.post(
+            f"{catalog}/{second}/submit", json=payload, headers=headers
+        )
+        assert locked.status_code == 403, locked.text
+        completed = await async_client.post(
+            f"{catalog}/{first}/submit", json=payload, headers=headers
+        )
+        assert completed.status_code == 200, completed.text
+        next_test = await async_client.get(f"{catalog}/{second}", headers=headers)
+        assert next_test.json()["test"]["progressStatus"] == "available"
+    finally:
+        await db["listening_tests"].delete_many({"_id": {"$in": [first, second]}})
+
+
 @pytest.mark.asyncio
 async def test_study_activity_tracked_on_exam_submission(async_client: AsyncClient):
     """Verify that completing an examination attempt automatically creates a study activity event."""

@@ -142,6 +142,16 @@ async def test_listening_part_returns_ordered_metadata_and_owned_progress(
     assert second.json()["part"]["progression"]["status"] == "available"
     third = await async_client.get(f"{path}/3", headers=headers)
     assert third.json()["part"]["progression"]["status"] == "locked"
+    catalog = await async_client.get("/api/v1/listening-tests/part-groups", headers=headers)
+    assert catalog.status_code == 200, catalog.text
+    assert [
+        group["progressStatus"] for group in catalog.json()["groups"] if group["testId"] == test_id
+    ] == ["completed", "available", "locked"]
+    full_detail = await async_client.get(
+        f"/api/v1/listening-tests/{test_id}", headers=headers, params={"partNumber": 3}
+    )
+    assert full_detail.status_code == 200, full_detail.text
+    assert full_detail.json()["test"]["progressStatus"] == "locked"
     anonymous = await async_client.get(f"{path}/1")
     assert anonymous.json()["part"]["progression"]["latestAttemptNumber"] is None
     assert anonymous.json()["part"]["progression"]["status"] == "locked"

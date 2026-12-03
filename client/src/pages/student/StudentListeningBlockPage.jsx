@@ -854,7 +854,7 @@ function StudentListeningBlockPage() {
         const progressStatus = String(nextBlock?.progressStatus || nextBlock?.progression?.status || "available")
           .trim()
           .toLowerCase();
-        if (progressStatus === "locked" && resolvedPracticeConfig) {
+        if (progressStatus === "locked") {
           setBlock(null);
           setAudio(null);
           setError("This task is locked. Complete the previous additional task first.");

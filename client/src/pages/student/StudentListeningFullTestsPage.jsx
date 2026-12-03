@@ -44,7 +44,7 @@ function StudentListeningFullTestsPage() {
       setError("");
 
       try {
-        const response = await getListeningFullTests({ swr: true });
+        const response = await getListeningFullTests({ force: true });
         if (!isMounted) {
           return;
         }

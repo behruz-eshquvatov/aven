@@ -425,7 +425,7 @@ function StudentWritingTask1TaskPage() {
     const source = normalizeText(submissionPayload?.source).toLowerCase() || "manual";
     const resolvedBand = Number(analysisPayload?.overallBand);
 
-    void apiRequest("/students/me/daily-tasks/attempts", {
+    return apiRequest("/students/me/daily-tasks/attempts", {
       method: "POST",
       body: {
         taskType: "writing_task1",
@@ -507,7 +507,7 @@ function StudentWritingTask1TaskPage() {
       });
       void exitExamFullscreen();
       setIsResultModalOpen(true);
-      persistDailyTaskAttempt(submissionWithAnalysisId, analysis, analysisError);
+      await persistDailyTaskAttempt(submissionWithAnalysisId, analysis, analysisError);
     },
     [
       analysisStorageKey,

@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from functools import partial
 from typing import Any
 
@@ -6,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.dependencies import AuthenticatedUser, get_current_user, get_db, get_optional_user
-from app.modules.assignments.public import AssignmentService
+from app.modules.assignments.public import AssignmentService, resolve_practice_key
 from app.modules.examinations.application.catalog_dtos import ListeningPartResponseDTO
 from app.modules.examinations.application.catalog_use_cases import (
     GetListeningBlockDetailUseCase,
@@ -22,6 +23,7 @@ from app.modules.examinations.application.catalog_use_cases import (
     ListReadingTestsUseCase,
 )
 from app.modules.examinations.application.dtos import (
+    AttemptResultDTO,
     StartAttemptCommand,
     SubmitAttemptCommand,
 )
@@ -58,6 +60,89 @@ def _parse_csv(val: str | None) -> list[str]:
     return [item.strip() for item in val.split(",") if item.strip()]
 
 
+async def _set_practice_progress(
+    db: AsyncDatabase,
+    repo: PyMongoCatalogRepository,
+    user: AuthenticatedUser | None,
+    source: str,
+    rows: list[dict[str, Any]],
+    *,
+    ref_field: str = "_id",
+    ref_override: str | None = None,
+    practice_key: str | None = None,
+    families: tuple[str, ...] = (),
+) -> None:
+    if not user or user.role != "student" or not rows:
+        return
+    task_type = source.split("_", 1)[0]
+    canonical_key, canonical_families = resolve_practice_key(
+        task_type, {"practiceKey": practice_key}
+    )
+    refs = await repo.list_additional_task_refs(source, canonical_families or families)
+    statuses = await AssignmentService.get_practice_statuses(
+        db, user.id, task_type, source, refs, canonical_key
+    )
+    for row in rows:
+        ref = ref_override or str(row.get(ref_field, ""))
+        progress = statuses.get(ref, "locked")
+        access = "locked" if progress == "locked" else "unlocked"
+        row.update(
+            progressStatus=progress,
+            accessStatus=access,
+            progression={"status": progress, "accessStatus": access},
+        )
+    positions = {ref: index for index, ref in enumerate(refs)}
+    rows.sort(key=lambda row: positions.get(str(row.get(ref_field, "")), len(positions)))
+
+
+async def _check_practice_submission(
+    db: AsyncDatabase, user: AuthenticatedUser, source: str, ref: str, practice_key: str = ""
+) -> None:
+    row = {"_id": ref}
+    await _set_practice_progress(
+        db, PyMongoCatalogRepository(db), user, source, [row], practice_key=practice_key
+    )
+    if row.get("progressStatus") == "locked":
+        raise HTTPException(status_code=403, detail="Complete the previous practice task first.")
+
+
+async def _record_practice_submission(
+    db: AsyncDatabase,
+    user: AuthenticatedUser,
+    result: AttemptResultDTO,
+    source: str,
+    practice_key: str = "",
+) -> int:
+    submitted_at = result.submitted_at or datetime.now(UTC)
+    evaluation = result.evaluation
+    saved = await AssignmentService.record_practice_exam_attempt(
+        db,
+        result.id,
+        {
+            "studentUserId": user.id,
+            "studentEmail": user.email,
+            "sourceType": source,
+            "taskType": source.split("_", 1)[0],
+            "taskRefId": result.test_id,
+            "taskLabel": result.test_title,
+            "submitReason": result.submit_reason or "manual",
+            "score": {
+                "band": evaluation.band_score,
+                "percentage": evaluation.percentage,
+                "correctCount": evaluation.raw_score,
+                "incorrectCount": evaluation.incorrect_count,
+                "totalQuestions": evaluation.total_questions,
+            },
+            "payload": {"practiceKey": practice_key},
+            "sourceRefs": {"examinationAttemptId": result.id},
+            "submittedAt": submitted_at,
+            "createdAt": submitted_at,
+            "updatedAt": submitted_at,
+        },
+    )
+    return saved["attemptNumber"]
+
+
 # ==============================================================================
 # LISTENING TESTS CATALOG ENDPOINTS
 # ==============================================================================
@@ -69,30 +154,37 @@ async def list_listening_tests(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningTestsUseCase(repo)
-    return await use_case.execute(status=status_filter, page=page, limit=limit)
+    result = await use_case.execute(status=status_filter, page=page, limit=limit)
+    await _set_practice_progress(db, repo, user, "listening_full", result["tests"])
+    return result
 
 
 @legacy_listening_router.get("/part-groups", status_code=status.HTTP_200_OK)
 async def list_listening_part_groups(
     status_filter: str | None = Query("published", alias="status"),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningPartGroupsUseCase(repo)
-    return await use_case.execute(status=status_filter)
+    result = await use_case.execute(status=status_filter)
+    await _set_practice_progress(
+        db, repo, user, "listening_part", result["groups"], ref_field="taskRefId"
+    )
+    return result
 
 
 @legacy_listening_router.get("/{test_id}", status_code=status.HTTP_200_OK)
 async def get_listening_test_by_id(
     test_id: str,
     status_filter: str | None = Query(None, alias="status"),
+    part_number: int | None = Query(None, alias="partNumber", ge=1),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = GetListeningTestDetailUseCase(repo)
@@ -101,6 +193,17 @@ async def get_listening_test_by_id(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Listening test '{test_id}' not found.",
+        )
+    if part_number is None:
+        await _set_practice_progress(db, repo, user, "listening_full", [result["test"]])
+    else:
+        await _set_practice_progress(
+            db,
+            repo,
+            user,
+            "listening_part",
+            [result["test"]],
+            ref_override=f"{test_id}::part:{part_number}",
         )
     return result
 
@@ -145,6 +248,16 @@ async def legacy_submit_listening_test(
     db: AsyncDatabase = Depends(get_db),
 ):
     """Legacy backward-compatible endpoint for listening test submission."""
+    source = "listening_full"
+    practice_key = ""
+    is_practice = (
+        current_user.role == "student"
+        and body.get("attemptCategory") == "additional"
+        and body.get("sourceType") == source
+    )
+    if is_practice:
+        await _check_practice_submission(db, current_user, source, test_id, practice_key)
+
     attempt_repo = PyMongoExaminationAttemptRepository(db)
     content_repo = PyMongoContentRepository(db)
     study_activity = StudyActivityService(db)
@@ -179,6 +292,11 @@ async def legacy_submit_listening_test(
         final_answers=answers if answers else None,
     )
     res = await submit_uc.execute(submit_cmd)
+    result_attempt_number = res.attempt_number
+    if is_practice:
+        result_attempt_number = await _record_practice_submission(
+            db, current_user, res, source, practice_key
+        )
 
     return {
         "success": True,
@@ -187,6 +305,7 @@ async def legacy_submit_listening_test(
             "testId": res.test_id,
             "status": res.status,
             "attemptNumber": res.attempt_number,
+            "resultAttemptNumber": result_attempt_number,
         },
         "evaluation": {
             "rawScore": res.evaluation.raw_score,
@@ -230,7 +349,7 @@ async def list_listening_practice_blocks(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     all_block_types = list(set(_parse_csv(block_type) + _parse_csv(block_types)))
     if not all_block_types:
@@ -241,7 +360,17 @@ async def list_listening_practice_blocks(
 
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningPracticeBlocksUseCase(repo)
-    return await use_case.execute(block_types=all_block_types, page=page, limit=limit)
+    result = await use_case.execute(block_types=all_block_types, page=page, limit=limit)
+    await _set_practice_progress(
+        db,
+        repo,
+        user,
+        "listening_question_family",
+        result["blocks"],
+        practice_key=practice_key,
+        families=tuple(all_block_types),
+    )
+    return result
 
 
 @legacy_listening_blocks_router.get("/{block_id}/audio")
@@ -272,8 +401,9 @@ async def get_latest_listening_block_attempt(
 @legacy_listening_blocks_router.get("/{block_id}", status_code=status.HTTP_200_OK)
 async def get_listening_block_by_id(
     block_id: str,
+    practice_key: str | None = Query(None, alias="practiceKey"),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = GetListeningBlockDetailUseCase(repo)
@@ -283,6 +413,8 @@ async def get_listening_block_by_id(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Listening block '{block_id}' not found.",
         )
+    source = "listening_question_family" if practice_key else "listening_block"
+    await _set_practice_progress(db, repo, user, source, [block], practice_key=practice_key)
     has_audio = block.get("hasAudio", False)
     audio_info = {
         "exists": has_audio,
@@ -308,6 +440,19 @@ async def legacy_submit_listening_block(
     db: AsyncDatabase = Depends(get_db),
 ):
     """Legacy submission alias for single listening block attempts."""
+    source = "listening_block"
+    practice_key = ""
+    if body.get("sourceType") == "listening_question_family":
+        source = "listening_question_family"
+        practice_key, _ = resolve_practice_key("listening", body)
+    is_practice = (
+        current_user.role == "student"
+        and body.get("attemptCategory") == "additional"
+        and body.get("sourceType") == source
+    )
+    if is_practice:
+        await _check_practice_submission(db, current_user, source, block_id, practice_key)
+
     attempt_repo = PyMongoExaminationAttemptRepository(db)
     content_repo = PyMongoContentRepository(db)
     study_activity = StudyActivityService(db)
@@ -346,6 +491,11 @@ async def legacy_submit_listening_block(
         final_answers=answers if answers else None,
     )
     res = await submit_uc.execute(submit_cmd)
+    result_attempt_number = res.attempt_number
+    if is_practice:
+        result_attempt_number = await _record_practice_submission(
+            db, current_user, res, source, practice_key
+        )
 
     return {
         "success": True,
@@ -355,6 +505,7 @@ async def legacy_submit_listening_block(
             "testId": res.test_id,
             "status": res.status,
             "attemptNumber": res.attempt_number,
+            "resultAttemptNumber": result_attempt_number,
             "correctCount": res.evaluation.raw_score,
             "score": res.evaluation.raw_score,
             "totalQuestions": res.evaluation.total_questions,
@@ -390,16 +541,18 @@ async def list_listening_blocks(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningBlocksUseCase(repo)
-    return await use_case.execute(
+    result = await use_case.execute(
         question_family=question_family,
         block_type=block_type,
         page=page,
         limit=limit,
     )
+    await _set_practice_progress(db, repo, user, "listening_block", result["blocks"])
+    return result
 
 
 # ==============================================================================
@@ -411,11 +564,13 @@ async def list_listening_blocks(
 async def list_full_reading_tests(
     status_filter: str | None = Query("published", alias="status"),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListReadingTestsUseCase(repo)
-    return await use_case.execute(status=status_filter)
+    result = await use_case.execute(status=status_filter)
+    await _set_practice_progress(db, repo, user, "reading_full", result["tests"])
+    return result
 
 
 @legacy_reading_router.get("/full-tests/{test_id}", status_code=status.HTTP_200_OK)
@@ -423,7 +578,7 @@ async def get_full_reading_test_by_id(
     test_id: str,
     status_filter: str | None = Query("published", alias="status"),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = GetReadingTestDetailUseCase(repo)
@@ -433,6 +588,7 @@ async def get_full_reading_test_by_id(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Reading test '{test_id}' not found.",
         )
+    await _set_practice_progress(db, repo, user, "reading_full", [result["test"]])
     return result
 
 
@@ -447,6 +603,16 @@ async def legacy_submit_full_reading_test(
     db: AsyncDatabase = Depends(get_db),
 ):
     """Legacy submission alias for full reading test attempts."""
+    source = "reading_full"
+    practice_key = ""
+    is_practice = (
+        current_user.role == "student"
+        and body.get("attemptCategory") == "additional"
+        and body.get("sourceType") == source
+    )
+    if is_practice:
+        await _check_practice_submission(db, current_user, source, test_id, practice_key)
+
     attempt_repo = PyMongoExaminationAttemptRepository(db)
     content_repo = PyMongoContentRepository(db)
     study_activity = StudyActivityService(db)
@@ -500,6 +666,11 @@ async def legacy_submit_full_reading_test(
         final_answers=answers if answers else None,
     )
     res = await submit_uc.execute(submit_cmd)
+    result_attempt_number = res.attempt_number
+    if is_practice:
+        result_attempt_number = await _record_practice_submission(
+            db, current_user, res, source, practice_key
+        )
 
     return {
         "success": True,
@@ -508,7 +679,7 @@ async def legacy_submit_full_reading_test(
             "testId": res.test_id,
             "status": res.status,
             "attemptNumber": res.attempt_number,
-            "resultAttemptNumber": res.attempt_number,
+            "resultAttemptNumber": result_attempt_number,
             "correctCount": res.evaluation.raw_score,
             "score": res.evaluation.raw_score,
             "totalQuestions": res.evaluation.total_questions,
@@ -540,15 +711,19 @@ async def list_reading_passages_with_blocks(
     test_id: str | None = Query(None, alias="testId"),
     passage_id: str | None = Query(None, alias="passageId"),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListReadingPassagesWithBlocksUseCase(repo)
-    return await use_case.execute(
+    result = await use_case.execute(
         test_id=test_id,
         passage_id=passage_id,
         status=status_filter,
     )
+    await _set_practice_progress(
+        db, repo, user, "reading_passage", result["passages"], ref_field="passageId"
+    )
+    return result
 
 
 @legacy_reading_router.get("/practice", status_code=status.HTTP_200_OK)
@@ -558,16 +733,28 @@ async def list_reading_practice_groups(
     question_families: str | None = Query(None, alias="questionFamilies"),
     block_type: str | None = Query(None, alias="blockType"),
     block_types: str | None = Query(None, alias="blockTypes"),
+    practice_key: str | None = Query(None, alias="practiceKey"),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_optional_user),
 ):
     families = list(set(_parse_csv(question_family) + _parse_csv(question_families)))
     types = list(set(_parse_csv(block_type) + _parse_csv(block_types)))
 
     repo = PyMongoCatalogRepository(db)
     use_case = ListReadingPracticeGroupsUseCase(repo)
-    return await use_case.execute(
+    result = await use_case.execute(
         question_families=families,
         block_types=types,
         status=status_filter,
     )
+    await _set_practice_progress(
+        db,
+        repo,
+        user,
+        "reading_question_family",
+        result["groups"],
+        ref_field="passageId",
+        practice_key=practice_key,
+        families=tuple(families),
+    )
+    return result
