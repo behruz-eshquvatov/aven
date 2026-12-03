@@ -11,6 +11,44 @@ from app.infrastructure.database import db_manager
 PATH = "/api/v1/students/me/daily-tasks/attempts"
 
 
+async def test_listening_question_family_locks_after_band_zero(async_client: AsyncClient):
+    db = db_manager.get_database()
+    student = str(ObjectId())
+    first, second = f"00-first-{student}", f"01-second-{student}"
+    await db["users"].insert_one(
+        {"_id": ObjectId(student), "email": f"{student}@test.com", "role": "student"}
+    )
+    await db["listening_blocks"].insert_many(
+        [{"_id": ref, "blockType": "form_completion"} for ref in (first, second)]
+    )
+    attempts = db["student_task_attempts"]
+    await attempts.insert_many(
+        [
+            {
+                "studentUserId": student,
+                "taskType": "listening",
+                "taskRefId": ref,
+                "sourceType": "listening_question_family",
+                "attemptCategory": "additional",
+                "status": "completed",
+                "score": {"band": band},
+                "payload": {"practiceKey": "gap_fill"},
+            }
+            for ref, band in ((first, 0.0), (second, 7.0))
+        ]
+    )
+    catalog = "/api/v1/listening-blocks/practice?practiceKey=gap_fill&blockType=form_completion"
+    try:
+        response = await async_client.get(catalog, headers=_headers(student))
+        assert response.status_code == 200, response.text
+        statuses = {row["_id"]: row["progressStatus"] for row in response.json()["blocks"]}
+        assert [statuses[first], statuses[second]] == ["available", "locked"]
+    finally:
+        await db["listening_blocks"].delete_many({"_id": {"$in": [first, second]}})
+        await attempts.delete_many({"studentUserId": student})
+        await db["users"].delete_one({"_id": ObjectId(student)})
+
+
 def _headers(user: str, role: str = "student", key: str | None = None) -> dict[str, str]:
     token = create_access_token(user, f"{user}@test.com", role)
     headers = {"Authorization": f"Bearer {token}"}
@@ -218,7 +256,7 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
                 "studentUserId": student,
                 "taskRefId": str(first),
                 "status": "completed",
-                "overallBand": 4.5,
+                "overallBand": 6.5,
             },
             {
                 "_id": wrong_report,
@@ -257,8 +295,19 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
         assert (
             await async_client.post(PATH, headers=headers, json=second_practice)
         ).status_code == 403
+        for band in (0.0, 6.0):
+            retry = await async_client.post(
+                PATH,
+                headers=headers,
+                json={**practice, "taskRefId": passages[0], "score": {"band": band}},
+            )
+            assert retry.status_code == 201, retry.text
+            blocked = await async_client.post(PATH, headers=headers, json=second_practice)
+            assert blocked.status_code == 403, blocked.text
         unlock = await async_client.post(
-            PATH, headers=headers, json={**practice, "taskRefId": passages[0]}
+            PATH,
+            headers=headers,
+            json={**practice, "taskRefId": passages[0], "score": {"band": 6.5}},
         )
         assert unlock.status_code == 201, unlock.text
         assert set(unlock.json()) == {"message", "attempt"}
@@ -301,7 +350,7 @@ async def test_practice_sequence_and_verified_writing_band(async_client: AsyncCl
             json={**first_prompt, "sourceRefs": {"writingTask1AnalysisId": str(report)}},
         )
         assert verified.status_code == 201, verified.text
-        assert verified.json()["attempt"]["score"]["band"] == 4.5
+        assert verified.json()["attempt"]["score"]["band"] == 6.5
         writing_after = await async_client.get(writing_catalog, headers=headers)
         assert [item["progressStatus"] for item in writing_after.json()["items"]] == [
             "completed",

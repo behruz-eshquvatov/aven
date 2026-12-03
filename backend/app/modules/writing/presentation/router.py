@@ -12,7 +12,7 @@ from app.core.dependencies import (
     get_db,
     require_roles,
 )
-from app.modules.assignments.public import AssignmentService
+from app.modules.assignments.public import PRACTICE_LOCKED_MESSAGE, AssignmentService
 from app.modules.writing.application.dtos import (
     SubmitEssayCommand,
     TeacherReviewCommand,
@@ -147,9 +147,7 @@ async def _handle_submit_essay(
                 db, current_user.id, f"writing_task{task_number}", source, refs
             )
             if statuses.get(task_ref, "locked") == "locked":
-                raise HTTPException(
-                    status_code=403, detail="Complete the previous practice task first."
-                )
+                raise HTTPException(status_code=403, detail=PRACTICE_LOCKED_MESSAGE)
 
     try:
         source = SubmissionSource(req.source)

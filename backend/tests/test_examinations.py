@@ -852,6 +852,19 @@ async def test_listening_full_completion_unlocks_next_practice_test(async_client
         )
         assert completed.status_code == 200, completed.text
         next_test = await async_client.get(f"{catalog}/{second}", headers=headers)
+        assert next_test.json()["test"]["progressStatus"] == "locked"
+
+        block_id = source["parts"][0]["blocks"][0]["blockId"]
+        block = await db["listening_blocks"].find_one({"_id": block_id})
+        passing_answers = {question["id"]: question["answer"][0] for question in block["questions"]}
+        passed = await async_client.post(
+            f"{catalog}/{first}/submit",
+            json={**payload, "answers": passing_answers},
+            headers=headers,
+        )
+        assert passed.status_code == 200, passed.text
+        assert passed.json()["evaluation"]["band"] >= 6.5
+        next_test = await async_client.get(f"{catalog}/{second}", headers=headers)
         assert next_test.json()["test"]["progressStatus"] == "available"
     finally:
         await db["listening_tests"].delete_many({"_id": {"$in": [first, second]}})

@@ -1,7 +1,11 @@
+from collections.abc import Collection
 from typing import Any, Protocol
 
 from app.modules.assignments.application.daily_completion import DailyCompletionError
-from app.modules.assignments.application.task_attempts import _source_type
+from app.modules.assignments.application.task_attempts import _number, _source_type
+
+PRACTICE_UNLOCK_BAND = 6.5
+PRACTICE_LOCKED_MESSAGE = f"Score band {PRACTICE_UNLOCK_BAND:.1f} or higher on the previous practice task to unlock this one."
 
 _READING_FAMILIES = {
     key: (key,)
@@ -89,6 +93,25 @@ def resolve_practice_key(task_type: str, payload: Any) -> tuple[str, tuple[str, 
     return (key, families[key]) if key in families else ("", ())
 
 
+def has_passing_practice_band(record: dict[str, Any]) -> bool:
+    score = record.get("score")
+    return isinstance(score, dict) and (_number(score, "band") or 0) >= PRACTICE_UNLOCK_BAND
+
+
+def practice_statuses(refs: list[str], passed: Collection[str]) -> dict[str, str]:
+    statuses: dict[str, str] = {}
+    next_available = True
+    for ref in dict.fromkeys(refs):
+        if not next_available:
+            statuses[ref] = "locked"
+        elif ref in passed:
+            statuses[ref] = "completed"
+        else:
+            statuses[ref] = "available"
+            next_available = False
+    return statuses
+
+
 async def get_additional_statuses(
     attempts: AdditionalProgressReader,
     student_id: str,
@@ -100,8 +123,7 @@ async def get_additional_statuses(
     if not refs:
         return {}
     records = await attempts.list_additional_completions(student_id, task_type, refs)
-    writing = task_type in {"writing_task1", "writing_task2"}
-    completed = {
+    passed = {
         record["taskRefId"]
         for record in records
         if _source_type(record.get("sourceType")) == source
@@ -109,13 +131,9 @@ async def get_additional_statuses(
             not practice_key
             or resolve_practice_key(task_type, record.get("payload"))[0] == practice_key
         )
-        and (not writing or (record.get("score") or {}).get("band") is not None)
+        and has_passing_practice_band(record)
     }
-    next_ref = next((ref for ref in refs if ref not in completed), None)
-    return {
-        ref: "completed" if ref in completed else "available" if ref == next_ref else "locked"
-        for ref in refs
-    }
+    return practice_statuses(refs, passed)
 
 
 class AdditionalTaskProgression:
@@ -155,6 +173,4 @@ class AdditionalTaskProgression:
             self.attempts, student_id, task_type, source, refs, practice_key
         )
         if statuses[task_ref] == "locked":
-            raise DailyCompletionError(
-                403, "This additional task is locked. Complete the previous task first."
-            )
+            raise DailyCompletionError(403, PRACTICE_LOCKED_MESSAGE)

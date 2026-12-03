@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from app.modules.assignments.public import AdditionalTaskCompletionDTO
+from app.modules.assignments.public import AdditionalTaskCompletionDTO, practice_statuses
 from app.modules.examinations.application.catalog_dtos import (
     ListeningPartBlockDTO,
     ListeningPartDetailDTO,
@@ -138,7 +138,12 @@ class GetListeningPart:
         self,
         repository: PyMongoCatalogRepository,
         get_completions: Callable[
-            [str, list[str]], Awaitable[dict[str, AdditionalTaskCompletionDTO]]
+            [str, list[str]],
+            Awaitable[
+                tuple[
+                    dict[str, AdditionalTaskCompletionDTO], dict[str, AdditionalTaskCompletionDTO]
+                ]
+            ],
         ],
     ):
         self.repository = repository
@@ -193,20 +198,26 @@ class GetListeningPart:
         previous: list[str] = []
         if task_ref in sequence:
             previous = sequence[: sequence.index(task_ref) + 1]
-        completions = (
-            await self.get_completions(student_id, previous) if student_id and previous else {}
+        attempts, completions = (
+            await self.get_completions(student_id, previous)
+            if student_id and previous
+            else ({}, {})
         )
-        completed = completions.get(task_ref)
-        available = bool(
-            student_id
-            and previous
-            and not completed
-            and all(ref in completions for ref in previous[:-1])
+        progress_status = (
+            practice_statuses(previous, completions).get(task_ref, "locked")
+            if student_id
+            else "locked"
         )
-        progress_status = "completed" if completed else "available" if available else "locked"
+        completed = completions.get(task_ref) if progress_status == "completed" else None
+        available = progress_status == "available"
         access_status = "locked" if progress_status == "locked" else "unlocked"
+        latest_attempt = attempts.get(task_ref)
         latest_number = (
-            completed.attempt_number if completed else 0 if student_id and previous else None
+            latest_attempt.attempt_number
+            if latest_attempt
+            else 0
+            if student_id and previous
+            else None
         )
         return ListeningPartResponseDTO(
             test=ListeningPartTestDTO(

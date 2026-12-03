@@ -91,11 +91,18 @@ async def test_listening_part_returns_ordered_metadata_and_owned_progress(
         "taskRefId": part_one,
         "submittedAt": submitted,
         "attemptNumber": 3,
+        "score": {"band": 6.5},
     }
     await db["student_task_attempts"].insert_many(
         [
             base,
             {**base, "attemptNumber": 2, "submittedAt": submitted - timedelta(days=1)},
+            {
+                **base,
+                "attemptNumber": 5,
+                "submittedAt": submitted + timedelta(days=2),
+                "score": {"band": 0},
+            },
             {
                 **base,
                 "attemptNumber": 4,
@@ -136,7 +143,7 @@ async def test_listening_part_returns_ordered_metadata_and_owned_progress(
         "isAvailable": False,
         "isCompleted": True,
         "completedAt": "2026-01-04T00:00:00.000Z",
-        "latestAttemptNumber": 3,
+        "latestAttemptNumber": 5,
     }
     second = await async_client.get(f"{path}/2", headers=headers)
     assert second.json()["part"]["progression"]["status"] == "available"

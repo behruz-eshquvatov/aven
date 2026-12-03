@@ -7,7 +7,14 @@ from typing import Any
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.modules.assignments.application.additional_progression import (
+    PRACTICE_LOCKED_MESSAGE as PRACTICE_LOCKED_MESSAGE,
+)
+from app.modules.assignments.application.additional_progression import (
     get_additional_statuses,
+    has_passing_practice_band,
+)
+from app.modules.assignments.application.additional_progression import (
+    practice_statuses as practice_statuses,
 )
 from app.modules.assignments.application.additional_progression import (
     resolve_practice_key as resolve_practice_key,
@@ -207,11 +214,17 @@ class AssignmentService(IAssignmentService):
     @staticmethod
     async def get_listening_part_completions(
         db: AsyncDatabase, student_id: str, task_refs: list[str]
-    ) -> dict[str, AdditionalTaskCompletionDTO]:
+    ) -> tuple[dict[str, AdditionalTaskCompletionDTO], dict[str, AdditionalTaskCompletionDTO]]:
         records = await PyMongoStudentTaskAttemptRepository(db).list_additional_completions(
             student_id, "listening", task_refs
         )
-        return latest_additional_completions(records, "listening_part")
+        return (
+            latest_additional_completions(records, "listening_part"),
+            latest_additional_completions(
+                [record for record in records if has_passing_practice_band(record)],
+                "listening_part",
+            ),
+        )
 
     @staticmethod
     async def update_student_daily_tasks(

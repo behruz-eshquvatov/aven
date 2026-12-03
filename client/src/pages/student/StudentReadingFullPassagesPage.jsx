@@ -59,7 +59,7 @@ function StudentReadingFullPassagesPage() {
           .toLowerCase();
         if (!isDailyMode && progressStatus === "locked") {
           setTest(null);
-          setError("This full test is locked. Complete the previous additional task first.");
+          setError("This full test is locked. Score band 6.5 or higher on the previous practice task.");
           return;
         }
 

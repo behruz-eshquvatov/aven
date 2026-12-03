@@ -290,7 +290,7 @@ function StudentWritingTask2TaskPage() {
           .toLowerCase();
         if (!isDailyMode && progressStatus === "locked") {
           setItem(null);
-          setError("This task is locked. Complete the previous additional task first.");
+          setError("This task is locked. Score band 6.5 or higher on the previous practice task.");
           return;
         }
 

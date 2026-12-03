@@ -7,7 +7,11 @@ from fastapi.responses import JSONResponse
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.dependencies import AuthenticatedUser, get_catalog_user, get_current_user, get_db
-from app.modules.assignments.public import AssignmentService, resolve_practice_key
+from app.modules.assignments.public import (
+    PRACTICE_LOCKED_MESSAGE,
+    AssignmentService,
+    resolve_practice_key,
+)
 from app.modules.examinations.application.catalog_dtos import ListeningPartResponseDTO
 from app.modules.examinations.application.catalog_use_cases import (
     GetListeningBlockDetailUseCase,
@@ -103,7 +107,7 @@ async def _check_practice_submission(
         db, PyMongoCatalogRepository(db), user, source, [row], practice_key=practice_key
     )
     if row.get("progressStatus") == "locked":
-        raise HTTPException(status_code=403, detail="Complete the previous practice task first.")
+        raise HTTPException(status_code=403, detail=PRACTICE_LOCKED_MESSAGE)
 
 
 async def _record_practice_submission(
