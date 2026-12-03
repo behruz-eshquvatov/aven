@@ -176,7 +176,10 @@ class PyMongoCatalogRepository:
             return {}
         collection_name, fields = {
             "reading_test": ("reading_tests", ("title", "module", "book", "test")),
-            "listening_test": ("listening_tests", ("title", "module", "section")),
+            "listening_test": (
+                "listening_tests",
+                ("title", "module", "section", "parts.partNumber", "parts.questionRange"),
+            ),
             "reading_passage": ("reading_passages", ("title", "passageTitle", "heading")),
             "listening_block": (
                 "listening_blocks",
@@ -198,6 +201,26 @@ class PyMongoCatalogRepository:
                 title = doc.get("title") or doc.get("passageTitle") or doc.get("heading")
             else:
                 title = doc.get("title")
+            if kind == "listening_test":
+                counts = {}
+                for part in doc.pop("parts", None) or []:
+                    if not isinstance(part, dict):
+                        continue
+                    question_range = part.get("questionRange") or {}
+                    if not isinstance(question_range, dict):
+                        continue
+                    start, end = question_range.get("start"), question_range.get("end")
+                    if (
+                        isinstance(start, (int, float))
+                        and isinstance(end, (int, float))
+                        and (
+                            1 <= start <= end
+                            and float(start).is_integer()
+                            and float(end).is_integer()
+                        )
+                    ):
+                        counts[str(part.get("partNumber"))] = int(end - start + 1)
+                doc["partQuestionCounts"] = counts
             metadata[item_id] = {**doc, "title": title or ""}
         return metadata
 

@@ -1529,6 +1529,25 @@ function StudentListeningFullTestDetailPage() {
     orderedQuestions,
   ]);
 
+  const displayTotalQuestions = useMemo(() => {
+    if (isPartMode) {
+      const parts = Array.isArray(test?.parts) ? test.parts : [];
+      const activePart = parts.find(
+        (part) => Number(part?.partNumber) === Number(activePartNumber),
+      );
+      const start = Number(activePart?.questionRange?.start);
+      const end = Number(activePart?.questionRange?.end);
+      if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+        return end - start + 1;
+      }
+
+      return 10;
+    }
+
+    const fullQuestions = Number(test?.totalQuestions);
+    return Number.isFinite(fullQuestions) && fullQuestions > 0 ? fullQuestions : 40;
+  }, [activePartNumber, isPartMode, test?.parts, test?.totalQuestions]);
+
   const summarizeAndOpenFinalModal = useCallback(
     async (submitReason = "manual", forceReason = "") => {
       if (isFinalizingRef.current) {
@@ -1559,7 +1578,12 @@ function StudentListeningFullTestDetailPage() {
         .filter(Boolean);
 
       const totalCorrect = allBlockResults.reduce((sum, result) => sum + Number(result.correctCount || 0), 0);
-      const totalQuestions = allBlockResults.reduce((sum, result) => sum + Number(result.totalQuestions || 0), 0);
+      const scoredQuestions = allBlockResults.reduce(
+        (sum, result) => sum + Number(result.totalQuestions || 0), 0,
+      );
+      const totalQuestions = isPartMode
+        ? Math.max(displayTotalQuestions, scoredQuestions)
+        : scoredQuestions;
       const percentage = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
       const band = toListeningBand(totalCorrect, totalQuestions);
       const incorrectItems = allBlockResults.flatMap((result) =>
@@ -1666,7 +1690,7 @@ function StudentListeningFullTestDetailPage() {
       void exitExamFullscreen();
     setIsFinalModalOpen(true);
     },
-    [activePartNumber, finalAttemptCategory, finalSourceType, isPartMode, orderedBlocks, test?.title, testId],
+    [activePartNumber, displayTotalQuestions, finalAttemptCategory, finalSourceType, isPartMode, orderedBlocks, test?.title, testId],
   );
 
   const submitCurrentBlock = useCallback(
@@ -2121,24 +2145,6 @@ function StudentListeningFullTestDetailPage() {
     ],
   );
 
-  const displayTotalQuestions = useMemo(() => {
-    if (isPartMode) {
-      const parts = Array.isArray(test?.parts) ? test.parts : [];
-      const activePart = parts.find(
-        (part) => Number(part?.partNumber) === Number(activePartNumber),
-      );
-      const start = Number(activePart?.questionRange?.start);
-      const end = Number(activePart?.questionRange?.end);
-      if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
-        return end - start + 1;
-      }
-
-      return 10;
-    }
-
-    const fullQuestions = Number(test?.totalQuestions);
-    return Number.isFinite(fullQuestions) && fullQuestions > 0 ? fullQuestions : 40;
-  }, [activePartNumber, isPartMode, test?.parts, test?.totalQuestions]);
   const displayCorrectCount = Math.max(0, Number(finalResult?.totalCorrect) || 0);
   const cappedDisplayCorrectCount = Math.min(displayCorrectCount, Math.max(0, displayTotalQuestions));
   const resultPercentage = displayTotalQuestions > 0

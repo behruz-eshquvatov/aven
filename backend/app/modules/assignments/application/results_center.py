@@ -81,6 +81,8 @@ EPOCH = "1970-01-01T00:00:00.000Z"
 class ExamResultMetadata(Protocol):
     async def get_result_metadata(self, kind: str, ids: set[str]) -> dict[str, dict[str, Any]]: ...
 
+    def listening_band(self, correct_count: int, total_questions: int) -> float: ...
+
 
 class WritingResultMetadata(Protocol):
     async def get_result_metadata(
@@ -214,13 +216,36 @@ def _navigation(
 
 
 def _serialize_attempt(
-    attempt: CenterAttempt, task: ResultsCenterTaskDTO, number: int
+    attempt: CenterAttempt,
+    task: ResultsCenterTaskDTO,
+    number: int,
+    examinations: ExamResultMetadata,
+    part_total: int | None,
 ) -> ResultsCenterAttemptDTO:
     item, record = attempt.summary, attempt.record
     analysis_id = (
         _writing_analysis_id(record, item.task_type)[:200] if task.task_mode == "writing" else ""
     )
     original_number = _number(record, "attemptNumber")
+    score = item.score
+    payload_summary = summarize_results_center_payload(record)
+    if (
+        part_total
+        and payload_summary.block_results
+        and score.total_questions
+        and score.total_questions < part_total
+        and score.correct_count is not None
+    ):
+        correct = min(part_total, max(0, int(score.correct_count)))
+        corrected = {
+            "total_questions": part_total,
+            "correct_count": correct,
+            "incorrect_count": part_total - correct,
+            "percentage": round(correct / part_total * 100),
+            "band": examinations.listening_band(correct, part_total),
+        }
+        score = score.model_copy(update=corrected)
+        payload_summary.evaluation = payload_summary.evaluation.model_copy(update=corrected)
     return ResultsCenterAttemptDTO(
         **task.model_dump(),
         attempt_id=item.id.strip()[:200],
@@ -235,9 +260,9 @@ def _serialize_attempt(
         submitted_at=item.submitted_at,
         total_time_spent_seconds=item.total_time_spent_seconds,
         total_time_spent_label=item.total_time_spent_label,
-        score=item.score,
-        score_label=_result_detail(item.score),
-        payload_summary=summarize_results_center_payload(record),
+        score=score,
+        score_label=_result_detail(score),
+        payload_summary=payload_summary,
         analysis_id=analysis_id,
         source_refs=_mapping(record.get("sourceRefs")),
         navigation=_navigation(attempt, number, analysis_id),
@@ -461,13 +486,19 @@ class ResultsCenter:
             return _task_info(attempt, doc)
 
         task = task_for(group[0])
+        first = group[0]
+        part_total = None
+        if first.is_listening_part:
+            doc = metadata.get(first.group.catalog_kind, {}).get(first.group.catalog_id, {})
+            if first.group.part_number is not None:
+                part_total = doc.get("partQuestionCounts", {}).get(f"{first.group.part_number:g}")
         ordered = sorted(
             group,
             key=lambda attempt: (attempt.summary.submitted_at or EPOCH, attempt.summary.id),
             reverse=True,
         )
         attempts = [
-            _serialize_attempt(attempt, task_for(attempt), number)
+            _serialize_attempt(attempt, task_for(attempt), number, self.examinations, part_total)
             for number, attempt in zip(range(len(ordered), 0, -1), ordered, strict=True)
         ]
         latest = attempts[0]

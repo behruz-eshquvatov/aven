@@ -8,6 +8,8 @@ from app.modules.examinations.application.use_cases import (
     GetAttemptResultUseCase,
     ListStudentAttemptsUseCase,
 )
+from app.modules.examinations.domain.entities import SectionType
+from app.modules.examinations.domain.scoring import calculate_band_score
 from app.modules.examinations.infrastructure.catalog_repository import PyMongoCatalogRepository
 from app.modules.examinations.infrastructure.repositories import (
     PyMongoExaminationAttemptRepository,
@@ -38,6 +40,9 @@ class ExaminationCatalogService:
 
     async def get_result_metadata(self, kind: str, ids: set[str]) -> dict[str, dict[str, Any]]:
         return await self.repository.get_result_metadata(kind, ids)
+
+    def listening_band(self, correct_count: int, total_questions: int) -> float:
+        return calculate_band_score(correct_count, total_questions, SectionType.LISTENING)
 
     async def list_curriculum_test_sources(
         self, section: Literal["reading", "listening"]

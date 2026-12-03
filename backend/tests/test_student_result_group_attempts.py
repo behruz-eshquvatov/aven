@@ -29,9 +29,19 @@ async def test_result_group_attempts_preserve_order_through_encoded_links(
         "status": "completed",
         "attemptNumber": 7,
         "submittedAt": datetime(2026, 1, 2, tzinfo=UTC),
+        "score": {"band": 0, "correctCount": 0, "totalQuestions": 6},
+        "payload": {
+            "submission": {"blockResults": [{"blockId": "first-block", "totalQuestions": 6}]}
+        },
     }
     db = db_manager.get_database()
-    await db["listening_tests"].insert_one({"_id": f"book/{suffix}", "title": "Listening Practice"})
+    await db["listening_tests"].insert_one(
+        {
+            "_id": f"book/{suffix}",
+            "title": "Listening Practice",
+            "parts": [{"partNumber": 2, "questionRange": {"start": 11, "end": 20}}],
+        }
+    )
     await db["student_task_attempts"].insert_many(
         [
             {**record, "_id": f"{suffix}-b", "attemptCategory": "additional"},
@@ -54,6 +64,8 @@ async def test_result_group_attempts_preserve_order_through_encoded_links(
     assert [item["attemptId"] for item in result["attempts"]] == [f"{suffix}-b", f"{suffix}-a"]
     assert [item["groupAttemptNumber"] for item in result["attempts"]] == [2, 1]
     assert result["latestAttempt"] == result["attempts"][0]
+    assert result["latestAttempt"]["score"]["totalQuestions"] == 10
+    assert result["latestAttempt"]["payloadSummary"]["evaluation"]["incorrectCount"] == 10
     assert "latestScore" not in result
     assert (await async_client.get(double_encoded_url, headers=headers)).json() == result
 
