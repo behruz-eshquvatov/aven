@@ -1852,12 +1852,12 @@ function ReadingPassageWithBlocks({
   const phoneBreachCountRef = useRef(0);
 
   const handlePhoneBreach = useCallback(
-    (reason) => {
+    (reason, serverCount = 0) => {
       if (!hasAttemptStarted || isResultModalOpen) {
         return;
       }
 
-      const nextCount = phoneBreachCountRef.current + 1;
+      const nextCount = Math.max(phoneBreachCountRef.current + 1, serverCount);
       phoneBreachCountRef.current = nextCount;
       setPhoneBreachCount(nextCount);
 
@@ -1873,15 +1873,9 @@ function ReadingPassageWithBlocks({
     [autoCompleteAttempt, hasAttemptStarted, isResultModalOpen],
   );
 
-  const handleDismissPhoneBreach = useCallback(() => {
+  const handlePhoneResumed = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
   }, []);
-
-  const handlePhoneResumed = useCallback(() => {
-    if (isPhoneBreachModalOpen) {
-      setIsPhoneBreachModalOpen(false);
-    }
-  }, [isPhoneBreachModalOpen]);
 
   const handlePhoneBreachAutoDisqualify = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
@@ -2510,7 +2504,6 @@ function ReadingPassageWithBlocks({
         reason={phoneBreachReason}
         breachCount={phoneBreachCount}
         maxBreaches={2}
-        onDismiss={handleDismissPhoneBreach}
         onAutoDisqualify={handlePhoneBreachAutoDisqualify}
       />
       <ExamProctoringOverlay {...proctoring} />

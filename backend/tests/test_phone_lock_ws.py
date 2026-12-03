@@ -1,8 +1,10 @@
+import time
 import uuid
 
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.modules.examinations.presentation.phone_lock_ws import _sessions
 
 
 def test_exam_phone_lock_websocket_lifecycle():
@@ -24,14 +26,16 @@ def test_exam_phone_lock_websocket_lifecycle():
                 assert pc_scanned["type"] == "PHONE_SCANNED"
                 assert pc_scanned["sessionId"] == session_id
 
-                phone_ws.send_json(
-                    {"type": "PHONE_UNDERSTAND_CONFIRMED", "sessionId": session_id}
-                )
+                phone_ws.send_json({"type": "PHONE_UNDERSTAND_CONFIRMED", "sessionId": session_id})
                 lock_active = phone_ws.receive_json()
-                assert lock_active == {"type": "PHONE_LOCK_ACTIVE", "sessionId": session_id}
+                assert lock_active["type"] == "PHONE_LOCK_ACTIVE"
+                assert lock_active["sessionId"] == session_id
+                resume_token = lock_active["resumeToken"]
+                assert resume_token
 
                 start_now = pc_ws.receive_json()
                 assert start_now["type"] == "START_EXAM_NOW"
+                _sessions[session_id].expires_at = time.time() - 1
 
                 phone_ws.send_json(
                     {
@@ -43,13 +47,42 @@ def test_exam_phone_lock_websocket_lifecycle():
                 breach = pc_ws.receive_json()
                 assert breach["type"] == "PHONE_BREACH"
                 assert breach["reason"] == "tab_switch"
+                assert breach["breachCount"] == 1
+                pc_ws.send_json({"type": "PHONE_RESUMED", "sessionId": session_id})
+                pc_ws.send_json({"type": "PING"})
+                assert pc_ws.receive_json() == {"type": "PONG"}
 
                 phone_ws.send_json({"type": "PHONE_RESUMED", "sessionId": session_id})
                 resumed = pc_ws.receive_json()
                 assert resumed["type"] == "PHONE_RESUMED"
+
+                phone_ws.send_json({"type": "PHONE_BREACH", "sessionId": session_id})
+                second_breach = pc_ws.receive_json()
+                assert second_breach["type"] == "PHONE_BREACH"
+                assert second_breach["breachCount"] == 2
 
                 phone_ws.send_json({"type": "PING"})
                 assert phone_ws.receive_json() == {"type": "PONG"}
 
             disc = pc_ws.receive_json()
             assert disc["type"] == "PHONE_DISCONNECTED"
+            assert disc["breachCount"] == 2
+
+            with client.websocket_connect("/ws/exam-phone-lock") as other_phone:
+                other_phone.send_json(
+                    {"type": "REGISTER", "sessionId": session_id, "role": "phone"}
+                )
+                assert other_phone.receive_json()["type"] == "SESSION_EXPIRED"
+
+            with client.websocket_connect("/ws/exam-phone-lock") as reconnected_phone:
+                reconnected_phone.send_json(
+                    {
+                        "type": "REGISTER",
+                        "sessionId": session_id,
+                        "role": "phone",
+                        "resumeToken": resume_token,
+                    }
+                )
+                assert reconnected_phone.receive_json()["type"] == "PHONE_RECONNECTED"
+                reconnected_phone.send_json({"type": "PHONE_RESUMED", "sessionId": session_id})
+                assert pc_ws.receive_json()["type"] == "PHONE_RESUMED"

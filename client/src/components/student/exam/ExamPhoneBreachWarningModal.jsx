@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShieldAlert, AlertTriangle, Smartphone } from "lucide-react";
 import ExamPopup from "./ExamPopup";
 import { useLanguage } from "../../../context/LanguageContext";
@@ -8,34 +8,36 @@ export default function ExamPhoneBreachWarningModal({
   reason = "",
   breachCount = 1,
   maxBreaches = 2,
-  onDismiss,
   onAutoDisqualify,
 }) {
   const { language = "uz" } = useLanguage();
   const [secondsLeft, setSecondsLeft] = useState(30);
+  const onTimeoutRef = useRef(onAutoDisqualify);
 
   useEffect(() => {
-    if (!isOpen) {
-      setSecondsLeft(30);
-      return;
-    }
+    onTimeoutRef.current = onAutoDisqualify;
+  }, [onAutoDisqualify]);
 
+  useEffect(() => {
     setSecondsLeft(30);
-    const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          if (typeof onAutoDisqualify === "function") {
-            onAutoDisqualify();
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (!isOpen) return;
 
-    return () => clearInterval(interval);
-  }, [isOpen, onAutoDisqualify]);
+    const appRoot = document.getElementById("root");
+    const wasInert = appRoot?.inert;
+    if (appRoot) appRoot.inert = true;
+
+    const deadline = Date.now() + 30_000;
+    const interval = window.setInterval(() => {
+      setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    }, 250);
+    const timeout = window.setTimeout(() => onTimeoutRef.current?.(), 30_000);
+
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(timeout);
+      if (appRoot) appRoot.inert = wasInert;
+    };
+  }, [isOpen]);
 
   const texts = {
     uz: {
@@ -46,7 +48,7 @@ export default function ExamPhoneBreachWarningModal({
       warningBold: "OGOHLANTIRISH: Agar bunday holat yana takrorlansa yoki davom etsa, test natijalaringiz AVTOMATIK TO'XTATILADI va yakunlanadi!",
       timerPrefix: "Avtomatik yakunlanishiga:",
       timerSuffix: "soniya",
-      dismissBtn: "Tushundim, testni davom ettirish",
+      resumeInstruction: "Telefoningizda blokirovka oynasiga qayting. Test avtomatik davom etadi.",
     },
     "uz-latn": {
       eyebrow: "XAVFSİZLİK OGOHLANTİRİŞİ",
@@ -56,7 +58,7 @@ export default function ExamPhoneBreachWarningModal({
       warningBold: "OGOHLANTİRİŞ: Agar bunday holat yana takrorlansa yoki davom etsa, test natijalaringiz AVTOMATİK TÖXTATİLADİ va yakunlanadi!",
       timerPrefix: "Avtomatik yakunlanişiga:",
       timerSuffix: "soniya",
-      dismissBtn: "Tuşundim, testni davom ettiriş",
+      resumeInstruction: "Telefoningizda blokirovka oynasiga qayting. Test avtomatik davom etadi.",
     },
     ru: {
       eyebrow: "ПРЕДУПРЕЖДЕНИЕ БЕЗОПАСНОСТИ",
@@ -66,7 +68,7 @@ export default function ExamPhoneBreachWarningModal({
       warningBold: "ВНИМАНИЕ: Если подобное повторится или продолжится, ваши результаты теста будут АВТОМАТИЧЕСКИ ОСТАНОВЛЕНЫ!",
       timerPrefix: "До авто-завершения:",
       timerSuffix: "сек",
-      dismissBtn: "Понятно, продолжить тест",
+      resumeInstruction: "Вернитесь на экран блокировки телефона. Тест продолжится автоматически.",
     },
     en: {
       eyebrow: "SECURITY WARNING",
@@ -76,15 +78,21 @@ export default function ExamPhoneBreachWarningModal({
       warningBold: "WARNING: If you continue in such way or this happens again, your test results will be AUTOMATICALLY STOPPED!",
       timerPrefix: "Auto-terminating in:",
       timerSuffix: "s",
-      dismissBtn: "I Understand & Resume Test",
+      resumeInstruction: "Return to the lock screen on your phone. The test will resume automatically.",
     },
   };
 
   const t = texts[language] || texts.uz;
 
   return (
-    <ExamPopup isOpen={isOpen} maxWidthClass="max-w-lg" onClose={() => {}}>
-      <div className="text-center space-y-4">
+    <ExamPopup isOpen={isOpen} maxWidthClass="max-w-lg">
+      <div
+        className="text-center space-y-4"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="phone-breach-title"
+        aria-describedby="phone-breach-instructions"
+      >
         {/* Animated Warning Icon */}
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-rose-500/40 bg-rose-500/10 text-rose-600 shadow-[0_0_30px_-5px_rgba(244,63,94,0.3)] animate-pulse">
           <ShieldAlert className="h-8 w-8 stroke-[2.2]" />
@@ -96,7 +104,7 @@ export default function ExamPhoneBreachWarningModal({
             <Smartphone className="h-3.5 w-3.5" />
             {t.eyebrow}
           </span>
-          <h2 className="mt-2 text-xl font-black tracking-tight text-slate-900">
+          <h2 id="phone-breach-title" className="mt-2 text-xl font-black tracking-tight text-slate-900">
             {t.title}
           </h2>
           <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-300 px-3 py-0.5 text-[11px] font-bold text-amber-800">
@@ -120,16 +128,9 @@ export default function ExamPhoneBreachWarningModal({
           {t.timerPrefix} <span className="font-bold text-rose-600">{secondsLeft}</span> {t.timerSuffix}
         </div>
 
-        {/* Understand / Resume Button */}
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="inline-flex w-full items-center justify-center border border-emerald-600 bg-emerald-600 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-white transition-all hover:bg-emerald-700 active:scale-[0.99] shadow-sm cursor-pointer"
-          >
-            {t.dismissBtn}
-          </button>
-        </div>
+        <p id="phone-breach-instructions" className="text-sm font-semibold text-slate-700">
+          {t.resumeInstruction}
+        </p>
       </div>
     </ExamPopup>
   );

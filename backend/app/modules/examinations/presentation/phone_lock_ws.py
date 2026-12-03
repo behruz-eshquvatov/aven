@@ -1,4 +1,5 @@
 import json
+import secrets
 import time
 from dataclasses import dataclass, field
 
@@ -16,6 +17,8 @@ class PhoneLockSession:
     phone_socket: WebSocket | None = None
     is_locked: bool = False
     is_confirmed: bool = False
+    phone_resume_token: str = ""
+    breach_count: int = 0
     created_at: float = field(default_factory=time.time)
     expires_at: float = field(default_factory=lambda: time.time() + SESSION_TTL_SECONDS)
 
@@ -25,7 +28,11 @@ _sessions: dict[str, PhoneLockSession] = {}
 
 def _cleanup_expired_sessions() -> None:
     now = time.time()
-    expired_ids = [sid for sid, s in _sessions.items() if now > s.expires_at]
+    expired_ids = [
+        sid
+        for sid, session in _sessions.items()
+        if now > session.expires_at and not (session.is_confirmed and session.pc_sockets)
+    ]
     for sid in expired_ids:
         _sessions.pop(sid, None)
 
@@ -76,6 +83,8 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
                 data = json.loads(raw)
             except json.JSONDecodeError:
                 continue
+            if not isinstance(data, dict):
+                continue
 
             msg_type = data.get("type")
             session_id = data.get("sessionId") or client_session_id
@@ -84,7 +93,7 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
 
             _cleanup_expired_sessions()
 
-            if msg_type == "REGISTER" and session_id:
+            if msg_type == "REGISTER" and session_id and client_session_id is None:
                 client_session_id = str(session_id)
                 client_role = str(role or "")
 
@@ -102,12 +111,32 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
                                 "phoneConnected": session.phone_socket is not None,
                                 "isLocked": session.is_locked,
                                 "isConfirmed": session.is_confirmed,
-                                "isExpired": time.time() > session.expires_at,
+                                "breachCount": session.breach_count,
+                                "isExpired": not session.is_confirmed
+                                and time.time() > session.expires_at,
                             }
                         )
                     )
                 elif client_role == "phone":
                     if session.is_confirmed:
+                        token = data.get("resumeToken")
+                        if isinstance(token, str) and secrets.compare_digest(
+                            token.encode("utf-8"), session.phone_resume_token.encode("utf-8")
+                        ):
+                            session.phone_socket = websocket
+                            if session.is_locked:
+                                session.is_locked = False
+                                session.breach_count += 1
+                                await _broadcast_to_pc(
+                                    session,
+                                    {
+                                        "type": "PHONE_DISCONNECTED",
+                                        "timestamp": now_ms,
+                                        "breachCount": session.breach_count,
+                                    },
+                                )
+                            await websocket.send_json({"type": "PHONE_RECONNECTED"})
+                            continue
                         await websocket.send_text(
                             json.dumps(
                                 {
@@ -148,7 +177,11 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
 
             elif msg_type == "PHONE_UNDERSTAND_CONFIRMED" and session_id:
                 session = _sessions.get(str(session_id))
-                if not session:
+                if (
+                    not session
+                    or session_id != client_session_id
+                    or session.phone_socket is not websocket
+                ):
                     continue
                 if session.is_confirmed:
                     await websocket.send_text(
@@ -163,6 +196,7 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
 
                 session.is_confirmed = True
                 session.is_locked = True
+                session.phone_resume_token = secrets.token_urlsafe(32)
                 await _persist_session_state(str(session_id), session)
                 await _broadcast_to_pc(
                     session,
@@ -177,17 +211,27 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
                         {
                             "type": "PHONE_LOCK_ACTIVE",
                             "sessionId": str(session_id),
+                            "resumeToken": session.phone_resume_token,
                         }
                     )
                 )
 
             elif msg_type == "PHONE_BREACH" and session_id:
                 session = _sessions.get(str(session_id))
-                if session:
+                if (
+                    session
+                    and session_id == client_session_id
+                    and session.phone_socket is websocket
+                    and session.is_confirmed
+                    and session.is_locked
+                ):
+                    session.is_locked = False
+                    session.breach_count += 1
                     await _broadcast_to_pc(
                         session,
                         {
                             "type": "PHONE_BREACH",
+                            "breachCount": session.breach_count,
                             "reason": data.get("reason")
                             or "Phone screen was minimized or switched away.",
                             "timestamp": now_ms,
@@ -196,11 +240,19 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
 
             elif msg_type == "PHONE_RESUMED" and session_id:
                 session = _sessions.get(str(session_id))
-                if session:
+                if (
+                    session
+                    and session_id == client_session_id
+                    and session.phone_socket is websocket
+                    and session.is_confirmed
+                    and not session.is_locked
+                ):
+                    session.is_locked = True
                     await _broadcast_to_pc(
                         session,
                         {
                             "type": "PHONE_RESUMED",
+                            "phoneConnected": True,
                             "timestamp": now_ms,
                         },
                     )
@@ -212,19 +264,23 @@ async def exam_phone_lock_ws(websocket: WebSocket) -> None:
         if client_session_id:
             session = _sessions.get(client_session_id)
             if session:
-                if client_role == "phone":
+                if client_role == "phone" and session.phone_socket is websocket:
                     session.phone_socket = None
-                    if not session.is_confirmed:
-                        session.is_locked = False
+                    if session.is_confirmed and session.is_locked:
+                        session.breach_count += 1
+                    session.is_locked = False
                     await _broadcast_to_pc(
                         session,
                         {
                             "type": "PHONE_DISCONNECTED",
+                            "breachCount": session.breach_count,
                             "timestamp": int(time.time() * 1000),
                         },
                     )
                 elif client_role == "pc":
                     session.pc_sockets.discard(websocket)
+                    if session.is_confirmed and not session.pc_sockets:
+                        session.expires_at = time.time() + SESSION_TTL_SECONDS
 
                 if not session.pc_sockets and session.phone_socket is None:
                     _sessions.pop(client_session_id, None)

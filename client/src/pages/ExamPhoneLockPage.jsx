@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
   Smartphone,
@@ -38,9 +38,25 @@ export default function ExamPhoneLockPage() {
   const [lastBreachReason, setLastBreachReason] = useState("");
 
   const socketRef = useRef(null);
+  const resumeTokenRef = useRef("");
+  const isAwayRef = useRef(false);
+  const isPairedSocketRef = useRef(false);
   const wakeLockRef = useRef(null);
   const countdownIntervalRef = useRef(null);
   const reconnectTimeoutRef = useRef(null);
+
+  const resumeIfForeground = useCallback(() => {
+    const socket = socketRef.current;
+    if (
+      !isAwayRef.current || !isPairedSocketRef.current || document.hidden || !document.hasFocus()
+      || socket?.readyState !== WebSocket.OPEN
+    ) {
+      return;
+    }
+    socket.send(JSON.stringify({ type: "PHONE_RESUMED", sessionId }));
+    isAwayRef.current = false;
+    setPageState("locked");
+  }, [sessionId]);
 
   // Online / Offline Detection
   useEffect(() => {
@@ -116,6 +132,7 @@ export default function ExamPhoneLockPage() {
             type: "REGISTER",
             sessionId,
             role: "phone",
+            resumeToken: resumeTokenRef.current,
           })
         );
       };
@@ -124,7 +141,13 @@ export default function ExamPhoneLockPage() {
         try {
           const data = JSON.parse(event.data);
           if (data.type === "PHONE_LOCK_ACTIVE") {
+            isPairedSocketRef.current = true;
+            resumeTokenRef.current = data.resumeToken || "";
             setPageState((prev) => (prev === "counting" ? prev : "locked"));
+          } else if (data.type === "PHONE_RECONNECTED") {
+            isPairedSocketRef.current = true;
+            setPageState("breached");
+            resumeIfForeground();
           } else if (data.type === "SESSION_EXPIRED") {
             setPageState("expired");
             setExpiredReason(data.reason || "Ushbu QR-kodning muddati tugagan yoki allaqachon ishlatilgan.");
@@ -137,6 +160,8 @@ export default function ExamPhoneLockPage() {
       ws.onclose = () => {
         if (!isMounted) return;
         setIsWsConnected(false);
+        isPairedSocketRef.current = false;
+        if (resumeTokenRef.current) isAwayRef.current = true;
         setPageState((prev) =>
           prev === "locked" || prev === "breached" ? "disconnected" : prev,
         );
@@ -170,18 +195,16 @@ export default function ExamPhoneLockPage() {
         window.clearInterval(countdownIntervalRef.current);
       }
     };
-  }, [sessionId]);
+  }, [resumeIfForeground, sessionId]);
 
   const isMonitoring = pageState === "locked" || pageState === "breached";
 
   useEffect(() => {
     if (!isMonitoring) return;
 
-    let isAway = false;
-
     const sendBreach = (reason) => {
-      if (isAway) return;
-      isAway = true;
+      if (isAwayRef.current) return;
+      isAwayRef.current = true;
       setPageState("breached");
       setBreachCount((prev) => prev + 1);
       setLastBreachReason(reason);
@@ -197,20 +220,11 @@ export default function ExamPhoneLockPage() {
       }
     };
 
-    const handleReturn = () => {
-      if (!isAway || document.hidden) return;
-      isAway = false;
-      setPageState("locked");
-      if (socketRef.current?.readyState === WebSocket.OPEN) {
-        socketRef.current.send(JSON.stringify({ type: "PHONE_RESUMED", sessionId }));
-      }
-    };
-
     const handleVisibilityChange = () => {
       if (document.hidden) {
         sendBreach("Screen was minimized or another app was opened.");
       } else {
-        handleReturn();
+        resumeIfForeground();
       }
     };
 
@@ -220,14 +234,14 @@ export default function ExamPhoneLockPage() {
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleWindowBlur);
-    window.addEventListener("focus", handleReturn);
+    window.addEventListener("focus", resumeIfForeground);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleWindowBlur);
-      window.removeEventListener("focus", handleReturn);
+      window.removeEventListener("focus", resumeIfForeground);
     };
-  }, [isMonitoring, sessionId]);
+  }, [isMonitoring, resumeIfForeground, sessionId]);
 
   const enterFullscreen = () => {
     try {

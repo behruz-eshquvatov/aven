@@ -1825,12 +1825,12 @@ function StudentListeningFullTestDetailPage() {
   const isExamPhoneLockActive = !isFinalModalOpen && !isFinalizingRef.current && !isMobile;
 
   const handlePhoneBreach = useCallback(
-    (reason) => {
+    (reason, serverCount = 0) => {
       if (!hasExamStarted || isFinalModalOpen || isFinalizingRef.current) {
         return;
       }
 
-      const nextCount = phoneBreachCountRef.current + 1;
+      const nextCount = Math.max(phoneBreachCountRef.current + 1, serverCount);
       phoneBreachCountRef.current = nextCount;
       setPhoneBreachCount(nextCount);
 
@@ -1852,21 +1852,16 @@ function StudentListeningFullTestDetailPage() {
     [forceCompleteExam, hasExamStarted, isFinalModalOpen],
   );
 
-  const handleDismissPhoneBreach = useCallback(() => {
+  const handlePhoneResumed = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
     allowManualPauseRef.current = false;
     const audioElement = audioRef.current;
     if (audioElement && hasExamStarted && !isFinalModalOpen) {
-      audioElement.play().catch(() => {});
-      setIsAudioPlaying(true);
+      audioElement.play().catch(() => {
+        setAudioError("Audio could not resume. Click Play audio to retry.");
+      });
     }
   }, [hasExamStarted, isFinalModalOpen]);
-
-  const handlePhoneResumed = useCallback(() => {
-    if (isPhoneBreachModalOpen) {
-      handleDismissPhoneBreach();
-    }
-  }, [handleDismissPhoneBreach, isPhoneBreachModalOpen]);
 
   const handlePhoneBreachAutoDisqualify = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
@@ -1936,6 +1931,7 @@ function StudentListeningFullTestDetailPage() {
     pauseGuardUntilRef.current = Date.now() + 700;
 
     const timer = window.setTimeout(() => {
+      if (allowManualPauseRef.current) return;
       audioElement.play().catch(() => {
         setAudioError("Automatic audio start was blocked. Keep this tab active and focused.");
       });
@@ -2225,7 +2221,7 @@ function StudentListeningFullTestDetailPage() {
               className="hidden"
               key={currentAudioRef}
               onCanPlay={() => {
-                if (!shouldAutoPlayRef.current) {
+                if (!shouldAutoPlayRef.current || allowManualPauseRef.current) {
                   return;
                 }
 
@@ -2261,6 +2257,7 @@ function StudentListeningFullTestDetailPage() {
 
                 pauseGuardUntilRef.current = Date.now() + 260;
                 window.setTimeout(() => {
+                  if (allowManualPauseRef.current || isFinalizingRef.current) return;
                   audioElement.play().catch(() => {
                     setAudioError("Audio pause is disabled during the full test.");
                   });
@@ -2507,7 +2504,6 @@ function StudentListeningFullTestDetailPage() {
         reason={phoneBreachReason}
         breachCount={phoneBreachCount}
         maxBreaches={2}
-        onDismiss={handleDismissPhoneBreach}
         onAutoDisqualify={handlePhoneBreachAutoDisqualify}
       />
       <ExamProctoringOverlay {...proctoring} />

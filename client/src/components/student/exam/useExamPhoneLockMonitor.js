@@ -47,11 +47,23 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
 
     let isMounted = true;
     let isPhoneAway = false;
+    let latestBreachCount = 0;
 
-    function reportBreach(reason) {
-      if (isPhoneAway) return;
+    function reportBreach(reason, count) {
+      if (Number.isInteger(count)) {
+        if (count <= latestBreachCount) return;
+        latestBreachCount = count;
+      } else if (isPhoneAway) {
+        return;
+      }
       isPhoneAway = true;
-      onBreachRef.current?.(reason);
+      onBreachRef.current?.(reason, count);
+    }
+
+    function resumePhone() {
+      if (!isPhoneAway) return;
+      isPhoneAway = false;
+      if (latestBreachCount < 2) onPhoneResumedRef.current?.();
     }
 
     function connect() {
@@ -81,12 +93,18 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
       };
 
       ws.onmessage = (event) => {
+        if (!isMounted || socketRef.current !== ws) return;
         try {
           const data = JSON.parse(event.data);
           if (data.type === "SYNC_STATUS") {
             setIsPhoneConnected(Boolean(data.phoneConnected));
             if (data.isConfirmed) {
               setIsPhoneConfirmed(true);
+              if (data.breachCount >= 2 || !data.phoneConnected || !data.isLocked) {
+                reportBreach("Phone left the lock screen or disconnected.", data.breachCount);
+              } else {
+                resumePhone();
+              }
             }
           } else if (data.type === "PHONE_SCANNED") {
             setIsPhoneConnected(true);
@@ -96,13 +114,13 @@ export function useExamPhoneLockMonitor({ sessionId, isActive = true, onPhoneCon
               onPhoneConfirmedRef.current();
             }
           } else if (data.type === "PHONE_BREACH") {
-            reportBreach(data.reason || "Phone switched or left lock screen.");
+            reportBreach(data.reason || "Phone switched or left lock screen.", data.breachCount);
           } else if (data.type === "PHONE_RESUMED") {
-            isPhoneAway = false;
-            onPhoneResumedRef.current?.();
+            setIsPhoneConnected(true);
+            resumePhone();
           } else if (data.type === "PHONE_DISCONNECTED") {
             setIsPhoneConnected(false);
-            reportBreach("Phone connection was lost or closed.");
+            reportBreach("Phone connection was lost or closed.", data.breachCount);
           }
         } catch (err) {
           console.error("ws parse error in monitor", err);

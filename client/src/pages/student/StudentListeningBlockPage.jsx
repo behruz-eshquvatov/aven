@@ -1275,12 +1275,12 @@ function StudentListeningBlockPage() {
   const phoneBreachCountRef = useRef(0);
 
   const handlePhoneBreach = useCallback(
-    (reason) => {
+    (reason, serverCount = 0) => {
       if (!hasAttemptStarted || isResultModalOpen || isAutoCompleted) {
         return;
       }
 
-      const nextCount = phoneBreachCountRef.current + 1;
+      const nextCount = Math.max(phoneBreachCountRef.current + 1, serverCount);
       phoneBreachCountRef.current = nextCount;
       setPhoneBreachCount(nextCount);
 
@@ -1303,21 +1303,16 @@ function StudentListeningBlockPage() {
     [autoCompleteAttempt, hasAttemptStarted, isAutoCompleted, isResultModalOpen],
   );
 
-  const handleDismissPhoneBreach = useCallback(() => {
+  const handlePhoneResumed = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
     isBreachPausedRef.current = false;
     const audioElement = audioRef.current;
     if (audioElement && hasAttemptStarted && !isAutoCompleted) {
-      audioElement.play().catch(() => {});
-      setIsAudioPlaying(true);
+      audioElement.play().catch(() => {
+        setAudioError("Audio could not resume. Click Play audio to retry.");
+      });
     }
   }, [hasAttemptStarted, isAutoCompleted]);
-
-  const handlePhoneResumed = useCallback(() => {
-    if (isPhoneBreachModalOpen) {
-      handleDismissPhoneBreach();
-    }
-  }, [handleDismissPhoneBreach, isPhoneBreachModalOpen]);
 
   const handlePhoneBreachAutoDisqualify = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
@@ -1444,6 +1439,7 @@ function StudentListeningBlockPage() {
     }
 
     window.setTimeout(() => {
+      if (isBreachPausedRef.current) return;
       audioElement.play().catch(() => {
         setAudioError("Audio pause is disabled during this task.");
       });
@@ -1920,7 +1916,6 @@ function StudentListeningBlockPage() {
         reason={phoneBreachReason}
         breachCount={phoneBreachCount}
         maxBreaches={2}
-        onDismiss={handleDismissPhoneBreach}
         onAutoDisqualify={handlePhoneBreachAutoDisqualify}
       />
       <ExamProctoringOverlay {...proctoring} />

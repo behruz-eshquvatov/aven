@@ -625,12 +625,12 @@ function StudentWritingTask2TaskPage() {
   const phoneBreachCountRef = useRef(0);
 
   const handlePhoneBreach = useCallback(
-    (reason) => {
+    (reason, serverCount = 0) => {
       if (!isAttemptStarted || isSubmitted) {
         return;
       }
 
-      const nextCount = phoneBreachCountRef.current + 1;
+      const nextCount = Math.max(phoneBreachCountRef.current + 1, serverCount);
       phoneBreachCountRef.current = nextCount;
       setPhoneBreachCount(nextCount);
 
@@ -646,15 +646,9 @@ function StudentWritingTask2TaskPage() {
     [handleSubmitAttempt, isAttemptStarted, isSubmitted],
   );
 
-  const handleDismissPhoneBreach = useCallback(() => {
+  const handlePhoneResumed = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
   }, []);
-
-  const handlePhoneResumed = useCallback(() => {
-    if (isPhoneBreachModalOpen) {
-      setIsPhoneBreachModalOpen(false);
-    }
-  }, [isPhoneBreachModalOpen]);
 
   const handlePhoneBreachAutoDisqualify = useCallback(() => {
     setIsPhoneBreachModalOpen(false);
@@ -985,7 +979,6 @@ function StudentWritingTask2TaskPage() {
         reason={phoneBreachReason}
         breachCount={phoneBreachCount}
         maxBreaches={2}
-        onDismiss={handleDismissPhoneBreach}
         onAutoDisqualify={handlePhoneBreachAutoDisqualify}
       />
       <ExamProctoringOverlay {...proctoring} />
