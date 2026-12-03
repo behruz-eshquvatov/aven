@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 from pymongo.asynchronous.database import AsyncDatabase
 
-from app.core.dependencies import AuthenticatedUser, get_current_user, get_db, get_optional_user
+from app.core.dependencies import AuthenticatedUser, get_catalog_user, get_current_user, get_db
 from app.modules.assignments.public import AssignmentService, resolve_practice_key
 from app.modules.examinations.application.catalog_dtos import ListeningPartResponseDTO
 from app.modules.examinations.application.catalog_use_cases import (
@@ -154,7 +154,7 @@ async def list_listening_tests(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningTestsUseCase(repo)
@@ -167,7 +167,7 @@ async def list_listening_tests(
 async def list_listening_part_groups(
     status_filter: str | None = Query("published", alias="status"),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningPartGroupsUseCase(repo)
@@ -184,7 +184,7 @@ async def get_listening_test_by_id(
     status_filter: str | None = Query(None, alias="status"),
     part_number: int | None = Query(None, alias="partNumber", ge=1),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = GetListeningTestDetailUseCase(repo)
@@ -221,7 +221,7 @@ async def get_listening_test_part(
     part_number: str,
     status_filter: str | None = Query(None, alias="status"),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ) -> ListeningPartResponseDTO | JSONResponse:
     """Return a Listening practice part with block metadata and the student's progression."""
     use_case = GetListeningPart(
@@ -334,7 +334,7 @@ async def legacy_submit_listening_test(
 async def list_listening_question_families(
     block_type: str | None = Query(None, alias="blockType"),
     db: AsyncDatabase = Depends(get_db),
-    _user: AuthenticatedUser | None = Depends(get_optional_user),
+    _user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningFamiliesUseCase(repo)
@@ -349,7 +349,7 @@ async def list_listening_practice_blocks(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     all_block_types = list(set(_parse_csv(block_type) + _parse_csv(block_types)))
     if not all_block_types:
@@ -403,7 +403,7 @@ async def get_listening_block_by_id(
     block_id: str,
     practice_key: str | None = Query(None, alias="practiceKey"),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = GetListeningBlockDetailUseCase(repo)
@@ -541,7 +541,7 @@ async def list_listening_blocks(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListListeningBlocksUseCase(repo)
@@ -564,7 +564,7 @@ async def list_listening_blocks(
 async def list_full_reading_tests(
     status_filter: str | None = Query("published", alias="status"),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListReadingTestsUseCase(repo)
@@ -578,7 +578,7 @@ async def get_full_reading_test_by_id(
     test_id: str,
     status_filter: str | None = Query("published", alias="status"),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = GetReadingTestDetailUseCase(repo)
@@ -711,7 +711,7 @@ async def list_reading_passages_with_blocks(
     test_id: str | None = Query(None, alias="testId"),
     passage_id: str | None = Query(None, alias="passageId"),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     repo = PyMongoCatalogRepository(db)
     use_case = ListReadingPassagesWithBlocksUseCase(repo)
@@ -735,7 +735,7 @@ async def list_reading_practice_groups(
     block_types: str | None = Query(None, alias="blockTypes"),
     practice_key: str | None = Query(None, alias="practiceKey"),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     families = list(set(_parse_csv(question_family) + _parse_csv(question_families)))
     types = list(set(_parse_csv(block_type) + _parse_csv(block_types)))

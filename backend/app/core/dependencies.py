@@ -115,6 +115,16 @@ async def get_optional_user(
         return None
 
 
+async def get_catalog_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security_bearer),
+    db: AsyncDatabase = Depends(get_db),
+) -> AuthenticatedUser | None:
+    """Allow public catalog access and ask expired sessions to refresh their credentials."""
+    if not credentials or not credentials.credentials:
+        return None
+    return await get_current_user(credentials, db=db)
+
+
 def require_roles(*allowed_roles: str) -> Callable:
     """Factory creating dependency that enforces user role boundaries."""
 

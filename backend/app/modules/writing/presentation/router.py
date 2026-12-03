@@ -7,9 +7,9 @@ from pymongo.asynchronous.database import AsyncDatabase
 from app.core.config import settings
 from app.core.dependencies import (
     AuthenticatedUser,
+    get_catalog_user,
     get_current_user,
     get_db,
-    get_optional_user,
     require_roles,
 )
 from app.modules.assignments.public import AssignmentService
@@ -345,7 +345,7 @@ async def list_writing_task1_items(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     _, _, _, _, cat_repo, _, _, _, _ = _get_services(db)
     skip = (page - 1) * limit
@@ -381,7 +381,7 @@ async def list_writing_task1_items(
 async def get_writing_task1_item(
     item_id: str,
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     safe_id = item_id.strip()
     if not safe_id:
@@ -437,7 +437,7 @@ async def list_writing_task2_items(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     _, _, _, _, cat_repo, _, _, _, _ = _get_services(db)
     skip = (page - 1) * limit
@@ -473,7 +473,7 @@ async def list_writing_task2_items(
 async def get_writing_task2_item(
     item_id: str,
     db: AsyncDatabase = Depends(get_db),
-    user: AuthenticatedUser | None = Depends(get_optional_user),
+    user: AuthenticatedUser | None = Depends(get_catalog_user),
 ):
     safe_id = item_id.strip()
     if not safe_id:
